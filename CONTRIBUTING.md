@@ -14,7 +14,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 All three must be clean. `main` is clean, so a failure is something your change introduced. CI runs the same three on every push and pull request.
 
-If you have a Tartarus V2 and OpenRazer, the hardware test runs with `OPENTARTARUS_HW_TEST=1`. It is skipped otherwise.
+If you have a Tartarus V2 and OpenRazer, the hardware test runs with `OPENSYNAPSE_HW_TEST=1`. It is skipped otherwise.
 
 ## What a change needs
 
@@ -23,8 +23,8 @@ If you have a Tartarus V2 and OpenRazer, the hardware test runs with `OPENTARTAR
 - No dead code, no placeholders, no half-finished paths.
 - Editing a shipped profile in the app must clear its `shipped_revision` mark, or a later pack update will overwrite the user's work. `persist_profile` in the daemon does this for every edit path.
 - Handle the specific error. A catch-all that swallows everything hides bugs.
-- Keep the layers apart. Profile validation lives in `opentartarus-core`. The daemon plays remaps and talks to the device. The window only draws and sends requests.
-- User-facing strings in the window live in `crates/opentartarus-ui/src/theme/strings.rs`, not inline in views.
+- Keep the layers apart. Profile validation lives in `opensynapse-core`. The daemon plays remaps and talks to the device. The window only draws and sends requests.
+- User-facing strings in the window live in `crates/opensynapse-ui/src/theme/strings.rs`, not inline in views.
 - English only, in code, comments, docs and tests.
 
 ## Commits
@@ -42,10 +42,10 @@ Open pull requests against `main`.
 
 ## Adding a game profile
 
-Profiles are JSON files in `crates/opentartarus-core/profiles/`. Copy one that is close to your game and edit it. Then:
+Profiles are JSON files in `crates/opensynapse-core/profiles/`. Copy one that is close to your game and edit it. Then:
 
-1. Add the game to `GameId` in `crates/opentartarus-core/src/types.rs`.
-2. Add the id to `SHIPPED_IDS` in `crates/opentartarus-core/src/pack.rs`, in the order it should appear in the list.
+1. Add the game to `GameId` in `crates/opensynapse-core/src/types.rs`.
+2. Add the id to `SHIPPED_IDS` in `crates/opensynapse-core/src/pack.rs`, in the order it should appear in the list.
 3. Add a `*_bindings_match_spec` test in the same file that pins every key, and add the id to `NEW_GAME_IDS` so the structural tests cover it.
 4. Give it a lighting colour. The sidebar uses it as the profile's swatch.
 
@@ -71,4 +71,4 @@ Shipped profiles are copied into the user's config folder the first time they ar
 
 ## Reporting a bug
 
-Say which pad you have, which distro, and whether the session is X11 or Wayland. Attach the daemon log from `~/.local/state/opentartarus/opentartarus.log`. If the window shows a red banner, quote it word for word.
+Say which pad you have, which distro, and whether the session is X11 or Wayland. Attach the daemon log from `~/.local/state/opensynapse/opensynapse.log`. If the window shows a red banner, quote it word for word.

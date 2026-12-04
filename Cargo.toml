@@ -1,18 +1,18 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/opentartarus-core",
-  "crates/opentartarus-daemon",
-  "crates/opentartarus-ui",
-  "crates/opentartarus-fix-permissions",
+  "crates/opensynapse-core",
+  "crates/opensynapse-daemon",
+  "crates/opensynapse-ui",
+  "crates/opensynapse-fix-permissions",
 ]
 
 [workspace.package]
 edition = "2021"
 rust-version = "1.75"
 license = "MIT"
-version = "0.2.3"
-authors = ["PikkonMG <pikkons@gmail.com>"]
+version = "0.1.0"
+authors = ["platypus", "PikkonMG (OpenTartarus)"]
 repository = "https://github.com/PikkonMG/opentartarus"
 
 [workspace.dependencies]

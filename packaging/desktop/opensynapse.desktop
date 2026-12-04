@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenSynapse
+Comment=Tartarus keypad profiles for Linux
+Exec=opensynapse-ui
+Icon=opensynapse
+Categories=Game;Utility;

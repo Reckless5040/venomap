@@ -46,9 +46,9 @@ The thumb buttons arrive on the boot keyboard (if2) as plain letters:
   Release is `04 00 …`.
 - The stick and stick click are unchanged (xpad on if0).
 
-## What OpenTartarus does with this
+## What OpenSynapse does with this
 
-While it holds a V2 Pro, the daemon (`crates/opentartarus-daemon/src/v2pro_extra.rs`):
+While it holds a V2 Pro, the daemon (`crates/opensynapse-daemon/src/v2pro_extra.rs`):
 
 1. writes `03 00` to `device_mode`;
 2. reads if1's hidraw node and turns the `0x04` report into key events with

@@ -1,7 +1,7 @@
-# Arch Linux package for OpenTartarus, built from the checkout this file
+# Arch Linux package for OpenSynapse, built from the checkout this file
 # sits in. From packaging/arch, run:  makepkg -si
-pkgname=opentartarus
-pkgver=0.2.3
+pkgname=opensynapse
+pkgver=0.1.0
 pkgrel=1
 pkgdesc="Razer Tartarus V2, Pro and V2 Pro keypad profiles and remaps for Linux"
 arch=('x86_64')
@@ -12,7 +12,7 @@ makedepends=('cargo')
 optdepends=('openrazer-daemon: keypad lighting'
             'libx11: the window on an X11 session'
             'libxcursor: the window on an X11 session')
-install=opentartarus.install
+install=opensynapse.install
 options=('!lto' '!debug')
 
 _repo() {
@@ -27,15 +27,15 @@ build() {
 
 package() {
   cd "$(_repo)"
-  install -Dm755 target/release/opentartarus-daemon "$pkgdir/usr/bin/opentartarus-daemon"
-  install -Dm755 target/release/opentartarus-ui "$pkgdir/usr/bin/opentartarus-ui"
-  install -Dm755 target/release/opentartarus-fix-permissions "$pkgdir/usr/libexec/opentartarus-fix-permissions"
-  install -Dm644 packaging/udev/70-opentartarus.rules "$pkgdir/usr/lib/udev/rules.d/70-opentartarus.rules"
-  install -Dm644 packaging/polkit/com.opentartarus.fix-permissions.policy "$pkgdir/usr/share/polkit-1/actions/com.opentartarus.fix-permissions.policy"
-  install -Dm644 packaging/desktop/opentartarus.desktop "$pkgdir/usr/share/applications/opentartarus.desktop"
-  install -Dm644 packaging/autostart/opentartarus-daemon.desktop "$pkgdir/etc/xdg/autostart/opentartarus-daemon.desktop"
-  install -Dm644 packaging/systemd/opentartarus-daemon.service "$pkgdir/usr/lib/systemd/user/opentartarus-daemon.service"
-  install -Dm644 packaging/icons/opentartarus.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/opentartarus.svg"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/opentartarus/README.md"
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/opentartarus/LICENSE"
+  install -Dm755 target/release/opensynapse-daemon "$pkgdir/usr/bin/opensynapse-daemon"
+  install -Dm755 target/release/opensynapse-ui "$pkgdir/usr/bin/opensynapse-ui"
+  install -Dm755 target/release/opensynapse-fix-permissions "$pkgdir/usr/libexec/opensynapse-fix-permissions"
+  install -Dm644 packaging/udev/70-opensynapse.rules "$pkgdir/usr/lib/udev/rules.d/70-opensynapse.rules"
+  install -Dm644 packaging/polkit/com.opensynapse.fix-permissions.policy "$pkgdir/usr/share/polkit-1/actions/com.opensynapse.fix-permissions.policy"
+  install -Dm644 packaging/desktop/opensynapse.desktop "$pkgdir/usr/share/applications/opensynapse.desktop"
+  install -Dm644 packaging/autostart/opensynapse-daemon.desktop "$pkgdir/etc/xdg/autostart/opensynapse-daemon.desktop"
+  install -Dm644 packaging/systemd/opensynapse-daemon.service "$pkgdir/usr/lib/systemd/user/opensynapse-daemon.service"
+  install -Dm644 packaging/icons/opensynapse.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/opensynapse.svg"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/opensynapse/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/opensynapse/LICENSE"
 }

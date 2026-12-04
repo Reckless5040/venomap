@@ -44,10 +44,10 @@ jobs:
         run: cargo build --release --workspace
 
       - name: Package deb
-        run: cargo deb -p opentartarus-daemon --no-build -o target/packages/
+        run: cargo deb -p opensynapse-daemon --no-build -o target/packages/
 
       - name: Package rpm
-        run: cargo generate-rpm -p crates/opentartarus-daemon -o target/packages/
+        run: cargo generate-rpm -p crates/opensynapse-daemon -o target/packages/
 
       - name: Inspect the packages
         run: |
@@ -61,6 +61,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ inputs.tag }}" target/packages/* \
-            --title "OpenTartarus ${{ inputs.tag }}" \
+            --title "OpenSynapse ${{ inputs.tag }}" \
             --notes-file packaging/release-notes.md \
             --prerelease
