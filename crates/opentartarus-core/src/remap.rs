@@ -545,13 +545,20 @@ impl RemapEngine {
             }
             None if ev.ev_type == EV_ABS || key_id.is_stick() || key_id.is_thumb() => {}
             None => {
+                // An unbound V2 Pro thumb button passes on the letter the pad
+                // sends for it in normal mode, not the daemon's own code.
+                let code = if key_id.is_thumb_button() {
+                    crate::keymap::v2_pro_thumb_pass_on_code(ev.code)
+                } else {
+                    ev.code
+                };
                 if is_key_press {
-                    self.held.insert(key_id, Held::PassedOn { code: ev.code });
+                    self.held.insert(key_id, Held::PassedOn { code });
                 }
                 sink.emit(Emitted {
                     keyboard: ev.ev_type == EV_KEY,
                     ev_type: ev.ev_type,
-                    code: ev.code,
+                    code,
                     value: ev.value,
                 });
             }
@@ -1776,6 +1783,50 @@ mod tests {
             &mut c,
         );
         assert!(s.0.is_empty(), "{:?}", s.0);
+    }
+
+    #[test]
+    fn an_unbound_thumb_button_passes_on_its_normal_mode_letter() {
+        let mut e = profile_with(
+            DeviceModel::V2Pro,
+            KeyId::Kp01,
+            Action::Key {
+                key: KeyToken::Q,
+                modifiers: vec![],
+            },
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        let code = crate::keymap::V2_PRO_THUMB_BUTTON_2_CODE;
+        e.handle(v2_pro_event(1, code, 1), &mut s, &mut c);
+        e.handle(v2_pro_event(1, code, 0), &mut s, &mut c);
+        let m = crate::keymap::token_to_evdev(KeyToken::M);
+        assert_eq!(
+            s.0.iter().map(|ev| (ev.code, ev.value)).collect::<Vec<_>>(),
+            vec![(m, 1), (m, 0)]
+        );
+    }
+
+    #[test]
+    fn a_bound_thumb_button_plays_its_binding() {
+        let mut e = profile_with(
+            DeviceModel::V2Pro,
+            KeyId::ThumbButton1,
+            Action::Key {
+                key: KeyToken::F,
+                modifiers: vec![],
+            },
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        let code = crate::keymap::V2_PRO_THUMB_BUTTON_1_CODE;
+        e.handle(v2_pro_event(1, code, 1), &mut s, &mut c);
+        e.handle(v2_pro_event(1, code, 0), &mut s, &mut c);
+        let f = crate::keymap::token_to_evdev(KeyToken::F);
+        assert_eq!(
+            s.0.iter().map(|ev| (ev.code, ev.value)).collect::<Vec<_>>(),
+            vec![(f, 1), (f, 0)]
+        );
     }
 
     #[test]

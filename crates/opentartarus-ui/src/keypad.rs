@@ -40,6 +40,9 @@ fn face_glyph(id: KeyId) -> Option<&'static str> {
         KeyId::ThumbSw => Some("\u{2199}"),
         KeyId::ThumbNw => Some("\u{2196}"),
         KeyId::StickClick => Some(theme::STICK_CLICK_GLYPH),
+        KeyId::ThumbButton1 => Some("T1"),
+        KeyId::ThumbButton2 => Some("T2"),
+        KeyId::ThumbButton3 => Some("T3"),
         _ => None,
     }
 }
@@ -377,6 +380,15 @@ const V2_PRO_STICK_CELLS: [(KeyId, usize, usize); 5] = [
     (KeyId::AnalogDown, 1, 2),
 ];
 
+/// The three thumb buttons, top to bottom, in a column left of the stick.
+/// Three of them with two gaps are exactly as tall as the stick grid.
+const V2_PRO_THUMB_BUTTONS: [KeyId; 3] = [
+    KeyId::ThumbButton1,
+    KeyId::ThumbButton2,
+    KeyId::ThumbButton3,
+];
+const V2_PRO_THUMB_BUTTON_WIDTH: f32 = KEY_WIDTH * 1.2;
+
 /// The first key of every row is double width, and so is the last key of
 /// rows 4 and 5 (keys 23 and 27). The rest are single.
 fn v2_pro_key_width(row: usize, slot: usize, length: usize) -> f32 {
@@ -418,6 +430,14 @@ fn v2_pro_rects(size: Size) -> Vec<(KeyId, Rectangle)> {
         let cell_x = stick_left + column as f32 * (DPAD_CELL_WIDTH + DPAD_GAP);
         let cell_y = stick_top + row as f32 * (DPAD_CELL_HEIGHT + DPAD_GAP);
         out.push((id, place(cell_x, cell_y, DPAD_CELL_WIDTH, DPAD_CELL_HEIGHT)));
+    }
+    let thumb_x = stick_left - THUMB_CLUSTER_GAP - V2_PRO_THUMB_BUTTON_WIDTH;
+    for (row, id) in V2_PRO_THUMB_BUTTONS.into_iter().enumerate() {
+        let cell_y = stick_top + row as f32 * (DPAD_CELL_HEIGHT + DPAD_GAP);
+        out.push((
+            id,
+            place(thumb_x, cell_y, V2_PRO_THUMB_BUTTON_WIDTH, DPAD_CELL_HEIGHT),
+        ));
     }
     out
 }
@@ -575,7 +595,11 @@ mod tests {
     #[test]
     fn v2_pro_draws_27_keys_and_the_stick_without_a_wheel() {
         let got = ids(BIG, Some(DeviceModel::V2Pro));
-        assert_eq!(got.len(), 32, "27 face keys + 4 stick directions + click");
+        assert_eq!(
+            got.len(),
+            35,
+            "27 face keys + 4 stick directions + click + 3 thumb buttons"
+        );
         let mut sorted = got.clone();
         sorted.sort();
         sorted.dedup();
@@ -616,7 +640,7 @@ mod tests {
             }
             let lowest_key = rects
                 .iter()
-                .filter(|(id, _)| !id.is_stick())
+                .filter(|(id, _)| !id.is_stick() && !id.is_thumb_button())
                 .map(|(_, r)| r.y + r.height)
                 .fold(f32::MIN, f32::max);
             assert!(
@@ -637,7 +661,7 @@ mod tests {
             .chain([KeyId::Kp24, KeyId::Kp20])
             .collect();
         for (id, rect) in &rects {
-            if id.is_stick() {
+            if id.is_stick() || id.is_thumb_button() {
                 continue;
             }
             let ratio = rect.width / single;

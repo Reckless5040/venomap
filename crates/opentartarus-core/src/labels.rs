@@ -85,6 +85,7 @@ pub fn v2_pro_key_number(id: KeyId) -> Option<usize> {
 const POSITION_THUMB_KEY: &str = "thumb key";
 const POSITION_THUMBSTICK: &str = "thumbstick";
 const POSITION_THUMB_PAD: &str = "thumb pad";
+const POSITION_THUMB_BUTTONS: &str = "thumb buttons";
 const POSITION_ANALOG: &str = "analog stick";
 const POSITION_WHEEL: &str = "wheel";
 const POSITION_WHEEL_COLUMN: &str = "wheel column";
@@ -126,6 +127,9 @@ pub fn key_display_name(id: KeyId) -> String {
         KeyId::Kp26 => String::from("Key 26"),
         KeyId::Kp27 => String::from("Key 27"),
         KeyId::StickClick => String::from("Stick click"),
+        KeyId::ThumbButton1 => String::from("Thumb button 1"),
+        KeyId::ThumbButton2 => String::from("Thumb button 2"),
+        KeyId::ThumbButton3 => String::from("Thumb button 3"),
         KeyId::WheelUp => String::from("Wheel up"),
         KeyId::WheelDown => String::from("Wheel down"),
         KeyId::WheelClick => String::from("Wheel click"),
@@ -180,6 +184,16 @@ pub fn key_position_text_for(model: Option<DeviceModel>, id: KeyId) -> String {
     key_position_text(id)
 }
 
+/// `thumb buttons · 1 of 3`, counted from the top.
+fn thumb_button_position(id: KeyId) -> String {
+    let index = match id {
+        KeyId::ThumbButton1 => 1,
+        KeyId::ThumbButton2 => 2,
+        _ => 3,
+    };
+    format!("{POSITION_THUMB_BUTTONS} · {index} of 3")
+}
+
 fn v2_pro_stick_name(id: KeyId) -> Option<&'static str> {
     match id {
         KeyId::AnalogUp => Some("Stick up"),
@@ -222,6 +236,7 @@ pub fn key_position_text(id: KeyId) -> String {
             String::from(POSITION_ANALOG)
         }
         KeyId::StickClick => String::from(POSITION_THUMBSTICK),
+        id if id.is_thumb_button() => thumb_button_position(id),
         id if id.is_v2_pro_only() => v2_pro_grid_position(id)
             .map(|(row, column)| format!("row {} · key {}", row + 1, column + 1))
             .unwrap_or_else(|| String::from(POSITION_THUMB_PAD)),
@@ -656,11 +671,25 @@ mod tests {
     }
 
     #[test]
+    fn v2_pro_thumb_buttons_are_named_and_placed() {
+        let pro = Some(DeviceModel::V2Pro);
+        assert_eq!(
+            key_display_name_for(pro, KeyId::ThumbButton2),
+            "Thumb button 2"
+        );
+        assert_eq!(
+            key_position_text_for(pro, KeyId::ThumbButton3),
+            "thumb buttons · 3 of 3"
+        );
+    }
+
+    #[test]
     fn every_v2_pro_key_is_on_its_face_once() {
         let mut seen = Vec::new();
         for id in KeyId::ALL {
             let on_face = v2_pro_grid_position(id).is_some();
-            let expected = DeviceModel::V2Pro.has_key(id) && !id.is_stick();
+            let expected =
+                DeviceModel::V2Pro.has_key(id) && !id.is_stick() && !id.is_thumb_button();
             assert_eq!(on_face, expected, "{id:?}");
             if on_face {
                 seen.push(v2_pro_key_number(id).unwrap());

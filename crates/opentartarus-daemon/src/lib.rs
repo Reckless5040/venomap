@@ -9,6 +9,7 @@ pub mod server;
 pub mod spawn_ui;
 pub mod tray;
 pub mod uinput_sink;
+pub mod v2pro_extra;
 
 use crate::openrazer::OpenRazerClient;
 use crate::openrgb::OpenRgbClient;

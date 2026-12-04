@@ -82,7 +82,7 @@ Select a stick key in the window to set how the stick works. Each profile picks 
 
 The rotation slider turns the stick in 15° steps, from −180° to 180°. It holds for every profile, so it suits a pad that sits turned on the desk or a hand that pushes the stick at an angle. If pushing the stick away from you moves right, try −90°.
 
-The three thumb buttons and the onboard profile and lighting keys sent nothing to Linux when they were tested, so they are not drawn.
+The three thumb buttons are drawn as T1, T2 and T3 left of the stick, and each one can be bound. In normal mode the pad sends B, M and C for them, the same codes two face keys send, so OpenTartarus puts the pad in OpenRazer's driver mode while the daemon holds it. In driver mode the face keys keep working and each thumb button reports a code of its own on the pad's interface 1 (see `docs/v2pro-extra-buttons.md`). An unbound thumb button still sends its letter. Quitting the daemon puts the pad back in normal mode. This needs OpenRazer's `razerkbd` bound to the pad, for its `device_mode` node; without it the thumb buttons stay unbindable and everything else works as before.
 
 ## Game rules
 

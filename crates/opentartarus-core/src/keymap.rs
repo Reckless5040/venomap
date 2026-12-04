@@ -129,6 +129,14 @@ const KEY_PAUSE: u16 = 119;
 const KEY_LEFTMETA: u16 = 125;
 const KEY_RIGHTMETA: u16 = 126;
 /// The gamepad's left-stick click. The V2 Pro's thumbstick click sends it.
+/// Codes the daemon gives the V2 Pro's thumb buttons. The pad sends them
+/// only as a vendor report on interface 1 in driver mode, so these are not
+/// codes the pad itself emits: `KEY_MACRO1`-`KEY_MACRO3`, which nothing on the
+/// pad sends, keep them apart from every face key.
+pub const V2_PRO_THUMB_BUTTON_1_CODE: u16 = 0x290;
+pub const V2_PRO_THUMB_BUTTON_2_CODE: u16 = 0x291;
+pub const V2_PRO_THUMB_BUTTON_3_CODE: u16 = 0x292;
+
 pub const BTN_THUMBL: u16 = 317;
 pub const BTN_THUMBR: u16 = 318;
 
@@ -177,7 +185,41 @@ const V2_PRO_KEYS: &[(KeyId, u16, u16)] = &[
     (KeyId::StickClick, EV_KEY, BTN_THUMBL),
     // The click of the stick when Synapse set it to act as the right stick.
     (KeyId::StickClick, EV_KEY, BTN_THUMBR),
+    (KeyId::ThumbButton1, EV_KEY, V2_PRO_THUMB_BUTTON_1_CODE),
+    (KeyId::ThumbButton2, EV_KEY, V2_PRO_THUMB_BUTTON_2_CODE),
+    (KeyId::ThumbButton3, EV_KEY, V2_PRO_THUMB_BUTTON_3_CODE),
 ];
+
+/// The vendor code in a V2 Pro driver-mode `0x04` report (interface 1) for
+/// each thumb button, top to bottom, recorded from a real V2 Pro
+/// (1532:02eb). Byte 0 is the report id and each byte after it is a held
+/// button's code, zero when free.
+pub const V2_PRO_THUMB_REPORT_ID: u8 = 0x04;
+const V2_PRO_THUMB_VENDOR_CODES: [(u8, u16); 3] = [
+    (0x01, V2_PRO_THUMB_BUTTON_1_CODE),
+    (0x67, V2_PRO_THUMB_BUTTON_2_CODE),
+    (0x68, V2_PRO_THUMB_BUTTON_3_CODE),
+];
+
+/// The code the daemon uses for a thumb button's vendor code, if it is one.
+pub fn v2_pro_thumb_code_from_vendor(vendor: u8) -> Option<u16> {
+    V2_PRO_THUMB_VENDOR_CODES
+        .iter()
+        .find(|(candidate, _)| *candidate == vendor)
+        .map(|(_, code)| *code)
+}
+
+/// What an unbound thumb button passes on: the letter the pad sends for it
+/// in normal mode (B, M and C, top to bottom), so an unbound button behaves
+/// the same with or without the daemon. Any other code passes on as itself.
+pub fn v2_pro_thumb_pass_on_code(code: u16) -> u16 {
+    match code {
+        V2_PRO_THUMB_BUTTON_1_CODE => KEY_B,
+        V2_PRO_THUMB_BUTTON_2_CODE => KEY_M,
+        V2_PRO_THUMB_BUTTON_3_CODE => KEY_C,
+        other => other,
+    }
+}
 
 /// What the Tartarus V2 and the Tartarus Pro send on their own, with no
 /// software running: the left of a keyboard, one key wider than the V2 Pro's
@@ -471,6 +513,28 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn v2_pro_thumb_buttons_have_their_own_codes() {
+        let map = KeyMap::v2_pro();
+        // Driver-mode vendor codes recorded from a real V2 Pro (1532:02eb).
+        for (vendor, id, letter) in [
+            (0x01, KeyId::ThumbButton1, KEY_B),
+            (0x67, KeyId::ThumbButton2, KEY_M),
+            (0x68, KeyId::ThumbButton3, KEY_C),
+        ] {
+            let code = v2_pro_thumb_code_from_vendor(vendor).unwrap();
+            assert_eq!(map.get(EV_KEY, code, 1), Some(id));
+            assert_eq!(v2_pro_thumb_pass_on_code(code), letter);
+            assert!(DeviceModel::V2Pro.has_key(id));
+            assert!(!DeviceModel::V2.has_key(id) && !DeviceModel::Pro.has_key(id));
+        }
+        assert_eq!(v2_pro_thumb_code_from_vendor(0x00), None);
+        assert_eq!(v2_pro_thumb_pass_on_code(KEY_A), KEY_A);
+        // The thumb codes collide with no face key.
+        assert_eq!(map.get(EV_KEY, KEY_B, 1), Some(KeyId::Kp26));
+        assert_eq!(map.get(EV_KEY, KEY_C, 1), Some(KeyId::Kp19));
     }
 
     #[test]

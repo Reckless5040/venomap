@@ -138,15 +138,24 @@ pub enum KeyId {
     AnalogRight,
     #[serde(rename = "stick_click")]
     StickClick,
+    /// The V2 Pro's three thumb buttons, top to bottom. They only report
+    /// as their own keys while the pad is in driver mode (see the daemon's
+    /// `v2pro_extra`); in normal mode they send plain letters.
+    #[serde(rename = "thumb_button_1")]
+    ThumbButton1,
+    #[serde(rename = "thumb_button_2")]
+    ThumbButton2,
+    #[serde(rename = "thumb_button_3")]
+    ThumbButton3,
 }
 
 impl KeyId {
     /// Every physical key: the V2 and Pro keys in declaration order, then the
     /// V2 Pro's own keys.
     /// 20 grid keys + 3 wheel + mode + 8 thumb directions + 4 analog = 36,
-    /// plus the V2 Pro's 7 extra keys and stick click = 44.
+    /// plus the V2 Pro's 7 extra keys, stick click and 3 thumb buttons = 47.
     /// Used by exhaustive tests and by the keypad widget's geometry check.
-    pub const ALL: [KeyId; 44] = [
+    pub const ALL: [KeyId; 47] = [
         KeyId::Kp01,
         KeyId::Kp02,
         KeyId::Kp03,
@@ -191,6 +200,9 @@ impl KeyId {
         KeyId::Kp26,
         KeyId::Kp27,
         KeyId::StickClick,
+        KeyId::ThumbButton1,
+        KeyId::ThumbButton2,
+        KeyId::ThumbButton3,
     ];
 
     /// Keys only the Tartarus V2 Pro has.
@@ -205,6 +217,17 @@ impl KeyId {
                 | Self::Kp26
                 | Self::Kp27
                 | Self::StickClick
+                | Self::ThumbButton1
+                | Self::ThumbButton2
+                | Self::ThumbButton3
+        )
+    }
+
+    /// The V2 Pro's three thumb buttons.
+    pub fn is_thumb_button(self) -> bool {
+        matches!(
+            self,
+            Self::ThumbButton1 | Self::ThumbButton2 | Self::ThumbButton3
         )
     }
 
