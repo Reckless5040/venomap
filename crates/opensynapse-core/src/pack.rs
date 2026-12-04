@@ -614,7 +614,7 @@ mod tests {
     fn every_shipped_profile_has_a_v2_pro_layout_that_fits_the_pad() {
         for id in SHIPPED_IDS {
             let p = shipped_profile(id).unwrap();
-            assert_eq!(p.device_models, DeviceModel::ALL.to_vec(), "{id}");
+            assert_eq!(p.device_models, DeviceModel::TARTARUS.to_vec(), "{id}");
             assert_eq!(
                 p.model_bindings.keys().collect::<Vec<_>>(),
                 vec![&DeviceModel::V2Pro],
@@ -772,7 +772,7 @@ mod tests {
             let p = shipped_profile(id).unwrap();
             assert_eq!(
                 p.device_models,
-                DeviceModel::ALL.to_vec(),
+                DeviceModel::TARTARUS.to_vec(),
                 "{id} must support every pad"
             );
             assert!(p.lighting.color.is_some(), "{id} needs a sidebar colour");

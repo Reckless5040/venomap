@@ -14,37 +14,24 @@ pub enum DeviceModel {
 
 impl DeviceModel {
     pub const ALL: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
+    /// The Tartarus keypads, the models the shipped game profiles are for.
+    pub const TARTARUS: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
+
+    pub fn spec(self) -> &'static crate::devices::DeviceSpec {
+        crate::devices::spec(self)
+    }
 
     pub fn usb_pid(self) -> u16 {
-        match self {
-            Self::V2 => crate::constants::USB_PID_TARTARUS_V2,
-            Self::Pro => crate::constants::USB_PID_TARTARUS_PRO,
-            Self::V2Pro => crate::constants::USB_PID_TARTARUS_V2_PRO,
-        }
+        self.spec().pid
     }
 
     pub fn from_usb_pid(pid: u16) -> Option<Self> {
-        Self::ALL.into_iter().find(|model| model.usb_pid() == pid)
+        crate::devices::from_usb(crate::constants::USB_VID_RAZER, pid).map(|spec| spec.model)
     }
 
     /// Whether this model physically has `key`.
     pub fn has_key(self, key: KeyId) -> bool {
-        match self {
-            // The V2's thumb pad and the Pro's stick both send four plain
-            // directions and no diagonals.
-            Self::V2 | Self::Pro => {
-                !key.is_analog()
-                    && !key.is_v2_pro_only()
-                    && (!key.is_thumb() || key.is_cardinal_thumb())
-            }
-            Self::V2Pro => {
-                !key.is_thumb()
-                    && !matches!(
-                        key,
-                        KeyId::WheelUp | KeyId::WheelDown | KeyId::WheelClick | KeyId::Mode
-                    )
-            }
-        }
+        (self.spec().has_key)(key)
     }
 }
 

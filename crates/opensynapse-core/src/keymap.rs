@@ -295,10 +295,7 @@ impl KeyMap {
     }
 
     pub fn for_model(model: DeviceModel) -> Self {
-        match model {
-            DeviceModel::V2 | DeviceModel::Pro => Self::v2_and_pro(),
-            DeviceModel::V2Pro => Self::v2_pro(),
-        }
+        (model.spec().keymap)()
     }
 
     fn from_table(table: &[(KeyId, u16, u16)]) -> Self {

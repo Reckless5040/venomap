@@ -1,0 +1,127 @@
+//! Every device OpenSynapse supports, described in one place.
+//!
+//! Adding a device means: a `DeviceModel` variant, its `KeyId`s, a key map
+//! (which evdev code each key sends), and a [`DeviceSpec`] in [`spec`]. A
+//! device whose keys only arrive on a hidraw node also gets a
+//! [`HidDecoder`]. The daemon, the validator and the window read the spec;
+//! none of them names a model.
+
+pub mod tartarus;
+
+use crate::constants::USB_VID_RAZER;
+use crate::keymap::KeyMap;
+use crate::types::{DeviceModel, KeyId};
+
+/// What the device is, which decides how the window draws it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceKind {
+    Keypad,
+    Mouse,
+}
+
+/// Devices that share a key layout family. Shipped game profiles are made
+/// for one family.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    Tartarus,
+}
+
+/// Turns the raw reports of one hidraw node into key edges, as
+/// `(evdev code, value)` pairs, for keys the device does not send through
+/// evdev. The codes are the ones the device's key map lists.
+pub trait HidDecoder: Send {
+    fn decode(&mut self, report: &[u8]) -> Vec<(u16, i32)>;
+}
+
+/// A hidraw node the daemon reads next to the evdev nodes.
+#[derive(Clone, Copy)]
+pub struct ExtraInput {
+    /// The USB interface whose hidraw node carries the reports.
+    pub interface: u8,
+    pub decoder: fn() -> Box<dyn HidDecoder>,
+}
+
+impl std::fmt::Debug for ExtraInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExtraInput")
+            .field("interface", &self.interface)
+            .finish_non_exhaustive()
+    }
+}
+
+/// What a device can do beyond sending keys.
+#[derive(Debug, Clone, Copy)]
+pub struct Caps {
+    /// A thumbstick that reports as a gamepad stick.
+    pub stick: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct DeviceSpec {
+    pub model: DeviceModel,
+    pub pid: u16,
+    pub name: &'static str,
+    pub kind: DeviceKind,
+    pub family: Family,
+    /// Whether the device physically has a key.
+    pub has_key: fn(KeyId) -> bool,
+    pub keymap: fn() -> KeyMap,
+    /// Needs OpenRazer's driver mode (`device_mode` `03 00`) while the
+    /// daemon holds it, for keys that only report that way.
+    pub needs_driver_mode: bool,
+    pub extra_input: Option<ExtraInput>,
+    /// In driver mode, keys arriving on this interface mean the device fell
+    /// back to normal mode (a USB reset, a resume), so driver mode is set
+    /// again.
+    pub normal_mode_interface: Option<u8>,
+    pub caps: Caps,
+}
+
+/// Every supported device.
+pub fn all() -> &'static [DeviceSpec] {
+    &REGISTRY
+}
+
+static REGISTRY: [DeviceSpec; 3] = [tartarus::V2_SPEC, tartarus::PRO_SPEC, tartarus::V2_PRO_SPEC];
+
+pub fn spec(model: DeviceModel) -> &'static DeviceSpec {
+    REGISTRY
+        .iter()
+        .find(|spec| spec.model == model)
+        .expect("every DeviceModel has a spec")
+}
+
+pub fn from_usb(vid: u16, pid: u16) -> Option<&'static DeviceSpec> {
+    if vid != USB_VID_RAZER {
+        return None;
+    }
+    REGISTRY.iter().find(|spec| spec.pid == pid)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_model_has_exactly_one_spec_with_a_unique_pid() {
+        for model in DeviceModel::ALL {
+            assert_eq!(REGISTRY.iter().filter(|s| s.model == model).count(), 1);
+        }
+        for spec in &REGISTRY {
+            assert_eq!(REGISTRY.iter().filter(|s| s.pid == spec.pid).count(), 1);
+        }
+        assert_eq!(REGISTRY.len(), DeviceModel::ALL.len());
+    }
+
+    #[test]
+    fn every_key_a_map_sends_is_a_key_the_device_has() {
+        for spec in &REGISTRY {
+            let map = (spec.keymap)();
+            for key in KeyId::ALL {
+                if map.contains(key) {
+                    assert!((spec.has_key)(key), "{:?} {key:?}", spec.model);
+                }
+            }
+        }
+    }
+}

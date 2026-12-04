@@ -52,7 +52,7 @@ enum Held {
 }
 
 pub fn allow_grab(vid: u16, pid: u16) -> bool {
-    vid == USB_VID_RAZER && DeviceModel::from_usb_pid(pid).is_some()
+    crate::devices::from_usb(vid, pid).is_some()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

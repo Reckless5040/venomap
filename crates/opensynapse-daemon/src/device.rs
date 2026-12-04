@@ -339,7 +339,7 @@ pub fn scan_interval_ms(grabbed: bool) -> u64 {
     }
 }
 
-pub fn enumerate_tartarus() -> Vec<Detected> {
+pub fn enumerate_supported() -> Vec<Detected> {
     let proc_text = fs::read_to_string(PROC_INPUT_DEVICES).unwrap_or_default();
     let proc = parse_proc_input_devices(&proc_text);
     let hid_names = hid_dir_names();

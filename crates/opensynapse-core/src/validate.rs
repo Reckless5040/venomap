@@ -425,7 +425,7 @@ mod tests {
     #[test]
     fn a_model_layout_replaces_the_shared_one_on_that_model_only() {
         let mut p: Profile = serde_json::from_str(lol_json()).unwrap();
-        p.device_models = DeviceModel::ALL.to_vec();
+        p.device_models = DeviceModel::TARTARUS.to_vec();
         let shared = p.bindings.clone();
         let mine = BTreeMap::from([(
             KeyId::StickClick,

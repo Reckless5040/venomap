@@ -11,9 +11,12 @@ use opensynapse_core::remap::{Clock, RawEvent, RemapEngine};
 use opensynapse_core::store::read_stick_rotation;
 use opensynapse_core::types::{DeviceModel, MouseButton, ScrollDir};
 use opensynapse_daemon::device::{
-    busy_decision, classify_device_io, detect_status, device_ui_state, enumerate_tartarus,
+    busy_decision, classify_device_io, detect_status, device_ui_state, enumerate_supported,
     grab_conflict_status_value, lookup_event_holders, pick_first, scan_interval_ms,
     snapshot_changed, BusyDecision, DetectStatus, Detected, DeviceIoKind, DeviceUiState,
+};
+use opensynapse_daemon::extra_input::{
+    evdev_interface_number, find_hid_paths, restore_normal_mode, ExtraInput,
 };
 use opensynapse_daemon::handler::{handle_request, restore_active_profile, DaemonState};
 use opensynapse_daemon::perms::{probe_evdev_readable, probe_uinput};
@@ -26,10 +29,6 @@ use opensynapse_daemon::tray::{
     active_profile_name, profiles_from_rows, spawn_tray, TrayCmd, TrayProfile,
 };
 use opensynapse_daemon::uinput_sink::{token_from_evdev, UinputSink};
-use opensynapse_daemon::v2pro_extra::{
-    evdev_interface_number, find_v2_pro_hid_paths, forget_driver_mode, restore_normal_mode,
-    V2ProExtra, BOOT_KEYBOARD_INTERFACE,
-};
 use opensynapse_daemon::{daemon_lighting, set_daemon_lighting_usb, DaemonLighting};
 use opensynapse_daemon::{log, tray};
 use serde_json::json;
@@ -156,7 +155,7 @@ async fn run() -> Result<(), ErrorCode> {
         None
     };
 
-    let found = pick_first(enumerate_tartarus());
+    let found = pick_first(enumerate_supported());
     let status = detect_status(found.as_ref(), probe_evdev_readable);
     let snapshot = device_ui_state(status, found.as_ref().map(|detected| detected.model), false);
     let device_present = snapshot.present;
@@ -376,16 +375,17 @@ fn device_loop(
     let mut gamepad_idx: Vec<usize> = Vec::new();
     let mut gamepad_held = false;
     let mut last_ui: Option<DeviceUiState> = None;
-    // The V2 Pro's driver mode and thumb button reader, and the indexes into
-    // `grabbed` of its boot keyboard, where keys only arrive in normal mode.
-    let mut v2pro: Option<V2ProExtra> = None;
+    // The device's driver mode and hidraw reader, if its spec has them, and
+    // the indexes into `grabbed` of the interface where keys only arrive in
+    // normal mode.
+    let mut extra: Option<ExtraInput> = None;
     let mut boot_idx: Vec<usize> = Vec::new();
 
     while !quit.load(Ordering::SeqCst) {
         poll_record_timeout(&state, &events);
 
         if grabbed.is_empty() {
-            let detected = pick_first(enumerate_tartarus());
+            let detected = pick_first(enumerate_supported());
             let status = detect_status(detected.as_ref(), probe_evdev_readable);
             match (status, detected) {
                 (DetectStatus::Present, Some(detected)) => match grab_nodes(&detected.nodes) {
@@ -400,18 +400,20 @@ fn device_loop(
                             .map(|(index, _)| index)
                             .collect();
                         gamepad_held = true;
-                        if detected.model == DeviceModel::V2Pro {
+                        let spec = detected.model.spec();
+                        if spec.needs_driver_mode || spec.extra_input.is_some() {
                             let mut problems = Vec::new();
-                            v2pro = Some(V2ProExtra::start(find_v2_pro_hid_paths(), &mut problems));
+                            extra =
+                                Some(ExtraInput::start(spec, find_hid_paths(spec), &mut problems));
                             for problem in problems {
                                 log::write(&ErrorCode::Io.log_line(Some(&problem)));
                             }
+                        }
+                        if let Some(interface) = spec.normal_mode_interface {
                             boot_idx = grabbed_nodes
                                 .iter()
                                 .enumerate()
-                                .filter(|(_, path)| {
-                                    evdev_interface_number(path) == Some(BOOT_KEYBOARD_INTERFACE)
-                                })
+                                .filter(|(_, path)| evdev_interface_number(path) == Some(interface))
                                 .map(|(index, _)| index)
                                 .collect();
                         }
@@ -477,7 +479,7 @@ fn device_loop(
 
         if !grabbed_nodes.iter().all(|path| path.exists()) {
             release_held_input(&state, &sink, &epoch);
-            drop_v2pro(&mut v2pro, &mut boot_idx);
+            drop_extra(&mut extra, &mut boot_idx);
             grabbed.clear();
             grabbed_ids = None;
             grabbed_nodes.clear();
@@ -522,7 +524,7 @@ fn device_loop(
         }
         if disconnect {
             release_held_input(&state, &sink, &epoch);
-            drop_v2pro(&mut v2pro, &mut boot_idx);
+            drop_extra(&mut extra, &mut boot_idx);
             grabbed.clear();
             grabbed_ids = None;
             grabbed_nodes.clear();
@@ -530,29 +532,27 @@ fn device_loop(
             on_device_vanished(&state, &events);
             continue;
         }
-        if let Some(extra) = v2pro.as_mut() {
+        if let Some(held) = extra.as_mut() {
             if normal_mode_seen {
-                if let Some(Err(err)) = extra.reassert_driver_mode() {
-                    log::write(&ErrorCode::Io.log_line(Some(&format!("v2pro driver mode: {err}"))));
+                if let Some(Err(err)) = held.reassert_driver_mode() {
+                    log::write(&ErrorCode::Io.log_line(Some(&format!("driver mode: {err}"))));
                 }
             }
-            if let Some(reader) = extra.reader.as_mut() {
+            if let Some(reader) = held.reader.as_mut() {
                 match reader.read_edges() {
                     Ok(edges) => {
                         pending.extend(edges.into_iter().map(|(code, value)| (EV_KEY, code, value)))
                     }
                     Err(err) => {
-                        log::write(
-                            &ErrorCode::Io.log_line(Some(&format!("v2pro thumb hidraw: {err}"))),
-                        );
-                        extra.reader = None;
+                        log::write(&ErrorCode::Io.log_line(Some(&format!("hidraw: {err}"))));
+                        held.reader = None;
                     }
                 }
             }
         }
         if pending.is_empty() {
             tick_remap(&state, &sink, &epoch);
-            let extra_fd = v2pro
+            let extra_fd = extra
                 .as_ref()
                 .and_then(|extra| extra.reader.as_ref())
                 .map(|reader| reader.raw_fd());
@@ -619,12 +619,13 @@ fn wait_for_input(devices: &[evdev::Device], extra_fd: Option<i32>, timeout: Dur
     }
 }
 
-/// Lets go of the V2 Pro's extras when the pad goes away. The pad is gone,
-/// so there is no mode to restore.
-fn drop_v2pro(v2pro: &mut Option<V2ProExtra>, boot_idx: &mut Vec<usize>) {
-    *v2pro = None;
+/// Lets go of a device's extras when it goes away. The device is gone, so
+/// there is no mode to restore.
+fn drop_extra(extra: &mut Option<ExtraInput>, boot_idx: &mut Vec<usize>) {
+    if let Some(held) = extra.take() {
+        held.forget();
+    }
     boot_idx.clear();
-    forget_driver_mode();
 }
 
 fn idle_sleep(state: &Mutex<DaemonState<DaemonLighting>>) -> Duration {
