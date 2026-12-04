@@ -1,0 +1,11 @@
+{
+  "id": "naga-default",
+  "name": "Default",
+  "game": "default",
+  "device_models": ["naga-left-handed"],
+  "bindings": {
+    "naga_tilt_left": { "type": "mouse", "scroll": "left" },
+    "naga_tilt_right": { "type": "mouse", "scroll": "right" }
+  },
+  "lighting": {"effect": "spectrum", "brightness": 100}
+}

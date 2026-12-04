@@ -5,7 +5,7 @@ use crate::constants::{
 use crate::keymap::{
     analog_axis_ratio, modifier_to_evdev, mouse_button_to_evdev, token_to_evdev, KeyMap, ABS_HAT0X,
     ABS_HAT0Y, ABS_RX, ABS_RY, ABS_X, ABS_Y, BTN_THUMBL, BTN_THUMBR, EV_ABS, EV_KEY, EV_REL,
-    GAMEPAD_AXIS_CENTER, GAMEPAD_AXIS_MAX, REL_WHEEL,
+    GAMEPAD_AXIS_CENTER, GAMEPAD_AXIS_MAX, REL_HWHEEL, REL_WHEEL,
 };
 use crate::types::{
     Action, DeviceModel, Edge, KeyId, MacroKind, MacroStep, MouseTarget, Profile, ProfileSwitch,
@@ -543,7 +543,10 @@ impl RemapEngine {
                     });
                 }
             }
-            None if ev.ev_type == EV_ABS || key_id.is_stick() || key_id.is_thumb() => {}
+            None if ev.ev_type == EV_ABS
+                || key_id.is_stick()
+                || key_id.is_thumb()
+                || key_id.is_tilt() => {}
             None => {
                 // An unbound V2 Pro thumb button passes on the letter the pad
                 // sends for it in normal mode, not the daemon's own code.
@@ -739,14 +742,16 @@ fn emit_mouse(sink: &mut impl EventSink, target: &MouseTarget, value: i32) {
             if value != KEY_DOWN {
                 return;
             }
-            let wheel = match scroll {
-                ScrollDir::Up => 1,
-                ScrollDir::Down => -1,
+            let (code, wheel) = match scroll {
+                ScrollDir::Up => (REL_WHEEL, 1),
+                ScrollDir::Down => (REL_WHEEL, -1),
+                ScrollDir::Left => (REL_HWHEEL, -1),
+                ScrollDir::Right => (REL_HWHEEL, 1),
             };
             sink.emit(Emitted {
                 keyboard: false,
                 ev_type: EV_REL,
-                code: REL_WHEEL,
+                code,
                 value: wheel,
             });
         }
@@ -1108,6 +1113,62 @@ mod tests {
         let mut e = RemapEngine::new(model);
         e.apply_profile(&p);
         e
+    }
+
+    fn naga(code: u16, value: i32) -> RawEvent {
+        RawEvent {
+            vid: USB_VID_RAZER,
+            pid: crate::devices::naga::USB_PID_NAGA_LEFT_HANDED,
+            ev_type: 1,
+            code,
+            value,
+        }
+    }
+
+    #[test]
+    fn an_unbound_naga_tilt_sends_nothing_and_a_bound_one_scrolls_sideways() {
+        use crate::keymap::{NAGA_TILT_LEFT_CODE, NAGA_TILT_RIGHT_CODE, REL_HWHEEL};
+        let mut e = profile_with(
+            DeviceModel::NagaLeftHanded,
+            KeyId::NagaTiltRight,
+            Action::Mouse {
+                target: MouseTarget::Scroll {
+                    scroll: crate::types::ScrollDir::Right,
+                },
+            },
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(naga(NAGA_TILT_LEFT_CODE, 1), &mut s, &mut c);
+        e.handle(naga(NAGA_TILT_LEFT_CODE, 0), &mut s, &mut c);
+        assert!(s.0.is_empty(), "unbound tilt: {:?}", s.0);
+        e.handle(naga(NAGA_TILT_RIGHT_CODE, 1), &mut s, &mut c);
+        e.handle(naga(NAGA_TILT_RIGHT_CODE, 0), &mut s, &mut c);
+        assert_eq!(
+            s.0,
+            vec![Emitted {
+                keyboard: false,
+                ev_type: EV_REL,
+                code: REL_HWHEEL,
+                value: 1,
+            }]
+        );
+    }
+
+    #[test]
+    fn an_unbound_naga_grid_button_types_its_digit() {
+        let mut e = profile_with_bindings(DeviceModel::NagaLeftHanded, vec![]);
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        let one = crate::keymap::token_to_evdev(KeyToken::Num1);
+        e.handle(naga(one, 1), &mut s, &mut c);
+        e.handle(naga(one, 0), &mut s, &mut c);
+        assert_eq!(
+            s.0.iter()
+                .map(|x| (x.keyboard, x.code, x.value))
+                .collect::<Vec<_>>(),
+            vec![(true, one, 1), (true, one, 0)]
+        );
     }
 
     #[test]

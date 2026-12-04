@@ -28,6 +28,8 @@ pub const MOUSE_BACK: &str = "Back";
 pub const MOUSE_FORWARD: &str = "Forward";
 pub const MOUSE_WHEEL_UP: &str = "Wheel+";
 pub const MOUSE_WHEEL_DOWN: &str = "Wheel-";
+pub const MOUSE_WHEEL_LEFT: &str = "Wheel←";
+pub const MOUSE_WHEEL_RIGHT: &str = "Wheel→";
 
 // New strings for the redesign.
 pub const APP_TITLE: &str = "OpenSynapse";
@@ -52,6 +54,7 @@ pub const KEYPAD_HINT: &str = "Click any key to change what it sends.";
 pub const DEVICE_CONNECTED_V2: &str = "Tartarus V2 connected";
 pub const DEVICE_CONNECTED_PRO: &str = "Tartarus Pro connected";
 pub const DEVICE_CONNECTED_V2_PRO: &str = "Tartarus V2 Pro connected";
+pub const DEVICE_CONNECTED_NAGA_LEFT_HANDED: &str = "Naga Left-Handed connected";
 pub const DEVICE_NOT_CONNECTED: &str = "No device";
 pub const STATUS_APPLIED_SUFFIX: &str = " applied";
 pub const STATUS_READY: &str = "Ready";

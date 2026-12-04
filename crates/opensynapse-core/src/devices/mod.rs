@@ -6,6 +6,7 @@
 //! [`HidDecoder`]. The daemon, the validator and the window read the spec;
 //! none of them names a model.
 
+pub mod naga;
 pub mod tartarus;
 
 use crate::constants::USB_VID_RAZER;
@@ -24,6 +25,19 @@ pub enum DeviceKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Family {
     Tartarus,
+    Naga,
+}
+
+/// How the daemon notices that a device in driver mode fell back to normal
+/// mode (a USB reset, a resume), so it can set driver mode again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NormalModeHint {
+    /// No way to tell, or no driver mode.
+    None,
+    /// Keys arrive on this interface only in normal mode.
+    KeysOnInterface(u8),
+    /// In normal mode the device sends codes its key map does not list.
+    UnknownKey,
 }
 
 /// Turns the raw reports of one hidraw node into key edges, as
@@ -70,10 +84,10 @@ pub struct DeviceSpec {
     /// daemon holds it, for keys that only report that way.
     pub needs_driver_mode: bool,
     pub extra_input: Option<ExtraInput>,
-    /// In driver mode, keys arriving on this interface mean the device fell
-    /// back to normal mode (a USB reset, a resume), so driver mode is set
-    /// again.
-    pub normal_mode_interface: Option<u8>,
+    pub normal_mode_hint: NormalModeHint,
+    /// The USB interfaces whose evdev nodes the daemon holds. `None` holds
+    /// every node the device has.
+    pub grab_interfaces: Option<&'static [u8]>,
     pub caps: Caps,
     /// The shipped profile a device falls back to: with nothing applied yet,
     /// and after its active profile is deleted.
@@ -85,7 +99,12 @@ pub fn all() -> &'static [DeviceSpec] {
     &REGISTRY
 }
 
-static REGISTRY: [DeviceSpec; 3] = [tartarus::V2_SPEC, tartarus::PRO_SPEC, tartarus::V2_PRO_SPEC];
+static REGISTRY: [DeviceSpec; 4] = [
+    tartarus::V2_SPEC,
+    tartarus::PRO_SPEC,
+    tartarus::V2_PRO_SPEC,
+    naga::LEFT_HANDED_SPEC,
+];
 
 pub fn spec(model: DeviceModel) -> &'static DeviceSpec {
     REGISTRY

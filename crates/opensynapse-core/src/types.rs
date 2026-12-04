@@ -10,10 +10,19 @@ pub enum DeviceModel {
     /// a gamepad-style thumbstick with a click, and no scroll wheel.
     #[serde(rename = "v2pro")]
     V2Pro,
+    /// The Razer Naga Left-Handed Edition (`1532:008d`): a 12-button thumb
+    /// grid, wheel tilt, two buttons behind the wheel and one underneath.
+    #[serde(rename = "naga-left-handed")]
+    NagaLeftHanded,
 }
 
 impl DeviceModel {
-    pub const ALL: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
+    pub const ALL: [DeviceModel; 4] = [
+        DeviceModel::V2,
+        DeviceModel::Pro,
+        DeviceModel::V2Pro,
+        DeviceModel::NagaLeftHanded,
+    ];
     /// The Tartarus keypads, the models the shipped game profiles are for.
     pub const TARTARUS: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
 
@@ -134,15 +143,53 @@ pub enum KeyId {
     ThumbButton2,
     #[serde(rename = "thumb_button_3")]
     ThumbButton3,
+    // The Naga Left-Handed's buttons: the thumb grid numbered as Razer
+    // numbers it, the wheel tilt, the two buttons behind the wheel (front
+    // and back) and the one on the underside.
+    #[serde(rename = "naga_grid_01")]
+    NagaGrid01,
+    #[serde(rename = "naga_grid_02")]
+    NagaGrid02,
+    #[serde(rename = "naga_grid_03")]
+    NagaGrid03,
+    #[serde(rename = "naga_grid_04")]
+    NagaGrid04,
+    #[serde(rename = "naga_grid_05")]
+    NagaGrid05,
+    #[serde(rename = "naga_grid_06")]
+    NagaGrid06,
+    #[serde(rename = "naga_grid_07")]
+    NagaGrid07,
+    #[serde(rename = "naga_grid_08")]
+    NagaGrid08,
+    #[serde(rename = "naga_grid_09")]
+    NagaGrid09,
+    #[serde(rename = "naga_grid_10")]
+    NagaGrid10,
+    #[serde(rename = "naga_grid_11")]
+    NagaGrid11,
+    #[serde(rename = "naga_grid_12")]
+    NagaGrid12,
+    #[serde(rename = "naga_tilt_left")]
+    NagaTiltLeft,
+    #[serde(rename = "naga_tilt_right")]
+    NagaTiltRight,
+    #[serde(rename = "naga_top_front")]
+    NagaTopFront,
+    #[serde(rename = "naga_top_back")]
+    NagaTopBack,
+    #[serde(rename = "naga_bottom")]
+    NagaBottom,
 }
 
 impl KeyId {
     /// Every physical key: the V2 and Pro keys in declaration order, then the
     /// V2 Pro's own keys.
     /// 20 grid keys + 3 wheel + mode + 8 thumb directions + 4 analog = 36,
-    /// plus the V2 Pro's 7 extra keys, stick click and 3 thumb buttons = 47.
+    /// plus the V2 Pro's 7 extra keys, stick click and 3 thumb buttons = 47,
+    /// plus the Naga Left-Handed's 17 buttons = 64.
     /// Used by exhaustive tests and by the keypad widget's geometry check.
-    pub const ALL: [KeyId; 47] = [
+    pub const ALL: [KeyId; 64] = [
         KeyId::Kp01,
         KeyId::Kp02,
         KeyId::Kp03,
@@ -190,7 +237,54 @@ impl KeyId {
         KeyId::ThumbButton1,
         KeyId::ThumbButton2,
         KeyId::ThumbButton3,
+        KeyId::NagaGrid01,
+        KeyId::NagaGrid02,
+        KeyId::NagaGrid03,
+        KeyId::NagaGrid04,
+        KeyId::NagaGrid05,
+        KeyId::NagaGrid06,
+        KeyId::NagaGrid07,
+        KeyId::NagaGrid08,
+        KeyId::NagaGrid09,
+        KeyId::NagaGrid10,
+        KeyId::NagaGrid11,
+        KeyId::NagaGrid12,
+        KeyId::NagaTiltLeft,
+        KeyId::NagaTiltRight,
+        KeyId::NagaTopFront,
+        KeyId::NagaTopBack,
+        KeyId::NagaBottom,
     ];
+
+    /// The Naga Left-Handed's buttons.
+    pub fn is_naga(self) -> bool {
+        matches!(
+            self,
+            Self::NagaGrid01
+                | Self::NagaGrid02
+                | Self::NagaGrid03
+                | Self::NagaGrid04
+                | Self::NagaGrid05
+                | Self::NagaGrid06
+                | Self::NagaGrid07
+                | Self::NagaGrid08
+                | Self::NagaGrid09
+                | Self::NagaGrid10
+                | Self::NagaGrid11
+                | Self::NagaGrid12
+                | Self::NagaTiltLeft
+                | Self::NagaTiltRight
+                | Self::NagaTopFront
+                | Self::NagaTopBack
+                | Self::NagaBottom
+        )
+    }
+
+    /// The wheel tilt, which only reports through the mouse's raw HID
+    /// report and so has nothing of its own to pass on when unbound.
+    pub fn is_tilt(self) -> bool {
+        matches!(self, Self::NagaTiltLeft | Self::NagaTiltRight)
+    }
 
     /// Keys only the Tartarus V2 Pro has.
     pub fn is_v2_pro_only(self) -> bool {
@@ -523,6 +617,9 @@ pub enum MouseButton {
 pub enum ScrollDir {
     Up,
     Down,
+    /// Sideways, as a tilted wheel scrolls.
+    Left,
+    Right,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

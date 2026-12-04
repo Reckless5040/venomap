@@ -1,6 +1,6 @@
 //! The Razer Tartarus keypads: V2, Pro and V2 Pro.
 
-use super::{Caps, DeviceKind, DeviceSpec, ExtraInput, Family, HidDecoder};
+use super::{Caps, DeviceKind, DeviceSpec, ExtraInput, Family, HidDecoder, NormalModeHint};
 use crate::constants::{USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2, USB_PID_TARTARUS_V2_PRO};
 use crate::keymap::{v2_pro_thumb_code_from_vendor, KeyMap, V2_PRO_THUMB_REPORT_ID};
 use crate::types::{DeviceModel, KeyId};
@@ -21,7 +21,8 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
     keymap: KeyMap::v2_and_pro,
     needs_driver_mode: false,
     extra_input: None,
-    normal_mode_interface: None,
+    normal_mode_hint: NormalModeHint::None,
+    grab_interfaces: None,
     caps: Caps { stick: false },
     default_profile: "default",
 };
@@ -46,7 +47,8 @@ pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
         interface: V2_PRO_THUMB_INTERFACE,
         decoder: thumb_decoder,
     }),
-    normal_mode_interface: Some(V2_PRO_BOOT_KEYBOARD_INTERFACE),
+    normal_mode_hint: NormalModeHint::KeysOnInterface(V2_PRO_BOOT_KEYBOARD_INTERFACE),
+    grab_interfaces: None,
     caps: Caps { stick: true },
     default_profile: "default",
 };
@@ -54,11 +56,15 @@ pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
 // The V2's thumb pad and the Pro's stick both send four plain directions and
 // no diagonals.
 fn v2_and_pro_has_key(key: KeyId) -> bool {
-    !key.is_analog() && !key.is_v2_pro_only() && (!key.is_thumb() || key.is_cardinal_thumb())
+    !key.is_naga()
+        && !key.is_analog()
+        && !key.is_v2_pro_only()
+        && (!key.is_thumb() || key.is_cardinal_thumb())
 }
 
 fn v2_pro_has_key(key: KeyId) -> bool {
-    !key.is_thumb()
+    !key.is_naga()
+        && !key.is_thumb()
         && !matches!(
             key,
             KeyId::WheelUp | KeyId::WheelDown | KeyId::WheelClick | KeyId::Mode

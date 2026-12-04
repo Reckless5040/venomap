@@ -854,6 +854,7 @@ impl App {
             Some(DeviceModel::V2) => theme::DEVICE_CONNECTED_V2,
             Some(DeviceModel::Pro) => theme::DEVICE_CONNECTED_PRO,
             Some(DeviceModel::V2Pro) => theme::DEVICE_CONNECTED_V2_PRO,
+            Some(DeviceModel::NagaLeftHanded) => theme::DEVICE_CONNECTED_NAGA_LEFT_HANDED,
             None => theme::DEVICE_NOT_CONNECTED,
         }
     }

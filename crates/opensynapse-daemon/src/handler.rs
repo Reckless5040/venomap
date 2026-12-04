@@ -3,7 +3,7 @@ use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::Method;
 use opensynapse_core::labels::profile_row_order;
 use opensynapse_core::lighting::LightingClient;
-use opensynapse_core::pack::{is_shipped, shipped_json, shipped_profile, SHIPPED_IDS};
+use opensynapse_core::pack::{all_shipped_ids, is_shipped, shipped_json, shipped_profile};
 use opensynapse_core::paths::Paths;
 use opensynapse_core::record::{RecordOutcome, Recorder};
 use opensynapse_core::remap::RemapEngine;
@@ -179,8 +179,8 @@ fn readable_custom_profiles(paths: &Paths) -> Result<Vec<(String, Profile)>, Err
 /// custom one is the reverse. A shipped profile whose user copy cannot be
 /// read is listed from the pack, and "Revert to shipped" repairs the copy.
 fn list_profiles<L: LightingClient>(state: &DaemonState<L>) -> Result<Value, ErrorCode> {
-    let mut profiles = Vec::with_capacity(SHIPPED_IDS.len());
-    for id in SHIPPED_IDS {
+    let mut profiles = Vec::new();
+    for id in all_shipped_ids() {
         let user_exists = user_profile_exists(&state.paths, id);
         let user_copy = if user_exists {
             readable_user_profile(&state.paths, id)
@@ -563,7 +563,7 @@ fn delete_profile<L: LightingClient>(
 }
 
 fn shipped_ids() -> Vec<String> {
-    SHIPPED_IDS.iter().map(|id| (*id).to_owned()).collect()
+    all_shipped_ids().map(str::to_owned).collect()
 }
 
 /// Every id a new profile must not collide with: the pack, and every custom
@@ -629,6 +629,7 @@ mod tests {
     use opensynapse_core::ipc::Method;
     use opensynapse_core::lighting::RecordingLighting;
     use opensynapse_core::pack::shipped_json;
+    use opensynapse_core::pack::SHIPPED_IDS;
     use opensynapse_core::paths::Paths;
     use opensynapse_core::record::Recorder;
     use opensynapse_core::remap::RemapEngine;

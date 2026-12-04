@@ -345,7 +345,22 @@ pub fn enumerate_supported() -> Vec<Detected> {
     let hid_names = hid_dir_names();
     let hid_refs: Vec<&str> = hid_names.iter().map(String::as_str).collect();
     let hid = hid_catalog_from_names(&hid_refs);
-    merge_catalog(proc, hid)
+    let mut found = merge_catalog(proc, hid);
+    for detected in &mut found {
+        keep_grab_interfaces(detected, crate::extra_input::evdev_interface_number);
+    }
+    found
+}
+
+/// Drops the nodes a device's spec says to leave alone, such as a mouse's
+/// motion node, so they are never held.
+pub fn keep_grab_interfaces(detected: &mut Detected, interface: impl Fn(&Path) -> Option<u8>) {
+    let Some(allowed) = detected.model.spec().grab_interfaces else {
+        return;
+    };
+    let keep = |path: &PathBuf| interface(path).is_some_and(|number| allowed.contains(&number));
+    detected.nodes.retain(keep);
+    detected.gamepad_nodes.retain(keep);
 }
 
 fn hid_dir_names() -> Vec<String> {

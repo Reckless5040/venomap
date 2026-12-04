@@ -13,7 +13,7 @@ use opensynapse_core::constants::{STICK_ROTATION_MAX_DEG, STICK_ROTATION_STEP_DE
 use opensynapse_core::labels::{bind_label, key_display_name_for, key_position_text_for};
 use opensynapse_core::types::{Action, KeyToken, MouseButton, MouseTarget, ScrollDir, StickMode};
 
-pub const MOUSE_TARGETS: [(&str, MouseTarget); 7] = [
+pub const MOUSE_TARGETS: [(&str, MouseTarget); 9] = [
     (
         theme::MOUSE_LEFT,
         MouseTarget::Button {
@@ -56,10 +56,22 @@ pub const MOUSE_TARGETS: [(&str, MouseTarget); 7] = [
             scroll: ScrollDir::Down,
         },
     ),
+    (
+        theme::MOUSE_WHEEL_LEFT,
+        MouseTarget::Scroll {
+            scroll: ScrollDir::Left,
+        },
+    ),
+    (
+        theme::MOUSE_WHEEL_RIGHT,
+        MouseTarget::Scroll {
+            scroll: ScrollDir::Right,
+        },
+    ),
 ];
 
 /// iced 0.13 has no flow layout, so the chips wrap in two fixed rows.
-const MOUSE_ROW_ONE: usize = 4;
+const MOUSE_ROW_ONE: usize = 5;
 
 /// Keys the combo box cannot type, because pressing one on its own is a
 /// modifier there: offered as chips instead. Sprint, crouch and walk live
@@ -563,7 +575,7 @@ mod tests {
 
     #[test]
     fn every_mouse_target_gets_exactly_one_chip() {
-        assert_eq!(MOUSE_TARGETS.len(), 7);
+        assert_eq!(MOUSE_TARGETS.len(), 9);
         let mut labels: Vec<&str> = MOUSE_TARGETS.iter().map(|(label, _)| *label).collect();
         labels.sort_unstable();
         labels.dedup();

@@ -1,7 +1,8 @@
 use opensynapse_core::constants::USB_VID_RAZER;
-use opensynapse_core::devices;
+use opensynapse_core::devices::{self, NormalModeHint};
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::{EventMethod, Method};
+use opensynapse_core::keymap::KeyMap;
 use opensynapse_core::keymap::{
     mouse_button_to_evdev, v2_pro_thumb_pass_on_code, EV_KEY, EV_REL, REL_WHEEL,
 };
@@ -387,6 +388,10 @@ fn device_loop(
     // normal mode.
     let mut extra: Option<ExtraInput> = None;
     let mut boot_idx: Vec<usize> = Vec::new();
+    // For a device that sends unknown codes in normal mode, the codes it
+    // sends in driver mode.
+    let unknown_key_hint = model.spec().normal_mode_hint == NormalModeHint::UnknownKey;
+    let keymap = KeyMap::for_model(model);
 
     while !quit.load(Ordering::SeqCst) {
         poll_record_timeout(&state, &events);
@@ -421,7 +426,7 @@ fn device_loop(
                                 log::write(&ErrorCode::Io.log_line(Some(&problem)));
                             }
                         }
-                        if let Some(interface) = spec.normal_mode_interface {
+                        if let NormalModeHint::KeysOnInterface(interface) = spec.normal_mode_hint {
                             boot_idx = grabbed_nodes
                                 .iter()
                                 .enumerate()
@@ -522,6 +527,13 @@ fn device_loop(
                 Ok(iter) => {
                     for ev in iter {
                         if ev.event_type().0 == EV_KEY && boot_idx.contains(&index) {
+                            normal_mode_seen = true;
+                        }
+                        if unknown_key_hint
+                            && ev.event_type().0 == EV_KEY
+                            && ev.value() == KEY_DOWN
+                            && keymap.get(EV_KEY, ev.code(), KEY_DOWN).is_none()
+                        {
                             normal_mode_seen = true;
                         }
                         pending.push((ev.event_type().0, ev.code(), ev.value()));

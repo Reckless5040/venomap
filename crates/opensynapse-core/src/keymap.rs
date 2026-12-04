@@ -6,6 +6,7 @@ pub const EV_REL: u16 = 2;
 pub const EV_ABS: u16 = 3;
 
 pub const REL_WHEEL: u16 = 8;
+pub const REL_HWHEEL: u16 = 6;
 
 pub const ABS_X: u16 = 0;
 pub const ABS_Y: u16 = 1;
@@ -136,6 +137,13 @@ const KEY_RIGHTMETA: u16 = 126;
 pub const V2_PRO_THUMB_BUTTON_1_CODE: u16 = 0x290;
 pub const V2_PRO_THUMB_BUTTON_2_CODE: u16 = 0x291;
 pub const V2_PRO_THUMB_BUTTON_3_CODE: u16 = 0x292;
+/// Codes the daemon gives the Naga Left-Handed's wheel tilt. The mouse
+/// reports it only as bits in its interface 0 HID report, so like the V2
+/// Pro's thumb buttons these are `KEY_MACRO` codes nothing else sends.
+pub const NAGA_TILT_LEFT_CODE: u16 = 0x293;
+pub const NAGA_TILT_RIGHT_CODE: u16 = 0x294;
+const KEY_F13: u16 = 183;
+const KEY_F14: u16 = 184;
 
 pub const BTN_THUMBL: u16 = 317;
 pub const BTN_THUMBR: u16 = 318;
@@ -272,6 +280,32 @@ const V2_AND_PRO_KEYS: &[(KeyId, u16, u16)] = &[
     (KeyId::ThumbW, EV_KEY, KEY_LEFT),
 ];
 
+/// What the Naga Left-Handed sends in driver mode, recorded from a real
+/// mouse (1532:008d, firmware 1.0). The grid sends `1` to `=` on interface
+/// 2's keyboard node; the buttons behind the wheel send F13 and F14 and the
+/// underside button Left on interface 1's. The tilt arrives on no evdev
+/// node: the daemon reads it from interface 0's raw HID report and sends the
+/// codes below. Interface 0's evdev node (motion and clicks) is never held.
+const NAGA_LEFT_HANDED_KEYS: &[(KeyId, u16, u16)] = &[
+    (KeyId::NagaGrid01, EV_KEY, KEY_1),
+    (KeyId::NagaGrid02, EV_KEY, KEY_2),
+    (KeyId::NagaGrid03, EV_KEY, KEY_3),
+    (KeyId::NagaGrid04, EV_KEY, KEY_4),
+    (KeyId::NagaGrid05, EV_KEY, KEY_5),
+    (KeyId::NagaGrid06, EV_KEY, KEY_6),
+    (KeyId::NagaGrid07, EV_KEY, KEY_7),
+    (KeyId::NagaGrid08, EV_KEY, KEY_8),
+    (KeyId::NagaGrid09, EV_KEY, KEY_9),
+    (KeyId::NagaGrid10, EV_KEY, KEY_0),
+    (KeyId::NagaGrid11, EV_KEY, KEY_MINUS),
+    (KeyId::NagaGrid12, EV_KEY, KEY_EQUAL),
+    (KeyId::NagaTopFront, EV_KEY, KEY_F13),
+    (KeyId::NagaTopBack, EV_KEY, KEY_F14),
+    (KeyId::NagaBottom, EV_KEY, KEY_LEFT),
+    (KeyId::NagaTiltLeft, EV_KEY, NAGA_TILT_LEFT_CODE),
+    (KeyId::NagaTiltRight, EV_KEY, NAGA_TILT_RIGHT_CODE),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EvdevTuple {
     pub ev_type: u16,
@@ -292,6 +326,10 @@ impl KeyMap {
 
     pub fn v2_pro() -> Self {
         Self::from_table(V2_PRO_KEYS)
+    }
+
+    pub fn naga_left_handed() -> Self {
+        Self::from_table(NAGA_LEFT_HANDED_KEYS)
     }
 
     pub fn for_model(model: DeviceModel) -> Self {

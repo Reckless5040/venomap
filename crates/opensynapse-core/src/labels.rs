@@ -1,4 +1,3 @@
-use crate::pack::SHIPPED_IDS;
 use crate::types::{
     Action, DeviceModel, KeyId, KeyToken, Modifier, MouseButton, MouseTarget, ScrollDir,
 };
@@ -146,6 +145,23 @@ pub fn key_display_name(id: KeyId) -> String {
         KeyId::AnalogDown => String::from("Analog down"),
         KeyId::AnalogLeft => String::from("Analog left"),
         KeyId::AnalogRight => String::from("Analog right"),
+        KeyId::NagaGrid01 => String::from("Grid 1"),
+        KeyId::NagaGrid02 => String::from("Grid 2"),
+        KeyId::NagaGrid03 => String::from("Grid 3"),
+        KeyId::NagaGrid04 => String::from("Grid 4"),
+        KeyId::NagaGrid05 => String::from("Grid 5"),
+        KeyId::NagaGrid06 => String::from("Grid 6"),
+        KeyId::NagaGrid07 => String::from("Grid 7"),
+        KeyId::NagaGrid08 => String::from("Grid 8"),
+        KeyId::NagaGrid09 => String::from("Grid 9"),
+        KeyId::NagaGrid10 => String::from("Grid 10"),
+        KeyId::NagaGrid11 => String::from("Grid 11"),
+        KeyId::NagaGrid12 => String::from("Grid 12"),
+        KeyId::NagaTiltLeft => String::from("Tilt left"),
+        KeyId::NagaTiltRight => String::from("Tilt right"),
+        KeyId::NagaTopFront => String::from("Top front"),
+        KeyId::NagaTopBack => String::from("Top back"),
+        KeyId::NagaBottom => String::from("Underside"),
     }
 }
 
@@ -229,6 +245,14 @@ pub fn key_position_text(id: KeyId) -> String {
             remaining -= *length;
         }
     }
+    if id.is_naga() {
+        return String::from(match id {
+            KeyId::NagaTiltLeft | KeyId::NagaTiltRight => POSITION_WHEEL,
+            KeyId::NagaTopFront | KeyId::NagaTopBack => "behind the wheel",
+            KeyId::NagaBottom => "underside",
+            _ => "thumb grid",
+        });
+    }
     match id {
         KeyId::WheelUp | KeyId::WheelDown | KeyId::WheelClick => String::from(POSITION_WHEEL),
         KeyId::Mode => String::from(POSITION_WHEEL_COLUMN),
@@ -258,13 +282,13 @@ pub fn bind_label(action: Option<&Action>) -> String {
 
 pub fn profile_row_order(ids: &[String]) -> Vec<String> {
     let mut ordered = Vec::with_capacity(ids.len());
-    for shipped in SHIPPED_IDS {
+    for shipped in crate::pack::all_shipped_ids() {
         if ids.iter().any(|id| id == shipped) {
             ordered.push(shipped.to_string());
         }
     }
     for id in ids {
-        if !SHIPPED_IDS.contains(&id.as_str()) {
+        if !crate::pack::is_shipped(id) {
             ordered.push(id.clone());
         }
     }
@@ -419,6 +443,12 @@ fn mouse_label(target: &MouseTarget) -> String {
         MouseTarget::Scroll {
             scroll: ScrollDir::Down,
         } => String::from("Wheel-"),
+        MouseTarget::Scroll {
+            scroll: ScrollDir::Left,
+        } => String::from("Wheel←"),
+        MouseTarget::Scroll {
+            scroll: ScrollDir::Right,
+        } => String::from("Wheel→"),
     }
 }
 

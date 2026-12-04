@@ -17,8 +17,19 @@ pub const SHIPPED_IDS: [&str; 13] = [
     "deadlock",
 ];
 
+/// The default profile of each device outside the Tartarus game pack. Like
+/// the pack, they can be reverted but not deleted.
+pub const DEVICE_DEFAULT_IDS: [&str; 1] = ["naga-default"];
+
+/// Every shipped profile: the Tartarus pack in pack order, then the other
+/// devices' defaults.
+pub fn all_shipped_ids() -> impl Iterator<Item = &'static str> {
+    SHIPPED_IDS.into_iter().chain(DEVICE_DEFAULT_IDS)
+}
+
 pub fn shipped_json(id: &str) -> Option<&'static str> {
     match id {
+        "naga-default" => Some(include_str!("../profiles/naga-default.json")),
         "default" => Some(include_str!("../profiles/default.json")),
         "dota-2" => Some(include_str!("../profiles/dota-2.json")),
         "world-of-warcraft" => Some(include_str!("../profiles/world-of-warcraft.json")),
@@ -39,7 +50,7 @@ pub fn shipped_json(id: &str) -> Option<&'static str> {
 /// Whether an id names a profile from the shipped pack. Shipped profiles can
 /// be reverted but never deleted; custom ones are the reverse.
 pub fn is_shipped(id: &str) -> bool {
-    SHIPPED_IDS.contains(&id)
+    all_shipped_ids().any(|shipped| shipped == id)
 }
 
 pub fn shipped_profile(id: &str) -> Result<Profile, ErrorCode> {

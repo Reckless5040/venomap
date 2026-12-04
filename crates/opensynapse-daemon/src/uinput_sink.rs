@@ -140,6 +140,10 @@ fn build_mouse() -> Result<VirtualDevice, ErrorCode> {
         buttons.insert(KeyCode::new(mouse_button_to_evdev(*button)));
     }
     let mut axes = AttributeSet::<RelativeAxisCode>::new();
+    // Never moved, but without them libinput does not take the device for
+    // a pointer, and its buttons and wheel go nowhere.
+    axes.insert(RelativeAxisCode::REL_X);
+    axes.insert(RelativeAxisCode::REL_Y);
     axes.insert(RelativeAxisCode::REL_WHEEL);
     axes.insert(RelativeAxisCode::REL_HWHEEL);
     debug_assert_eq!(RelativeAxisCode::REL_WHEEL.0, REL_WHEEL);
