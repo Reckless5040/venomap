@@ -54,10 +54,11 @@ pub const COLOR_TEXT_FAINT: Color = rgb(
 );
 
 // Meaning.
-pub const COLOR_ACCENT: Color = rgb(0x35, 0x84, 0xe4);
-pub const COLOR_ACCENT_HOVER: Color = rgb(0x46, 0x93, 0xf0);
-pub const COLOR_ACCENT_PRESSED: Color = rgb(0x2a, 0x6d, 0xc2);
-pub const COLOR_ACCENT_SOFT: Color = rgba(0x35, 0x84, 0xe4, ACCENT_SOFT_ALPHA);
+// The green of the icon.
+pub const COLOR_ACCENT: Color = rgb(0x28, 0x8c, 0x6a);
+pub const COLOR_ACCENT_HOVER: Color = rgb(0x33, 0xa0, 0x7a);
+pub const COLOR_ACCENT_PRESSED: Color = rgb(0x21, 0x74, 0x58);
+pub const COLOR_ACCENT_SOFT: Color = rgba(0x28, 0x8c, 0x6a, ACCENT_SOFT_ALPHA);
 pub const COLOR_OK: Color = rgb(0x3a, 0xd0, 0x7f);
 pub const COLOR_DANGER: Color = rgb(0xe0, 0x5a, 0x5a);
 
@@ -165,15 +166,15 @@ mod tests {
         assert_eq!((black.r, black.g, black.b, black.a), (0.0, 0.0, 0.0, 1.0));
         let white = rgb(0xff, 0xff, 0xff);
         assert_eq!((white.r, white.g, white.b, white.a), (1.0, 1.0, 1.0, 1.0));
-        let accent = rgb(0x35, 0x84, 0xe4);
-        assert!((accent.r - 0x35 as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
-        assert!((accent.g - 0x84 as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
-        assert!((accent.b - 0xe4 as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
+        let accent = rgb(0x28, 0x8c, 0x6a);
+        assert!((accent.r - 0x28 as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
+        assert!((accent.g - 0x8c as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
+        assert!((accent.b - 0x6a as f32 / CHANNEL_MAX).abs() < f32::EPSILON);
     }
 
     #[test]
     fn rgba_helper_keeps_alpha() {
-        let soft = rgba(0x35, 0x84, 0xe4, ACCENT_SOFT_ALPHA);
+        let soft = rgba(0x28, 0x8c, 0x6a, ACCENT_SOFT_ALPHA);
         assert_eq!(soft.a, ACCENT_SOFT_ALPHA);
         assert_eq!(soft.r, COLOR_ACCENT.r);
         assert_eq!(soft.g, COLOR_ACCENT.g);

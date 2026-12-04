@@ -429,11 +429,6 @@ pub fn swatch<'a>(rgb: [u8; 3], size: f32) -> Element<'a, Message> {
         .into()
 }
 
-const TAB_ORDER: [(Tab, &str); 2] = [
-    (Tab::Keys, theme::TAB_KEYS),
-    (Tab::Lighting, theme::TAB_LIGHTING),
-];
-
 /// Returned as a function so the test can inspect both states without
 /// rendering the strip.
 pub fn tab_button_style(active: bool) -> fn(&Theme, button::Status) -> button::Style {
@@ -471,9 +466,9 @@ fn idle_tab_button(_theme: &Theme, status: button::Status) -> button::Style {
 /// The Keys / Lighting switcher shown above the centre panel. Lives here,
 /// not in `keys_tab.rs` or `lighting_tab.rs`, so both tabs render the exact
 /// same strip from one implementation.
-pub fn tab_strip<'a>(active: Tab) -> Element<'a, Message> {
+pub fn tab_strip<'a>(active: Tab, tabs: Vec<(Tab, &'static str)>) -> Element<'a, Message> {
     let mut strip = iced::widget::row![].spacing(theme::SPACE_XS);
-    for (tab, label) in TAB_ORDER {
+    for (tab, label) in tabs {
         strip = strip.push(
             button(text(label).size(theme::TEXT_SMALL))
                 .padding([theme::SPACE_SM, theme::SPACE_LG])

@@ -33,11 +33,28 @@ pub const MOUSE_WHEEL_RIGHT: &str = "Wheel→";
 
 // New strings for the redesign.
 pub const APP_TITLE: &str = "OpenSynapse";
-pub const LOGO_GLYPH: &str = "T";
+pub const LOGO_GLYPH: &str = "N";
 pub const MENU_FIX_DETAIL: &str = "Grant this app access to the keypad";
 pub const MENU_QUIT_DETAIL: &str = "Stops remapping and closes the tray";
 pub const TAB_KEYS: &str = "Keys";
 pub const TAB_LIGHTING: &str = "Lighting";
+pub const TAB_PERFORMANCE: &str = "Performance";
+pub const LABEL_DPI: &str = "DPI";
+pub const LABEL_DPI_STAGES: &str = "DPI stages";
+pub const LABEL_POLL_RATE: &str = "Polling rate";
+pub const LABEL_ZONE: &str = "Zone";
+pub const DPI_UP: &str = "DPI up";
+pub const DPI_DOWN: &str = "DPI down";
+pub const DPI_CYCLE: &str = "DPI cycle";
+pub const DPI_CLUTCH: &str = "Clutch";
+pub const DPI_CLUTCH_PLACEHOLDER: &str = "Clutch DPI, e.g. 400";
+pub const DPI_ADD_STAGE: &str = "Add stage";
+pub const DPI_STAGE_ACTIVE: &str = "Starts here";
+pub const DPI_STAGE_PICK: &str = "Start here";
+pub const PERFORMANCE_HINT: &str =
+    "DPI up and down step through these stages. The profile starts on the marked one.";
+pub const MOUSE_HINT: &str =
+    "Click a button to change what it does. The clicks and the wheel stay as they are.";
 pub const LABEL_PROFILES: &str = "Profiles";
 pub const LABEL_MOUSE: &str = "Mouse";
 pub const LABEL_EFFECT: &str = "Effect";

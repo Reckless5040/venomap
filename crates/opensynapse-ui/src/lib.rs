@@ -2,6 +2,7 @@ pub mod app;
 pub mod client;
 pub mod keypad;
 pub mod keys;
+pub mod mouse;
 pub mod theme;
 pub mod update;
 pub mod view;

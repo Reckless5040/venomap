@@ -285,6 +285,27 @@ fn mouse_chips<'a>() -> Element<'a, Message> {
         .into()
 }
 
+/// DPI up, down and cycle, and a clutch DPI held while the key is.
+fn dpi_controls(app: &App) -> Element<'_, Message> {
+    let line = row![
+        chip(theme::DPI_UP, Message::DpiActionPick(Action::DpiUp)),
+        chip(theme::DPI_DOWN, Message::DpiActionPick(Action::DpiDown)),
+        chip(theme::DPI_CYCLE, Message::DpiActionPick(Action::DpiCycle)),
+    ]
+    .spacing(theme::SPACE_XS);
+    let clutch = row![
+        text(theme::DPI_CLUTCH).size(theme::TEXT_SMALL),
+        text_input(theme::DPI_CLUTCH_PLACEHOLDER, &app.clutch_text)
+            .size(theme::TEXT_SMALL)
+            .on_input(Message::ClutchTextChanged),
+    ]
+    .spacing(theme::SPACE_SM)
+    .align_y(Alignment::Center);
+    column![section_label(theme::LABEL_DPI), line, clutch]
+        .spacing(theme::SPACE_SM)
+        .into()
+}
+
 fn held_key_chips<'a>() -> Element<'a, Message> {
     let mut line = row![].spacing(theme::SPACE_XS);
     for (label, key) in HELD_KEYS {
@@ -441,6 +462,10 @@ pub fn inspector(app: &App) -> Element<'_, Message> {
                 switch_profile_controls(app),
             ]
             .spacing(theme::SPACE_MD);
+
+            if app.caps().is_some_and(|caps| caps.dpi_max.is_some()) {
+                panel = panel.push(dpi_controls(app));
+            }
 
             if app.shows_stick_settings() {
                 panel = panel.push(stick_controls(app));

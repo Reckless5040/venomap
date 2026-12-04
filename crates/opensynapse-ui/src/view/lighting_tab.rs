@@ -130,6 +130,32 @@ fn color_row(app: &App) -> Element<'_, Message> {
         .into()
 }
 
+/// The zone chips, on a device lit in zones: the controls below edit the
+/// chosen zone.
+fn zone_row(app: &App) -> Element<'_, Message> {
+    let zones = app.caps().map(|caps| caps.zones).unwrap_or(&[]);
+    if zones.is_empty() {
+        return Space::with_height(0).into();
+    }
+    let mut line = row![].spacing(theme::SPACE_XS);
+    for zone in zones {
+        let style = if app.zone == Some(*zone) {
+            selected_effect_button
+        } else {
+            quiet_button
+        };
+        line = line.push(
+            button(text(zone.label()).size(theme::TEXT_SMALL))
+                .padding([theme::SPACE_XS, theme::SPACE_MD])
+                .on_press(Message::ZonePick(*zone))
+                .style(style),
+        );
+    }
+    column![section_label(theme::LABEL_ZONE), line]
+        .spacing(theme::SPACE_SM)
+        .into()
+}
+
 pub fn lighting_tab(app: &App) -> Element<'_, Message> {
     let body: Element<'_, Message> = if let Some(copy) = app.lighting_footer_message() {
         container(
@@ -152,6 +178,7 @@ pub fn lighting_tab(app: &App) -> Element<'_, Message> {
             PERCENT_SUFFIX
         );
         let mut panel = column![
+            zone_row(app),
             section_label(theme::LABEL_EFFECT),
             effect_grid(app),
             section_label(&brightness_label),

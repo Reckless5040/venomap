@@ -2,7 +2,7 @@ use crate::app::{App, Message, Phase};
 use crate::theme;
 use crate::view::widgets::{
     app_menu_button, close_control_button, dot, hairline_color, header_container, quiet_button,
-    window_control_button, window_glyph_color,
+    selected_effect_button, window_control_button, window_glyph_color,
 };
 use crate::view::window_icon::{self, WindowGlyph};
 use iced::widget::{button, container, mouse_area, row, text};
@@ -55,6 +55,51 @@ fn device_pill(app: &App) -> Element<'_, Message> {
     .into()
 }
 
+/// The devices to offer: every connected one, and the shown one even while
+/// it is unplugged.
+pub fn picker_rows(app: &App) -> Vec<&crate::app::DeviceRow> {
+    app.devices
+        .iter()
+        .filter(|row| row.present || Some(row.model) == app.device)
+        .collect()
+}
+
+/// One pill per connected device. With one device it is the plain status
+/// pill; with more, the pills switch the window between them.
+fn device_picker(app: &App) -> Element<'_, Message> {
+    let rows = picker_rows(app);
+    if rows.len() < 2 {
+        return device_pill(app);
+    }
+    let mut line = row![].spacing(theme::SPACE_XS).align_y(Alignment::Center);
+    for device in rows {
+        let shown = Some(device.model) == app.device;
+        let pill = row![
+            dot(hairline_color(device.present)),
+            text(device.name.clone())
+                .size(theme::TEXT_SMALL)
+                .color(if shown {
+                    theme::COLOR_TEXT
+                } else {
+                    theme::COLOR_TEXT_DIM
+                }),
+        ]
+        .spacing(theme::SPACE_SM)
+        .align_y(Alignment::Center);
+        line = line.push(
+            button(pill)
+                .padding([theme::SPACE_XS, theme::SPACE_MD])
+                .on_press(Message::SelectDevice(device.model))
+                .style(if shown {
+                    selected_effect_button
+                } else {
+                    quiet_button
+                }),
+        );
+    }
+    line.into()
+}
+
 pub fn header_bar(app: &App) -> Element<'_, Message> {
     // The window has no system title bar, so this row is the title bar: the
     // left half drags the window, the right half holds the window controls.
@@ -67,7 +112,7 @@ pub fn header_bar(app: &App) -> Element<'_, Message> {
             row![
                 logo(),
                 text(theme::APP_TITLE).size(theme::TEXT_HEADING),
-                device_pill(app),
+                device_picker(app),
             ]
             .spacing(theme::SPACE_MD)
             .align_y(Alignment::Center),

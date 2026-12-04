@@ -4,6 +4,7 @@ mod inspector;
 mod keys_tab;
 pub(crate) mod lighting_tab;
 mod menu;
+mod performance_tab;
 mod sidebar;
 mod status;
 mod update_notice;

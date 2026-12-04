@@ -17,6 +17,8 @@ use opensynapse_core::constants::{
     HOLD_REPEAT_RATE_DEFAULT_MS, MACRO_MAX_DELAY_MS, MACRO_MAX_STEPS, RECORD_TIMEOUT_MS,
     STICK_ROTATION_MAX_DEG,
 };
+use opensynapse_core::constants::{MAX_DPI_STAGES, MIN_DPI};
+use opensynapse_core::devices::{Caps, DeviceKind};
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::{EventMethod, Method, WireError};
 use opensynapse_core::pack;
@@ -24,7 +26,7 @@ use opensynapse_core::paths::Paths;
 use opensynapse_core::store;
 use opensynapse_core::types::{
     Action, DeviceModel, Edge, KeyId, KeyToken, Lighting, LightingEffect, MacroKind, MacroStep,
-    Modifier, MouseTarget, Profile, StickMode,
+    Modifier, MouseTarget, Performance, Profile, StickMode, Zone,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -42,7 +44,17 @@ pub enum Phase {
 pub enum Tab {
     #[default]
     Keys,
+    /// DPI stages and polling rate, for a device that has them.
+    Performance,
     Lighting,
+}
+
+/// One supported device as the daemon lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceRow {
+    pub model: DeviceModel,
+    pub name: String,
+    pub present: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -159,6 +171,21 @@ pub enum Message {
     NextProfilePick,
     /// Binds the selected key to jump to one profile.
     SwitchProfilePick(ProfileChoice),
+    /// Shows and edits another device.
+    SelectDevice(DeviceModel),
+    /// Picks the lighting zone the Lighting tab edits.
+    ZonePick(Zone),
+    /// A DPI stage's box changed.
+    DpiText(usize, String),
+    /// Makes a DPI stage the one the profile starts on.
+    DpiActiveStage(usize),
+    DpiAddStage,
+    DpiRemoveStage(usize),
+    PollRatePick(u16),
+    /// Binds the selected key to a DPI action.
+    DpiActionPick(Action),
+    /// The clutch DPI box changed.
+    ClutchTextChanged(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,6 +242,21 @@ pub struct App {
     /// events about other devices are left alone. Learnt from the first
     /// status the daemon sends: the first connected device.
     pub device: Option<DeviceModel>,
+    /// Every supported device and whether it is connected, for the picker.
+    pub devices: Vec<DeviceRow>,
+    /// Set once the user picks a device. Until then the window follows the
+    /// connected device when the one it shows is unplugged.
+    pub device_picked: bool,
+    /// The zone the Lighting tab edits, on a device lit in zones.
+    pub zone: Option<Zone>,
+    /// The selected profile's DPI stages and polling rate.
+    pub performance: Option<Performance>,
+    /// The DPI boxes as typed, so a half-typed number is not thrown away.
+    pub dpi_texts: Vec<String>,
+    /// The device's DPI and stage now, as the daemon last reported them.
+    pub dpi_now: Option<(u16, usize)>,
+    /// The clutch DPI box as typed.
+    pub clutch_text: String,
     pub openrazer: bool,
     pub evdev_ok: bool,
     pub uinput_ok: bool,
@@ -263,6 +305,13 @@ impl Default for App {
             ever_present: false,
             model: None,
             device: None,
+            devices: Vec::new(),
+            device_picked: false,
+            zone: None,
+            performance: None,
+            dpi_texts: Vec::new(),
+            dpi_now: None,
+            clutch_text: String::new(),
             openrazer: false,
             evdev_ok: true,
             uinput_ok: true,
@@ -344,6 +393,7 @@ impl App {
                 self.phase = Phase::Running;
                 self.send(Method::GetStatus, json!({}));
                 self.send(Method::ListProfiles, json!({}));
+                self.send(Method::ListDevices, json!({}));
                 Task::none()
             }
             Message::DaemonStopping => iced::exit(),
@@ -375,6 +425,95 @@ impl App {
             Message::SelectKey(id) => {
                 self.selected_key = Some(id);
                 self.combo_focused = false;
+                self.clutch_text = match self.selected_action() {
+                    Some(Action::DpiClutch { dpi }) => dpi.to_string(),
+                    _ => String::new(),
+                };
+                Task::none()
+            }
+            Message::SelectDevice(model) => {
+                self.device_picked = true;
+                self.switch_device(model);
+                Task::none()
+            }
+            Message::ZonePick(zone) => {
+                self.zone = Some(zone);
+                if let Some(id) = self.profile_id() {
+                    self.load_profile(&id);
+                }
+                Task::none()
+            }
+            Message::DpiText(stage, typed) => {
+                let max = self.dpi_max();
+                if let Some(slot) = self.dpi_texts.get_mut(stage) {
+                    *slot = typed.clone();
+                }
+                if let (Some(performance), Ok(dpi)) =
+                    (self.performance.as_mut(), typed.trim().parse::<u16>())
+                {
+                    if (MIN_DPI..=max).contains(&dpi) && stage < performance.dpi_stages.len() {
+                        performance.dpi_stages[stage] = dpi;
+                        self.send_performance();
+                    }
+                }
+                Task::none()
+            }
+            Message::DpiActiveStage(stage) => {
+                if let Some(performance) = self.performance.as_mut() {
+                    if stage < performance.dpi_stages.len() {
+                        performance.active_stage = stage;
+                        self.send_performance();
+                    }
+                }
+                Task::none()
+            }
+            Message::DpiAddStage => {
+                let max = self.dpi_max();
+                if let Some(performance) = self.performance.as_mut() {
+                    if performance.dpi_stages.len() < MAX_DPI_STAGES {
+                        let last = performance.dpi_stages.last().copied().unwrap_or(800);
+                        let next = last.saturating_add(800).min(max);
+                        performance.dpi_stages.push(next);
+                        self.dpi_texts.push(next.to_string());
+                        self.send_performance();
+                    }
+                }
+                Task::none()
+            }
+            Message::DpiRemoveStage(stage) => {
+                if let Some(performance) = self.performance.as_mut() {
+                    if performance.dpi_stages.len() > 1 && stage < performance.dpi_stages.len() {
+                        performance.dpi_stages.remove(stage);
+                        if stage < self.dpi_texts.len() {
+                            self.dpi_texts.remove(stage);
+                        }
+                        let last = performance.dpi_stages.len() - 1;
+                        if performance.active_stage > stage || performance.active_stage > last {
+                            performance.active_stage = performance.active_stage.saturating_sub(1);
+                        }
+                        self.send_performance();
+                    }
+                }
+                Task::none()
+            }
+            Message::PollRatePick(hz) => {
+                if let Some(performance) = self.performance.as_mut() {
+                    performance.poll_hz = hz;
+                    self.send_performance();
+                }
+                Task::none()
+            }
+            Message::DpiActionPick(action) => {
+                self.apply_action(action);
+                Task::none()
+            }
+            Message::ClutchTextChanged(typed) => {
+                self.clutch_text = typed.clone();
+                if let Ok(dpi) = typed.trim().parse::<u16>() {
+                    if (MIN_DPI..=self.dpi_max()).contains(&dpi) {
+                        self.apply_action(Action::DpiClutch { dpi });
+                    }
+                }
                 Task::none()
             }
             Message::Record => {
@@ -956,13 +1095,23 @@ impl App {
 
     fn send_lighting(&self) {
         if let Some(profile_id) = self.profile_id() {
-            self.send(
-                Method::SetLighting,
-                json!({
-                    "profile_id": profile_id,
-                    "lighting": self.lighting,
-                }),
-            );
+            match self.zone {
+                Some(zone) => self.send(
+                    Method::SetZoneLighting,
+                    json!({
+                        "profile_id": profile_id,
+                        "zone": zone,
+                        "lighting": self.lighting,
+                    }),
+                ),
+                None => self.send(
+                    Method::SetLighting,
+                    json!({
+                        "profile_id": profile_id,
+                        "lighting": self.lighting,
+                    }),
+                ),
+            }
         }
     }
 
@@ -977,13 +1126,16 @@ impl App {
                 }
             }
             Some(Method::ListProfiles) => self.apply_profiles(&result),
+            Some(Method::ListDevices) => self.apply_devices(&result),
             Some(Method::ApplyProfile)
             | Some(Method::RevertProfile)
             | Some(Method::CreateProfile)
             | Some(Method::SetBinding)
             | Some(Method::SetStickMode)
             | Some(Method::ClearBinding)
-            | Some(Method::SetLighting) => {
+            | Some(Method::SetLighting)
+            | Some(Method::SetZoneLighting)
+            | Some(Method::SetPerformance) => {
                 if let Some(id) = result.get("id").and_then(Value::as_str) {
                     self.active_profile_id = Some(id.to_string());
                     self.selected_profile_id = Some(id.to_string());
@@ -1027,6 +1179,10 @@ impl App {
     }
 
     fn handle_event(&mut self, method: EventMethod, params: Value) -> Task<Message> {
+        // Any device coming or going changes the picker, whichever it is.
+        if method == EventMethod::DeviceChanged {
+            self.send(Method::ListDevices, json!({}));
+        }
         if !event_is_for(&params, self.device) {
             return Task::none();
         }
@@ -1079,7 +1235,14 @@ impl App {
             }
             EventMethod::FocusWindow => self.show_window(),
             EventMethod::DaemonStopping => iced::exit(),
-            EventMethod::DpiChanged => Task::none(),
+            EventMethod::DpiChanged => {
+                let dpi = params.get("dpi").and_then(Value::as_u64);
+                let stage = params.get("stage").and_then(Value::as_u64);
+                if let (Some(dpi), Some(stage)) = (dpi, stage) {
+                    self.dpi_now = Some((dpi as u16, stage as usize));
+                }
+                Task::none()
+            }
         }
     }
 
@@ -1125,6 +1288,13 @@ impl App {
         {
             self.stick_rotation_deg = degrees as i32;
         }
+        let dpi = result.get("dpi");
+        let value = dpi.and_then(|v| v.get("value")).and_then(Value::as_u64);
+        let stage = dpi.and_then(|v| v.get("stage")).and_then(Value::as_u64);
+        self.dpi_now = match (value, stage) {
+            (Some(value), Some(stage)) => Some((value as u16, stage as usize)),
+            _ => None,
+        };
         self.recording = result
             .get("record")
             .and_then(|v| v.get("active"))
@@ -1212,11 +1382,128 @@ impl App {
 
     fn load_profile(&mut self, id: &str) {
         if let Some(profile) = read_profile(id) {
-            self.bindings = profile.layout(self.model).clone();
-            self.lighting = profile.lighting;
+            self.bindings = profile.layout(self.shown_model()).clone();
+            let zones = self.caps().map(|caps| caps.zones).unwrap_or(&[]);
+            if self.zone.is_none_or(|zone| !zones.contains(&zone)) {
+                self.zone = zones.first().copied();
+            }
+            self.lighting = match self.zone {
+                Some(zone) => profile.zone_lighting(zone).clone(),
+                None => profile.lighting.clone(),
+            };
+            self.performance = match self.caps().and_then(|caps| caps.dpi_max) {
+                Some(_) => Some(profile.performance.clone().unwrap_or_default()),
+                None => None,
+            };
+            self.dpi_texts = self
+                .performance
+                .as_ref()
+                .map(|p| p.dpi_stages.iter().map(u16::to_string).collect())
+                .unwrap_or_default();
             self.setup_note = profile.setup_note;
             self.stick_mode = profile.stick_mode;
         }
+    }
+
+    /// The model whose keys the window shows: the connected one, or the
+    /// shown device's own while it is unplugged.
+    pub fn shown_model(&self) -> Option<DeviceModel> {
+        self.model.or(self.device)
+    }
+
+    pub fn caps(&self) -> Option<Caps> {
+        self.shown_model().map(|model| model.spec().caps)
+    }
+
+    pub fn shows_mouse(&self) -> bool {
+        self.shown_model()
+            .is_some_and(|model| model.spec().kind == DeviceKind::Mouse)
+    }
+
+    pub fn dpi_max(&self) -> u16 {
+        self.caps()
+            .and_then(|caps| caps.dpi_max)
+            .unwrap_or(opensynapse_core::constants::MAX_DPI)
+    }
+
+    /// The tabs the shown device has, in strip order.
+    pub fn tabs(&self) -> Vec<(Tab, &'static str)> {
+        let mut tabs = vec![(Tab::Keys, theme::TAB_KEYS)];
+        if self.caps().is_some_and(|caps| caps.dpi_max.is_some()) {
+            tabs.push((Tab::Performance, theme::TAB_PERFORMANCE));
+        }
+        tabs.push((Tab::Lighting, theme::TAB_LIGHTING));
+        tabs
+    }
+
+    fn send_performance(&self) {
+        if let (Some(profile_id), Some(performance)) = (self.profile_id(), &self.performance) {
+            self.send(
+                Method::SetPerformance,
+                json!({ "profile_id": profile_id, "performance": performance }),
+            );
+        }
+    }
+
+    fn apply_devices(&mut self, result: &Value) {
+        let rows = result
+            .get("devices")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        self.devices = rows
+            .iter()
+            .filter_map(|row| {
+                Some(DeviceRow {
+                    model: serde_json::from_value(row.get("model")?.clone()).ok()?,
+                    name: row.get("name")?.as_str()?.to_owned(),
+                    present: row.get("present")?.as_bool()?,
+                })
+            })
+            .collect();
+        // Until the user picks one, follow a connected device when the
+        // shown one is gone.
+        if self.device_picked {
+            return;
+        }
+        let shown_present = self
+            .devices
+            .iter()
+            .any(|row| Some(row.model) == self.device && row.present);
+        if !shown_present {
+            if let Some(row) = self.devices.iter().find(|row| row.present) {
+                let model = row.model;
+                self.switch_device(model);
+            }
+        }
+    }
+
+    /// Shows another device: forgets the shown one's profile state and asks
+    /// the daemon for the new one's.
+    fn switch_device(&mut self, model: DeviceModel) {
+        if self.device == Some(model) {
+            return;
+        }
+        self.device = Some(model);
+        self.model = None;
+        self.device_present = false;
+        self.profiles.clear();
+        self.active_profile_id = None;
+        self.selected_profile_id = None;
+        self.bindings.clear();
+        self.selected_key = None;
+        self.hovered_key = None;
+        self.recording = false;
+        self.performance = None;
+        self.dpi_texts.clear();
+        self.dpi_now = None;
+        self.zone = None;
+        self.grab_conflict = None;
+        if !self.tabs().iter().any(|(tab, _)| *tab == self.tab) {
+            self.tab = Tab::Keys;
+        }
+        self.send(Method::GetStatus, json!({}));
+        self.send(Method::ListProfiles, json!({}));
     }
 
     fn apply_error(&mut self, code: ErrorCode, message: Option<String>) {
@@ -1627,6 +1914,55 @@ mod tests {
             map_key_token(&Key::Character("1".into()), Physical::Code(Code::Digit1)),
             Some(KeyToken::Num1)
         );
+    }
+
+    #[test]
+    fn every_request_names_the_shown_device_and_other_devices_events_are_skipped() {
+        let (tx, mut rx) = mpsc::unbounded();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::NagaLeftHanded);
+        app.send(Method::ListProfiles, json!({}));
+        let outgoing = rx.try_recv().unwrap();
+        assert_eq!(outgoing.params["device"], "naga-left-handed");
+        assert_eq!(
+            with_device(json!({ "device": "v2" }), Some(DeviceModel::V2Pro))["device"],
+            "v2",
+            "a request that names a device keeps it"
+        );
+        assert!(event_is_for(
+            &json!({ "device": "naga-left-handed" }),
+            app.device
+        ));
+        assert!(!event_is_for(&json!({ "device": "v2pro" }), app.device));
+        assert!(event_is_for(&json!({}), app.device));
+    }
+
+    #[test]
+    fn the_window_follows_a_connected_device_until_one_is_picked() {
+        let (tx, mut rx) = mpsc::unbounded();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2Pro);
+        let listed = json!({ "devices": [
+            { "model": "v2pro", "name": "Tartarus V2 Pro", "present": false },
+            { "model": "naga-left-handed", "name": "Naga Left-Handed", "present": true },
+        ]});
+        app.handle_result(Some(Method::ListDevices), listed.clone());
+        assert_eq!(app.device, Some(DeviceModel::NagaLeftHanded));
+        assert_eq!(rx.try_recv().unwrap().method, Method::GetStatus);
+        assert_eq!(app.tabs().len(), 3, "the Naga has a Performance tab");
+
+        let _ = app.update(Message::SelectDevice(DeviceModel::V2Pro));
+        assert_eq!(app.device, Some(DeviceModel::V2Pro));
+        assert!(app.profiles.is_empty() && app.bindings.is_empty());
+        app.handle_result(Some(Method::ListDevices), listed);
+        assert_eq!(
+            app.device,
+            Some(DeviceModel::V2Pro),
+            "a device the user picked stays shown while unplugged"
+        );
+        assert_eq!(app.tabs().len(), 2);
     }
 
     #[test]
