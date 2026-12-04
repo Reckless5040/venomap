@@ -1,9 +1,11 @@
 use crate::constants::{
-    HOLD_REPEAT_RATE_MAX_MS, HOLD_REPEAT_RATE_MIN_MS, MACRO_MAX_DELAY_MS, MACRO_MAX_STEPS,
+    HOLD_REPEAT_RATE_MAX_MS, HOLD_REPEAT_RATE_MIN_MS, MACRO_MAX_DELAY_MS, MACRO_MAX_STEPS, MAX_DPI,
+    MAX_DPI_STAGES, MIN_DPI,
 };
 use crate::error::ErrorCode;
 use crate::types::{
-    Action, DeviceModel, KeyId, Lighting, LightingEffect, MacroKind, MacroStep, Modifier, Profile,
+    Action, DeviceModel, KeyId, Lighting, LightingEffect, MacroKind, MacroStep, Modifier,
+    Performance, Profile,
 };
 use std::collections::BTreeMap;
 
@@ -27,6 +29,12 @@ impl Profile {
         }
         validate_device_models(&self.device_models)?;
         validate_lighting(&self.lighting)?;
+        for zone_lighting in self.zones.values() {
+            validate_lighting(zone_lighting)?;
+        }
+        if let Some(performance) = &self.performance {
+            validate_performance(performance)?;
+        }
         validate_setup_note(self.setup_note.as_deref())?;
         for action in self.bindings.values() {
             validate_action(action)?;
@@ -226,6 +234,27 @@ fn validate_macro(steps: &[MacroStep]) -> Result<(), ErrorCode> {
     Ok(())
 }
 
+fn valid_dpi(dpi: u16) -> bool {
+    (MIN_DPI..=MAX_DPI).contains(&dpi)
+}
+
+/// The polling rates any supported device takes. A device's own list is in
+/// its spec; the profile only has to name a real one.
+const POLL_RATES_HZ: [u16; 7] = [125, 250, 500, 1000, 2000, 4000, 8000];
+
+fn validate_performance(performance: &Performance) -> Result<(), ErrorCode> {
+    let stages = &performance.dpi_stages;
+    if stages.is_empty()
+        || stages.len() > MAX_DPI_STAGES
+        || performance.active_stage >= stages.len()
+        || !stages.iter().all(|dpi| valid_dpi(*dpi))
+        || !POLL_RATES_HZ.contains(&performance.poll_hz)
+    {
+        return Err(ErrorCode::InvalidProfile);
+    }
+    Ok(())
+}
+
 fn validate_action(action: &Action) -> Result<(), ErrorCode> {
     match action {
         Action::Key { modifiers, .. } => validate_modifiers(modifiers),
@@ -238,7 +267,14 @@ fn validate_action(action: &Action) -> Result<(), ErrorCode> {
                 Err(ErrorCode::InvalidProfile)
             }
         }
-        Action::NextProfile => Ok(()),
+        Action::NextProfile | Action::DpiUp | Action::DpiDown | Action::DpiCycle => Ok(()),
+        Action::DpiClutch { dpi } => {
+            if valid_dpi(*dpi) {
+                Ok(())
+            } else {
+                Err(ErrorCode::InvalidProfile)
+            }
+        }
         Action::HoldRepeat { inner, rate_ms } => {
             if *rate_ms < HOLD_REPEAT_RATE_MIN_MS || *rate_ms > HOLD_REPEAT_RATE_MAX_MS {
                 return Err(ErrorCode::InvalidProfile);

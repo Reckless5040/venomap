@@ -13,6 +13,13 @@ pub const MACRO_MAX_DELAY_MS: u32 = 5000;
 pub const HOLD_REPEAT_RATE_MIN_MS: u32 = 20;
 pub const HOLD_REPEAT_RATE_MAX_MS: u32 = 1000;
 pub const HOLD_REPEAT_RATE_DEFAULT_MS: u32 = 40;
+/// The most DPI stages a profile keeps.
+pub const MAX_DPI_STAGES: usize = 5;
+/// The lowest DPI a stage or a clutch may set.
+pub const MIN_DPI: u16 = 100;
+/// The highest DPI any supported device takes; each device's own maximum is
+/// in its spec.
+pub const MAX_DPI: u16 = 30000;
 pub const IPC_MAX_MESSAGE_BYTES: u32 = 1_048_576;
 pub const ANALOG_PRESS_RATIO: f32 = 0.40;
 pub const ANALOG_RELEASE_RATIO: f32 = 0.30;

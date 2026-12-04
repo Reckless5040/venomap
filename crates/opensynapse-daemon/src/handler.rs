@@ -13,7 +13,7 @@ use opensynapse_core::store::{
 };
 use opensynapse_core::types::{
     Action, DeviceModel, GameId, KeyId, KeyToken, Lighting, Modifier, MouseButton, MouseTarget,
-    Profile, ProfileSwitch, ScrollDir, StickMode,
+    Performance, Profile, ProfileSwitch, ScrollDir, StickMode, Zone,
 };
 use opensynapse_core::validate::{profile_id_for_name, valid_stick_rotation};
 use serde_json::{json, Value};
@@ -41,6 +41,30 @@ pub struct DaemonState<L: LightingClient> {
     pub grab_conflict: Option<String>,
     /// The thumbstick rotation, kept here so a fresh engine gets it too.
     pub stick_rotation_deg: i32,
+    /// Where DPI keys have left the device since its profile was applied.
+    pub dpi: DpiState,
+}
+
+/// The DPI the device runs at, as DPI keys move it. Not saved: applying a
+/// profile starts again from its active stage.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DpiState {
+    pub stages: Vec<u16>,
+    pub stage: usize,
+    /// The clutch DPIs of the clutch keys held now, latest last.
+    pub clutch: Vec<u16>,
+    /// The DPI set since the window was last told, as `(dpi, stage)`.
+    pub changed: Option<(u16, usize)>,
+}
+
+impl DpiState {
+    /// The DPI the device should run at now.
+    pub fn current(&self) -> Option<u16> {
+        self.clutch
+            .last()
+            .copied()
+            .or_else(|| self.stages.get(self.stage).copied())
+    }
 }
 
 impl<L: LightingClient> DaemonState<L> {
@@ -83,6 +107,8 @@ pub fn handle_request<L: LightingClient>(
         Method::QuitDaemon => Ok(json!({ "stopping": true })),
         Method::SetStickMode => set_stick_mode(state, &params),
         Method::SetStickRotation => set_stick_rotation(state, &params),
+        Method::SetPerformance => set_performance(state, &params),
+        Method::SetZoneLighting => set_zone_lighting(state, &params),
         // The server answers this one; a state alone cannot.
         Method::ListDevices => Err(ErrorCode::NotFound),
     }
@@ -138,6 +164,10 @@ fn get_status<L: LightingClient>(state: &DaemonState<L>) -> Value {
         },
         "grab_conflict": state.grab_conflict,
         "stick": { "rotation_deg": state.stick_rotation_deg },
+        "dpi": {
+            "value": state.dpi.current(),
+            "stage": (!state.dpi.stages.is_empty()).then_some(state.dpi.stage),
+        },
     })
 }
 
@@ -260,6 +290,97 @@ fn apply_lighting_soft<L: LightingClient>(
     }
 }
 
+/// Logs a device setting the device did not take, and carries on: like
+/// lighting, DPI and polling rate must never stop a profile from applying.
+fn setting_soft<L: LightingClient>(state: &mut DaemonState<L>, result: Result<(), ErrorCode>) {
+    if result.is_err() {
+        state.openrazer_available = state.lighting.available();
+        crate::log::log_lighting_error();
+    }
+}
+
+/// Lights the device as the profile says: zone by zone on a device lit in
+/// zones, or as a whole.
+fn apply_profile_lighting<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    profile: &Profile,
+) -> Result<(), ErrorCode> {
+    let zones = state.slot.spec().caps.zones;
+    if zones.is_empty() {
+        return apply_lighting_soft(state, &profile.lighting);
+    }
+    for zone in zones {
+        let result = state
+            .lighting
+            .apply_zone(*zone, profile.zone_lighting(*zone));
+        setting_soft(state, result);
+    }
+    Ok(())
+}
+
+/// Sets the polling rate and the active stage's DPI, on a device that has
+/// them and a profile that names them, and starts DPI keys from there.
+fn apply_profile_performance<L: LightingClient>(state: &mut DaemonState<L>, profile: &Profile) {
+    let caps = state.slot.spec().caps;
+    let (Some(dpi_max), Some(performance)) = (caps.dpi_max, profile.performance.as_ref()) else {
+        state.dpi = DpiState::default();
+        return;
+    };
+    state.dpi = DpiState {
+        stages: performance
+            .dpi_stages
+            .iter()
+            .map(|dpi| (*dpi).min(dpi_max))
+            .collect(),
+        stage: performance.active_stage,
+        clutch: Vec::new(),
+        changed: None,
+    };
+    if caps.poll_rates.contains(&performance.poll_hz) {
+        let result = state.lighting.set_poll_rate(performance.poll_hz);
+        setting_soft(state, result);
+    }
+    if let Some(dpi) = state.dpi.current() {
+        let result = state.lighting.set_dpi(dpi);
+        setting_soft(state, result);
+        state.dpi.changed = Some((dpi, state.dpi.stage));
+    }
+}
+
+/// Carries out the DPI keys pressed since the last call. Public because the
+/// device loop calls it: the remap engine only records the requests.
+pub fn apply_dpi_requests<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    requests: &[opensynapse_core::remap::DpiRequest],
+) {
+    use opensynapse_core::remap::DpiRequest;
+    if requests.is_empty() || state.dpi.stages.is_empty() {
+        return;
+    }
+    let before = state.dpi.current();
+    let last = state.dpi.stages.len() - 1;
+    for request in requests {
+        let dpi = &mut state.dpi;
+        match request {
+            DpiRequest::Up => dpi.stage = (dpi.stage + 1).min(last),
+            DpiRequest::Down => dpi.stage = dpi.stage.saturating_sub(1),
+            DpiRequest::Cycle => dpi.stage = if dpi.stage >= last { 0 } else { dpi.stage + 1 },
+            DpiRequest::ClutchOn(value) => dpi.clutch.push(*value),
+            DpiRequest::ClutchOff => {
+                dpi.clutch.pop();
+            }
+        }
+    }
+    let after = state.dpi.current();
+    if after != before {
+        if let Some(dpi) = after {
+            let result = state.lighting.set_dpi(dpi);
+            setting_soft(state, result);
+            state.dpi.changed = Some((dpi, state.dpi.stage));
+        }
+    }
+}
+
 fn apply_if_active<L: LightingClient>(
     state: &mut DaemonState<L>,
     profile: &Profile,
@@ -270,7 +391,7 @@ fn apply_if_active<L: LightingClient>(
     }
     state.engine.apply_profile(profile);
     if apply_lights {
-        apply_lighting_soft(state, &profile.lighting)?;
+        apply_profile_lighting(state, profile)?;
     }
     Ok(())
 }
@@ -323,7 +444,8 @@ fn activate<L: LightingClient>(state: &mut DaemonState<L>, id: &str) -> Result<V
     state.engine.apply_profile(&profile);
     write_active_id(&state.paths, state.slot, id)?;
     state.active_id = Some(id.to_owned());
-    apply_lighting_soft(state, &profile.lighting)?;
+    apply_profile_lighting(state, &profile)?;
+    apply_profile_performance(state, &profile);
     Ok(json!({ "id": id }))
 }
 
@@ -477,6 +599,39 @@ fn set_lighting<L: LightingClient>(
             .map_err(|_| ErrorCode::InvalidProfile)?;
     let mut profile = load_user_copy(state, &profile_id)?;
     profile.lighting = lighting;
+    persist_profile(state, &mut profile, true)?;
+    Ok(json!({ "id": profile_id }))
+}
+
+fn set_performance<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    let profile_id = require_string(params, "profile_id")?;
+    let performance: Performance =
+        serde_json::from_value(params.get("performance").cloned().unwrap_or(Value::Null))
+            .map_err(|_| ErrorCode::InvalidProfile)?;
+    let mut profile = load_user_copy(state, &profile_id)?;
+    profile.performance = Some(performance);
+    persist_profile(state, &mut profile, false)?;
+    if state.active_id.as_deref() == Some(profile_id.as_str()) {
+        apply_profile_performance(state, &profile);
+    }
+    Ok(json!({ "id": profile_id }))
+}
+
+fn set_zone_lighting<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    let profile_id = require_string(params, "profile_id")?;
+    let zone: Zone = serde_json::from_value(params.get("zone").cloned().unwrap_or(Value::Null))
+        .map_err(|_| ErrorCode::InvalidProfile)?;
+    let lighting: Lighting =
+        serde_json::from_value(params.get("lighting").cloned().unwrap_or(Value::Null))
+            .map_err(|_| ErrorCode::InvalidProfile)?;
+    let mut profile = load_user_copy(state, &profile_id)?;
+    profile.zones.insert(zone, lighting);
     persist_profile(state, &mut profile, true)?;
     Ok(json!({ "id": profile_id }))
 }
@@ -661,11 +816,137 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            dpi: Default::default(),
         }
     }
 
     /// A daemon that starts again must come back on the profile the player
     /// left it on, and a profile of their own counts as much as a shipped one.
+    fn naga_state() -> DaemonState<RecordingLighting> {
+        let mut st = state();
+        st.slot = DeviceModel::NagaLeftHanded;
+        st.model = Some(DeviceModel::NagaLeftHanded);
+        st.engine = RemapEngine::new(DeviceModel::NagaLeftHanded);
+        st
+    }
+
+    #[test]
+    fn the_naga_lists_only_its_own_profiles_and_starts_on_its_default() {
+        let mut st = naga_state();
+        let rows = handle_request(&mut st, Method::ListProfiles, json!({}), 0).unwrap();
+        let ids: Vec<&str> = rows["profiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids, vec!["naga-default"]);
+        assert_eq!(
+            handle_request(&mut st, Method::ApplyProfile, json!({ "id": "dota-2" }), 0),
+            Err(ErrorCode::InvalidProfile),
+            "a Tartarus profile is not for the Naga"
+        );
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-default" }),
+            0,
+        )
+        .unwrap();
+        assert_eq!(st.dpi.current(), Some(1800));
+        assert_eq!(st.dpi.changed, Some((1800, 1)));
+    }
+
+    #[test]
+    fn dpi_keys_step_clamp_cycle_and_clutch() {
+        use opensynapse_core::remap::DpiRequest::*;
+        let mut st = naga_state();
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-default" }),
+            0,
+        )
+        .unwrap();
+        st.dpi.changed = None;
+        apply_dpi_requests(&mut st, &[Up, Up]);
+        assert_eq!(st.dpi.current(), Some(3200), "stops at the last stage");
+        assert_eq!(st.dpi.changed, Some((3200, 2)));
+        apply_dpi_requests(&mut st, &[Cycle]);
+        assert_eq!(st.dpi.current(), Some(800), "cycle wraps");
+        apply_dpi_requests(&mut st, &[Down]);
+        assert_eq!(st.dpi.current(), Some(800), "stops at the first stage");
+        apply_dpi_requests(&mut st, &[ClutchOn(400)]);
+        assert_eq!(st.dpi.current(), Some(400));
+        apply_dpi_requests(&mut st, &[Up]);
+        assert_eq!(st.dpi.current(), Some(400), "the clutch wins while held");
+        apply_dpi_requests(&mut st, &[ClutchOff]);
+        assert_eq!(
+            st.dpi.current(),
+            Some(1800),
+            "back to the stage moved under it"
+        );
+    }
+
+    #[test]
+    fn set_performance_saves_and_applies_to_the_live_profile() {
+        let mut st = naga_state();
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-default" }),
+            0,
+        )
+        .unwrap();
+        let performance = json!({ "dpi_stages": [400, 25000], "active_stage": 1, "poll_hz": 500 });
+        handle_request(
+            &mut st,
+            Method::SetPerformance,
+            json!({ "profile_id": "naga-default", "performance": performance }),
+            0,
+        )
+        .unwrap();
+        assert_eq!(st.dpi.current(), Some(20000), "held to the mouse's maximum");
+        let saved = read_user_profile(&st.paths, "naga-default").unwrap();
+        assert_eq!(saved.performance.unwrap().dpi_stages, vec![400, 25000]);
+        let bad = json!({ "dpi_stages": [], "active_stage": 0, "poll_hz": 500 });
+        assert_eq!(
+            handle_request(
+                &mut st,
+                Method::SetPerformance,
+                json!({ "profile_id": "naga-default", "performance": bad }),
+                0,
+            ),
+            Err(ErrorCode::InvalidProfile)
+        );
+    }
+
+    #[test]
+    fn a_zone_keeps_its_own_lighting_and_the_rest_follow_the_profile() {
+        let mut st = naga_state();
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-default" }),
+            0,
+        )
+        .unwrap();
+        let green = json!({ "effect": "static", "brightness": 70, "color": [40, 140, 106] });
+        handle_request(
+            &mut st,
+            Method::SetZoneLighting,
+            json!({ "profile_id": "naga-default", "zone": "grid", "lighting": green }),
+            0,
+        )
+        .unwrap();
+        let saved = read_user_profile(&st.paths, "naga-default").unwrap();
+        assert_eq!(saved.zone_lighting(Zone::Grid).color, Some([40, 140, 106]));
+        assert_eq!(
+            saved.zone_lighting(Zone::Logo).effect,
+            opensynapse_core::types::LightingEffect::Spectrum
+        );
+    }
+
     #[test]
     fn restore_makes_a_custom_profile_live_again_after_a_restart() {
         let mut first = state();
@@ -1256,6 +1537,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            dpi: Default::default(),
         };
         let v = handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();
         assert_eq!(v["id"], "default");

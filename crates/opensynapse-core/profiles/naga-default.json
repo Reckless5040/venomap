@@ -5,7 +5,10 @@
   "device_models": ["naga-left-handed"],
   "bindings": {
     "naga_tilt_left": { "type": "mouse", "scroll": "left" },
-    "naga_tilt_right": { "type": "mouse", "scroll": "right" }
+    "naga_tilt_right": { "type": "mouse", "scroll": "right" },
+    "naga_top_front": { "type": "dpi_up" },
+    "naga_top_back": { "type": "dpi_down" }
   },
-  "lighting": {"effect": "spectrum", "brightness": 100}
+  "lighting": {"effect": "spectrum", "brightness": 100},
+  "performance": { "dpi_stages": [800, 1800, 3200], "active_stage": 1, "poll_hz": 1000 }
 }

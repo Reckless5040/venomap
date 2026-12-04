@@ -126,6 +126,21 @@ pub fn emit_event(tx: &broadcast::Sender<EventMsg>, method: EventMethod, params:
     });
 }
 
+/// Tells the window about a DPI change, if the state has one it has not
+/// told yet.
+pub fn flush_dpi_event<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    tx: &broadcast::Sender<EventMsg>,
+) {
+    if let Some((dpi, stage)) = state.dpi.changed.take() {
+        emit_event(
+            tx,
+            EventMethod::DpiChanged,
+            json!({ "dpi": dpi, "stage": stage }),
+        );
+    }
+}
+
 /// One supported device model: its state, the epoch of its remap engine,
 /// and the channel its events go out on before they are marked with the
 /// model and passed to every client.
@@ -297,6 +312,9 @@ async fn handle_client<L: LightingClient + Send>(
                             break;
                         }
                         after_request(method, &out, &slot.state, &slot.events, &quit);
+                        if let Ok(mut st) = slot.state.lock() {
+                            flush_dpi_event(&mut st, &slot.events);
+                        }
                     }
                     Err(_) => break,
                 }
@@ -373,7 +391,12 @@ fn after_request<L: LightingClient>(
             );
         }
         Some(
-            Method::SetBinding | Method::ClearBinding | Method::SetLighting | Method::SetStickMode,
+            Method::SetBinding
+            | Method::ClearBinding
+            | Method::SetLighting
+            | Method::SetStickMode
+            | Method::SetPerformance
+            | Method::SetZoneLighting,
         ) if ok => {
             if let Some(id) = value.pointer("/result/id").and_then(Value::as_str) {
                 emit_event(events, EventMethod::ProfileApplied, json!({ "id": id }));
@@ -550,6 +573,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            dpi: Default::default(),
         }
     }
 

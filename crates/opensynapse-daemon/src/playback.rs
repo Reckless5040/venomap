@@ -1,4 +1,4 @@
-use crate::handler::{switch_profile, DaemonState};
+use crate::handler::{apply_dpi_requests, switch_profile, DaemonState};
 use crate::uinput_sink::UinputSink;
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::Method;
@@ -95,8 +95,10 @@ where
     let mut emit = BriefLockSink::new(sink);
     engine.handle(ev, &mut emit, clock);
     let switch = engine.take_profile_switch();
+    let dpi_requests = engine.take_dpi_requests();
     let mut st = state.lock().expect("daemon state");
     restore_engine_if_current(&mut st, engine, epoch_at_take, epoch);
+    apply_dpi_requests(&mut st, &dpi_requests);
     let switch = switch?;
     // A successful switch replaced the engine's table, so any taker still in
     // flight must not restore its stale copy over it.
@@ -197,6 +199,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            dpi: Default::default(),
         }
     }
 

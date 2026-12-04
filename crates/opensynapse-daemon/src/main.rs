@@ -27,7 +27,8 @@ use opensynapse_daemon::playback::{
     commit_if_engine_replaced, remap_physical_event, tick_engine, EngineEpoch,
 };
 use opensynapse_daemon::server::{
-    accept_loop, bind_exclusive, emit_event, forward_slot_events, listen_error_code, Slot, Slots,
+    accept_loop, bind_exclusive, emit_event, flush_dpi_event, forward_slot_events,
+    listen_error_code, Slot, Slots,
 };
 use opensynapse_daemon::spawn_ui::UiSupervisor;
 use opensynapse_daemon::tray::{
@@ -216,6 +217,7 @@ async fn run() -> Result<(), ErrorCode> {
                     uinput_ok,
                     grab_conflict: None,
                     stick_rotation_deg,
+                    dpi: Default::default(),
                 };
                 let (events, _) = broadcast::channel(64);
                 forward_slot_events(spec.model, &events, event_tx.clone());
@@ -297,6 +299,7 @@ async fn run() -> Result<(), ErrorCode> {
                                 Some(Method::ApplyProfile),
                                 &slot.epoch,
                             );
+                            flush_dpi_event(&mut st, &slot.events);
                             result.is_ok()
                         };
                         if applied {
@@ -841,6 +844,7 @@ fn on_device_appeared(
         }
     }
     emit_event(events, EventMethod::DeviceChanged, device_event_params(&st));
+    flush_dpi_event(&mut st, events);
 }
 
 fn on_device_vanished(
@@ -922,6 +926,9 @@ fn handle_physical_event<L: LightingClient>(
         Some(Ok(id)) => emit_event(events, EventMethod::ProfileApplied, json!({ "id": id })),
         Some(Err(err)) => log::write(&err.log_line(None)),
         None => {}
+    }
+    if let Ok(mut st) = state.lock() {
+        flush_dpi_event(&mut st, events);
     }
 }
 

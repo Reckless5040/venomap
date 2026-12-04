@@ -73,6 +73,10 @@ pub enum Method {
     /// Every device OpenSynapse supports, and whether each is connected.
     /// Answered by the server itself, not by one device's state.
     ListDevices,
+    /// Sets a profile's DPI stages and polling rate.
+    SetPerformance,
+    /// Sets the lighting of one zone of a profile.
+    SetZoneLighting,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -88,6 +92,8 @@ pub enum EventMethod {
     /// The set of profiles or one of their names changed, so anything that
     /// lists them (the window's list, the tray submenu) has to read it again.
     ProfilesChanged,
+    /// The device's DPI changed: a profile set it, or a DPI key moved it.
+    DpiChanged,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -1079,6 +1079,7 @@ impl App {
             }
             EventMethod::FocusWindow => self.show_window(),
             EventMethod::DaemonStopping => iced::exit(),
+            EventMethod::DpiChanged => Task::none(),
         }
     }
 

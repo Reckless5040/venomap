@@ -277,6 +277,10 @@ pub fn bind_label(action: Option<&Action>) -> String {
         Some(Action::SwitchProfile { .. }) => String::from(SWITCH_PROFILE_LABEL),
         Some(Action::NextProfile) => String::from(NEXT_PROFILE_LABEL),
         Some(Action::HoldRepeat { inner, .. }) => bind_label(Some(inner)),
+        Some(Action::DpiUp) => String::from("DPI+"),
+        Some(Action::DpiDown) => String::from("DPI-"),
+        Some(Action::DpiCycle) => String::from("DPI ↻"),
+        Some(Action::DpiClutch { dpi }) => format!("Clutch {dpi}"),
     }
 }
 

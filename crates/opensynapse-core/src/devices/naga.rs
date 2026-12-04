@@ -2,7 +2,7 @@
 
 use super::{Caps, DeviceKind, DeviceSpec, ExtraInput, Family, HidDecoder, NormalModeHint};
 use crate::keymap::{KeyMap, NAGA_TILT_LEFT_CODE, NAGA_TILT_RIGHT_CODE};
-use crate::types::{DeviceModel, KeyId};
+use crate::types::{DeviceModel, KeyId, Zone};
 
 pub const USB_PID_NAGA_LEFT_HANDED: u16 = 0x008d;
 
@@ -33,7 +33,12 @@ pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
     }),
     normal_mode_hint: NormalModeHint::UnknownKey,
     grab_interfaces: Some(GRAB_INTERFACES),
-    caps: Caps { stick: false },
+    caps: Caps {
+        stick: false,
+        dpi_max: Some(20000),
+        poll_rates: &[125, 500, 1000],
+        zones: &[Zone::Logo, Zone::Scroll, Zone::Grid],
+    },
     default_profile: "naga-default",
 };
 

@@ -11,7 +11,7 @@ pub mod tartarus;
 
 use crate::constants::USB_VID_RAZER;
 use crate::keymap::KeyMap;
-use crate::types::{DeviceModel, KeyId};
+use crate::types::{DeviceModel, KeyId, Zone};
 
 /// What the device is, which decides how the window draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +68,21 @@ impl std::fmt::Debug for ExtraInput {
 pub struct Caps {
     /// A thumbstick that reports as a gamepad stick.
     pub stick: bool,
+    /// The highest DPI, for a device whose DPI can be set.
+    pub dpi_max: Option<u16>,
+    /// The polling rates the device takes, in Hz. Empty: not settable.
+    pub poll_rates: &'static [u16],
+    /// The zones the device is lit in. Empty: lit as a whole.
+    pub zones: &'static [Zone],
+}
+
+impl Caps {
+    pub const KEYPAD: Caps = Caps {
+        stick: false,
+        dpi_max: None,
+        poll_rates: &[],
+        zones: &[],
+    };
 }
 
 #[derive(Debug, Clone, Copy)]

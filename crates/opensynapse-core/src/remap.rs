@@ -51,6 +51,18 @@ enum Held {
     },
 }
 
+/// A DPI change a key asked for. The engine records it and the daemon
+/// carries it out, because only the daemon knows the stages and can reach
+/// the device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DpiRequest {
+    Up,
+    Down,
+    Cycle,
+    ClutchOn(u16),
+    ClutchOff,
+}
+
 pub fn allow_grab(vid: u16, pid: u16) -> bool {
     crate::devices::from_usb(vid, pid).is_some()
 }
@@ -92,6 +104,7 @@ pub struct RemapEngine {
     /// they are held as `analog_*` state and let go by `release_stick`.
     held: BTreeMap<KeyId, Held>,
     profile_switch: Option<ProfileSwitch>,
+    dpi_requests: Vec<DpiRequest>,
     analog_x: i32,
     analog_y: i32,
     analog_left: bool,
@@ -147,6 +160,7 @@ impl RemapEngine {
             hold: None,
             held: BTreeMap::new(),
             profile_switch: None,
+            dpi_requests: Vec::new(),
             analog_x: GAMEPAD_AXIS_CENTER,
             analog_y: GAMEPAD_AXIS_CENTER,
             analog_left: false,
@@ -258,6 +272,11 @@ impl RemapEngine {
     /// it clears it, so one press asks exactly once.
     pub fn take_profile_switch(&mut self) -> Option<ProfileSwitch> {
         self.profile_switch.take()
+    }
+
+    /// The DPI changes keys asked for since the last call, in order.
+    pub fn take_dpi_requests(&mut self) -> Vec<DpiRequest> {
+        std::mem::take(&mut self.dpi_requests)
     }
 
     pub fn pending_deadline_ms(&self) -> Option<u64> {
@@ -601,6 +620,10 @@ impl RemapEngine {
                 self.profile_switch = Some(ProfileSwitch::To(profile.clone()));
             }
             Action::NextProfile => self.profile_switch = Some(ProfileSwitch::Next),
+            Action::DpiUp => self.dpi_requests.push(DpiRequest::Up),
+            Action::DpiDown => self.dpi_requests.push(DpiRequest::Down),
+            Action::DpiCycle => self.dpi_requests.push(DpiRequest::Cycle),
+            Action::DpiClutch { dpi } => self.dpi_requests.push(DpiRequest::ClutchOn(*dpi)),
             other => play_action_edge(other, KEY_DOWN, sink),
         }
     }
@@ -628,6 +651,7 @@ impl RemapEngine {
                 play_action_edge(inner, KEY_UP, sink);
                 self.hold = None;
             }
+            Action::DpiClutch { .. } => self.dpi_requests.push(DpiRequest::ClutchOff),
             other => play_action_edge(other, KEY_UP, sink),
         }
     }
@@ -704,7 +728,11 @@ fn play_action_edge(action: &Action, value: i32, sink: &mut impl EventSink) {
         Action::Macro { .. }
         | Action::HoldRepeat { .. }
         | Action::SwitchProfile { .. }
-        | Action::NextProfile => {}
+        | Action::NextProfile
+        | Action::DpiUp
+        | Action::DpiDown
+        | Action::DpiCycle
+        | Action::DpiClutch { .. } => {}
     }
 }
 
@@ -807,6 +835,8 @@ mod tests {
                 color: None,
             },
             unknown_key_ids: false,
+            performance: None,
+            zones: BTreeMap::new(),
             setup_note: None,
             shipped_revision: None,
         };
@@ -1104,6 +1134,8 @@ mod tests {
                 color: None,
             },
             unknown_key_ids: false,
+            performance: None,
+            zones: BTreeMap::new(),
             setup_note: None,
             shipped_revision: None,
         };
@@ -1153,6 +1185,31 @@ mod tests {
                 value: 1,
             }]
         );
+    }
+
+    #[test]
+    fn dpi_keys_are_recorded_for_the_daemon_and_send_nothing() {
+        let mut e = profile_with_bindings(
+            DeviceModel::NagaLeftHanded,
+            vec![
+                (KeyId::NagaTopFront, Action::DpiUp),
+                (KeyId::NagaGrid01, Action::DpiClutch { dpi: 400 }),
+            ],
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        let one = crate::keymap::token_to_evdev(KeyToken::Num1);
+        e.handle(naga(183, 1), &mut s, &mut c);
+        e.handle(naga(183, 0), &mut s, &mut c);
+        e.handle(naga(one, 1), &mut s, &mut c);
+        assert_eq!(
+            e.take_dpi_requests(),
+            vec![DpiRequest::Up, DpiRequest::ClutchOn(400)]
+        );
+        e.handle(naga(one, 0), &mut s, &mut c);
+        assert_eq!(e.take_dpi_requests(), vec![DpiRequest::ClutchOff]);
+        assert!(e.take_dpi_requests().is_empty(), "taken once");
+        assert!(s.0.is_empty(), "{:?}", s.0);
     }
 
     #[test]
@@ -1242,6 +1299,8 @@ mod tests {
                 color: None,
             },
             unknown_key_ids: false,
+            performance: None,
+            zones: BTreeMap::new(),
             setup_note: None,
             shipped_revision: None,
         };
@@ -1454,6 +1513,8 @@ mod tests {
                 color: None,
             },
             unknown_key_ids: false,
+            performance: None,
+            zones: BTreeMap::new(),
             setup_note: None,
             shipped_revision: None,
         };

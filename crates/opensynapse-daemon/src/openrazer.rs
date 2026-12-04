@@ -5,7 +5,7 @@ use opensynapse_core::lighting::{
     wave_sysfs_value, LightingClient,
 };
 use opensynapse_core::types::DeviceModel;
-use opensynapse_core::types::{Lighting, LightingEffect};
+use opensynapse_core::types::{Lighting, LightingEffect, Zone};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -16,6 +16,7 @@ const DEVICES_INTERFACE: &str = "razer.devices";
 const MISC_INTERFACE: &str = "razer.device.misc";
 const CHROMA_INTERFACE: &str = "razer.device.lighting.chroma";
 const BRIGHTNESS_INTERFACE: &str = "razer.device.lighting.brightness";
+const DPI_INTERFACE: &str = "razer.device.dpi";
 const FALLBACK_RGB: [u8; 3] = [255, 255, 255];
 const EFFECT_SPEED: u8 = 2;
 
@@ -51,6 +52,33 @@ impl LightingClient for OpenRazerClient {
             return Ok(());
         }
         apply_via_sysfs(lighting, vid, pid)
+    }
+
+    fn apply_zone(&mut self, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
+        let (vid, pid) = (self.vid, self.pid);
+        off_tokio(|| {
+            with_dbus_device(vid, pid, |conn, path| {
+                apply_dbus_zone(conn, path, zone, lighting)
+            })
+        })
+    }
+
+    fn set_dpi(&mut self, dpi: u16) -> Result<(), ErrorCode> {
+        let (vid, pid) = (self.vid, self.pid);
+        off_tokio(|| {
+            with_dbus_device(vid, pid, |conn, path| {
+                dbus_call(conn, path, DPI_INTERFACE, "setDPI", &(dpi, dpi))
+            })
+        })
+    }
+
+    fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
+        let (vid, pid) = (self.vid, self.pid);
+        off_tokio(|| {
+            with_dbus_device(vid, pid, |conn, path| {
+                dbus_call(conn, path, MISC_INTERFACE, "setPollRate", &(hz,))
+            })
+        })
     }
 
     fn available(&self) -> bool {
@@ -224,6 +252,108 @@ fn apply_dbus_device(
         &(f64::from(lighting.brightness),),
     )
     .map_err(|_| ErrorCode::Lighting)?;
+    Ok(())
+}
+
+/// Runs `f` on the OpenRazer device with these USB ids.
+fn with_dbus_device(
+    vid: Option<u16>,
+    pid: Option<u16>,
+    f: impl FnOnce(&zbus::blocking::Connection, &str) -> Result<(), ErrorCode>,
+) -> Result<(), ErrorCode> {
+    if !session_has_openrazer_blocking() {
+        return Err(ErrorCode::Lighting);
+    }
+    let conn = zbus::blocking::Connection::session().map_err(|_| ErrorCode::Lighting)?;
+    let reply = conn
+        .call_method(
+            Some(OPENRAZER_BUS_NAME),
+            OPENRAZER_ROOT,
+            Some(DEVICES_INTERFACE),
+            "getDevices",
+            &(),
+        )
+        .map_err(|_| ErrorCode::Lighting)?;
+    let serials: Vec<String> = reply
+        .body()
+        .deserialize()
+        .map_err(|_| ErrorCode::Lighting)?;
+    let path = serials
+        .into_iter()
+        .map(|serial| format!("/org/razer/device/{serial}"))
+        .find(|path| dbus_device_matches(&conn, path, vid, pid))
+        .ok_or(ErrorCode::Lighting)?;
+    f(&conn, &path)
+}
+
+fn dbus_call<A: zbus::zvariant::DynamicType + serde::Serialize>(
+    conn: &zbus::blocking::Connection,
+    path: &str,
+    interface: &str,
+    method: &str,
+    body: &A,
+) -> Result<(), ErrorCode> {
+    conn.call_method(
+        Some(OPENRAZER_BUS_NAME),
+        path,
+        Some(interface),
+        method,
+        body,
+    )
+    .map(|_| ())
+    .map_err(|_| ErrorCode::Lighting)
+}
+
+/// Lights one zone of a mouse through OpenRazer's per-zone interfaces,
+/// whose methods carry the zone's name: `setLogoStatic`, `setScrollWave`.
+fn apply_dbus_zone(
+    conn: &zbus::blocking::Connection,
+    path: &str,
+    zone: Zone,
+    lighting: &Lighting,
+) -> Result<(), ErrorCode> {
+    let (interface, name) = match zone {
+        Zone::Logo => ("razer.device.lighting.logo", "Logo"),
+        Zone::Scroll => ("razer.device.lighting.scroll", "Scroll"),
+        Zone::Grid => ("razer.device.lighting.right", "Right"),
+    };
+    let [r, g, b] = lighting.color.unwrap_or(FALLBACK_RGB);
+    let method = |effect: &str| format!("set{name}{effect}");
+    match lighting.effect {
+        LightingEffect::None => dbus_call(conn, path, interface, &method("None"), &())?,
+        LightingEffect::Static => dbus_call(conn, path, interface, &method("Static"), &(r, g, b))?,
+        LightingEffect::Spectrum => dbus_call(conn, path, interface, &method("Spectrum"), &())?,
+        LightingEffect::Breath => {
+            dbus_call(conn, path, interface, &method("BreathSingle"), &(r, g, b))?
+        }
+        LightingEffect::Reactive => dbus_call(
+            conn,
+            path,
+            interface,
+            &method("Reactive"),
+            &(r, g, b, EFFECT_SPEED),
+        )?,
+        LightingEffect::Wave => dbus_call(
+            conn,
+            path,
+            interface,
+            &method("Wave"),
+            &(i32::from(wave_sysfs_value()),),
+        )?,
+        // The mouse zones have no starlight; the nearest is a steady colour.
+        LightingEffect::Starlight => {
+            dbus_call(conn, path, interface, &method("Static"), &(r, g, b))?
+        }
+    }
+    if lighting.effect != LightingEffect::None {
+        dbus_call(
+            conn,
+            path,
+            interface,
+            &method("Brightness"),
+            &(f64::from(lighting.brightness),),
+        )?;
+    }
     Ok(())
 }
 

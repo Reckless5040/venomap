@@ -688,6 +688,28 @@ pub enum Action {
     },
     /// Steps to the next profile in list order, wrapping at the end.
     NextProfile,
+    /// The next DPI stage up, stopping at the last. Like a profile switch,
+    /// the engine only records it and the daemon sets the DPI.
+    DpiUp,
+    /// The next DPI stage down, stopping at the first.
+    DpiDown,
+    /// The next DPI stage up, wrapping from the last to the first.
+    DpiCycle,
+    /// This DPI while the key is held, then back to the stage's DPI.
+    DpiClutch {
+        dpi: u16,
+    },
+}
+
+impl Action {
+    /// Whether the action changes the DPI, which only a device with DPI
+    /// settings can carry out.
+    pub fn is_dpi(&self) -> bool {
+        matches!(
+            self,
+            Action::DpiUp | Action::DpiDown | Action::DpiCycle | Action::DpiClutch { .. }
+        )
+    }
 }
 
 /// A profile change a key asked for. The remap engine records it and the
@@ -717,6 +739,62 @@ pub struct Lighting {
     pub brightness: u8,
     #[serde(default)]
     pub color: Option<[u8; 3]>,
+}
+
+/// A lighting zone of a device lit in parts. A device without zones is lit
+/// as a whole by the profile's `lighting`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Zone {
+    Logo,
+    /// The scroll wheel.
+    Scroll,
+    /// A mouse's thumb grid (OpenRazer's `right` zone on the Naga
+    /// Left-Handed).
+    Grid,
+}
+
+impl Zone {
+    pub const ALL: [Zone; 3] = [Zone::Logo, Zone::Scroll, Zone::Grid];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Zone::Logo => "Logo",
+            Zone::Scroll => "Scroll wheel",
+            Zone::Grid => "Thumb grid",
+        }
+    }
+}
+
+/// DPI stages and polling rate, for a device that has them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Performance {
+    /// One to [`crate::constants::MAX_DPI_STAGES`] DPI values, lowest first
+    /// by convention. DPI up and down step through them.
+    pub dpi_stages: Vec<u16>,
+    /// The stage applied with the profile.
+    pub active_stage: usize,
+    pub poll_hz: u16,
+}
+
+impl Default for Performance {
+    fn default() -> Self {
+        Self {
+            dpi_stages: vec![800, 1800, 3200],
+            active_stage: 1,
+            poll_hz: 1000,
+        }
+    }
+}
+
+impl Performance {
+    pub fn dpi_at(&self, stage: usize) -> Option<u16> {
+        self.dpi_stages.get(stage).copied()
+    }
+
+    pub fn active_dpi(&self) -> Option<u16> {
+        self.dpi_at(self.active_stage)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -798,6 +876,10 @@ struct ProfileDe {
     setup_note: Option<String>,
     #[serde(default)]
     shipped_revision: Option<String>,
+    #[serde(default)]
+    performance: Option<Performance>,
+    #[serde(default)]
+    zones: BTreeMap<Zone, Lighting>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -831,8 +913,23 @@ pub struct Profile {
     /// copy has `None` here and is never touched. See `store::copy_on_apply`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipped_revision: Option<String>,
+    /// DPI stages and polling rate, for a device that has them. A profile
+    /// without them leaves the device's own settings alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub performance: Option<Performance>,
+    /// Lighting of each zone, for a device lit in zones. A zone without an
+    /// entry uses `lighting`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zones: BTreeMap<Zone, Lighting>,
     #[serde(skip)]
     pub(crate) unknown_key_ids: bool,
+}
+
+impl Profile {
+    /// The lighting of one zone: its own, or the profile's whole lighting.
+    pub fn zone_lighting(&self, zone: Zone) -> &Lighting {
+        self.zones.get(&zone).unwrap_or(&self.lighting)
+    }
 }
 
 impl From<ProfileDe> for Profile {
@@ -867,6 +964,8 @@ impl From<ProfileDe> for Profile {
             lighting: raw.lighting,
             setup_note: raw.setup_note,
             shipped_revision: raw.shipped_revision,
+            performance: raw.performance,
+            zones: raw.zones,
             unknown_key_ids,
         }
     }

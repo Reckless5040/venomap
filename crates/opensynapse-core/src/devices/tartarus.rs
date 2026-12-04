@@ -23,7 +23,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
     extra_input: None,
     normal_mode_hint: NormalModeHint::None,
     grab_interfaces: None,
-    caps: Caps { stick: false },
+    caps: Caps::KEYPAD,
     default_profile: "default",
 };
 
@@ -49,7 +49,10 @@ pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
     }),
     normal_mode_hint: NormalModeHint::KeysOnInterface(V2_PRO_BOOT_KEYBOARD_INTERFACE),
     grab_interfaces: None,
-    caps: Caps { stick: true },
+    caps: Caps {
+        stick: true,
+        ..Caps::KEYPAD
+    },
     default_profile: "default",
 };
 

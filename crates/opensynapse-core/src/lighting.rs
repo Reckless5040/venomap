@@ -1,9 +1,27 @@
 use crate::error::ErrorCode;
-use crate::types::Lighting;
+use crate::types::{Lighting, Zone};
 
+/// Lighting and the other device settings OpenRazer carries. Every method
+/// past `apply` has a default for a client that cannot do it.
 pub trait LightingClient {
     fn apply(&mut self, lighting: &Lighting) -> Result<(), ErrorCode>;
     fn available(&self) -> bool;
+
+    /// Lights one zone of a device lit in zones.
+    fn apply_zone(&mut self, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
+        let _ = (zone, lighting);
+        Err(ErrorCode::Lighting)
+    }
+
+    fn set_dpi(&mut self, dpi: u16) -> Result<(), ErrorCode> {
+        let _ = dpi;
+        Err(ErrorCode::Lighting)
+    }
+
+    fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
+        let _ = hz;
+        Err(ErrorCode::Lighting)
+    }
 }
 
 pub struct NullLighting;
@@ -45,6 +63,25 @@ impl<P: LightingClient, F: LightingClient> LightingClient for LightingChain<P, F
 
     fn available(&self) -> bool {
         self.primary.available() || self.fallback.available()
+    }
+
+    fn apply_zone(&mut self, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
+        if self.primary.available() {
+            return self.primary.apply_zone(zone, lighting);
+        }
+        if self.fallback.available() {
+            return self.fallback.apply_zone(zone, lighting);
+        }
+        Err(ErrorCode::Lighting)
+    }
+
+    // DPI and polling rate go to OpenRazer only: OpenRGB has no such call.
+    fn set_dpi(&mut self, dpi: u16) -> Result<(), ErrorCode> {
+        self.primary.set_dpi(dpi)
+    }
+
+    fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
+        self.primary.set_poll_rate(hz)
     }
 }
 
@@ -96,6 +133,22 @@ impl LightingClient for RecordingLighting {
 
     fn available(&self) -> bool {
         self.available
+    }
+
+    fn apply_zone(&mut self, _zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
+        self.apply(lighting)
+    }
+
+    fn set_dpi(&mut self, _dpi: u16) -> Result<(), ErrorCode> {
+        if self.available {
+            Ok(())
+        } else {
+            Err(ErrorCode::Lighting)
+        }
+    }
+
+    fn set_poll_rate(&mut self, _hz: u16) -> Result<(), ErrorCode> {
+        self.set_dpi(0)
     }
 }
 
