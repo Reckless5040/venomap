@@ -1,23 +1,32 @@
 # OpenSynapse
 
-**A Razer Synapse replacement for Linux. Key remapping, per-game profiles, macros and RGB lighting for the Razer Tartarus V2, Tartarus Pro and Tartarus V2 Pro keypad.**
+**A Razer Synapse replacement for Linux: key remapping, profiles, macros, DPI and RGB lighting for Razer keypads and mice.**
+
+Supported devices:
+
+| Device | USB id | Notes |
+|---|---|---|
+| Tartarus V2 | `1532:022b` | keypad |
+| Tartarus Pro | `1532:0244` | keypad |
+| Tartarus V2 Pro | `1532:02eb` | keypad with a thumbstick |
+| Naga Left-Handed Edition | `1532:008d` | mouse: 12-button thumb grid, tilt wheel, DPI |
 
 ![The OpenSynapse window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
 
-A Linux app for the Razer Tartarus V2 (`1532:022b`), Tartarus Pro (`1532:0244`) and Tartarus V2 Pro (`1532:02eb`). It remaps the keypad with per-game profiles, the way Razer Synapse does on Windows, and it drives the lighting through OpenRazer. If OpenRazer is not running it tries OpenRGB. With neither, remaps still work and the lighting controls stay off.
+OpenSynapse remaps each device with its own profiles, the way Razer Synapse does on Windows, and sets lighting, DPI and polling rate through OpenRazer. Several devices can be connected at once: each keeps its own active profile, and the window switches between them from the header. If OpenRazer is not running, lighting falls back to OpenRGB for the keypads. With neither, remaps still work and the lighting controls stay off.
 
-Two processes make up the app. A tray daemon grabs the keypad, plays the remaps, and talks to lighting. A window, built with iced, edits profiles and shows the pad. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
+Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with iced, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
 
-Source: https://github.com/PikkonMG/opentartarus
+OpenSynapse is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus), and adds the Naga support from OpenNaga. Adding another device is described in `docs/adding-a-device.md`.
 
-**Status: testing.** Version 0.2.3 is an early build, marked as a pre-release on GitHub. The Tartarus V2 key map was recorded from a real V2 (`1532:022b`, hardware revision `0200`) on the developer's machine: its 20 keys, wheel, thumb pad and mode button. The Tartarus Pro key map was recorded from a real Pro by a contributor, who checked its keys, wheel, stick and mode button on that pad; the developer has no Pro to try it on. The Tartarus V2 Pro key map was recorded from a real V2 Pro, and its keys, stick and profiles were tried on one. Bug reports are welcome; see CONTRIBUTING.md for what to include.
+On its first start the daemon brings over profiles from OpenTartarus (`~/.config/opentartarus`) and OpenNaga (`~/.config/opennaga`), and which profile each device had active. The old folders are only read.
 
 ## What you need
 
 - Linux, on X11 or Wayland
-- A Tartarus V2, Tartarus Pro or Tartarus V2 Pro
+- A supported device (see the table above)
 - Rust, to build from this tree
-- OpenRazer, if you want lighting. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
+- OpenRazer, if you want lighting, and on the Naga for DPI, polling rate and driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
 
 Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. OpenSynapse uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in OpenSynapse.
 
@@ -84,6 +93,16 @@ The rotation slider turns the stick in 15° steps, from −180° to 180°. It ho
 
 The three thumb buttons are drawn as T1, T2 and T3 left of the stick, and each one can be bound. In normal mode the pad sends B, M and C for them, the same codes two face keys send, so OpenSynapse puts the pad in OpenRazer's driver mode while the daemon holds it. In driver mode the face keys keep working and each thumb button reports a code of its own on the pad's interface 1 (see `docs/v2pro-extra-buttons.md`). An unbound thumb button still sends its letter. Quitting the daemon puts the pad back in normal mode. This needs OpenRazer's `razerkbd` bound to the pad, for its `device_mode` node; without it the thumb buttons stay unbindable and everything else works as before.
 
+## Naga Left-Handed
+
+The Naga Left-Handed Edition is drawn from above, with the thumb grid on the right where a left thumb rests. Click a button to change what it sends. The two clicks and the wheel are not remapped: they share an input node with pointer motion, which OpenSynapse leaves alone.
+
+Remappable buttons: the 12 grid buttons, wheel tilt left and right, the two buttons behind the wheel, and the underside button. Unbound, the grid types `1` to `=`, the buttons behind the wheel send F13 and F14, the underside button sends Left, and the tilt sends nothing. The shipped Default profile scrolls sideways with the tilt and steps the DPI with the buttons behind the wheel.
+
+On its own the mouse plays the keymap stored in its memory, where some buttons send nothing at all. While the daemon holds it, OpenSynapse puts it in OpenRazer's driver mode, so every button reports on its own, and puts it back in normal mode on exit. The tilt is read from the mouse's raw HID report, because the kernel's mouse driver drops it.
+
+The Performance tab sets up to five DPI stages, the stage a profile starts on, and the polling rate. In the button inspector, DPI up and down step through the stages, DPI cycle wraps round them, and a clutch holds a lower DPI while its button is down. The Lighting tab sets the logo, scroll wheel and thumb grid each on their own.
+
 ## Game rules
 
 OpenSynapse is an input remapper, the same kind of tool as keyd or input-remapper. It grabs the keypad and re-emits presses through a virtual keyboard and mouse named "OpenSynapse Keyboard" and "OpenSynapse Mouse". It never reads or touches a game process, and it never pretends to be a different device. Every shipped profile sends exactly one action for one press, and a test enforces that.
@@ -96,32 +115,18 @@ There are no profiles for games that do not run on Linux. Riot's Vanguard blocks
 
 Nobody has documented a ban for using a uinput remapper on Linux. Nobody can promise one will never happen either. The app keeps its behaviour simple and visible so that, if a publisher ever looks, there is nothing hidden to find.
 
-## Install
+## Install (Fedora)
 
-Packages are on the Releases page: https://github.com/PikkonMG/opentartarus/releases
+Build the RPM from this tree and install it. It replaces the `opentartarus` and `opennaga` packages if either is installed.
 
-- Debian, Ubuntu, Mint, Pop!_OS: `sudo apt install ./opensynapse_*_amd64.deb`
-- Fedora, openSUSE, RHEL: `sudo dnf install ./opensynapse-*.x86_64.rpm`
-- Arch, CachyOS, Manjaro, EndeavourOS: build the package from `packaging/arch`, as described below.
-- Other distros: build from source, as described below.
+```
+packaging/rpm/build-rpm.sh
+sudo dnf install rpmbuild/RPMS/x86_64/opensynapse-*.rpm
+```
 
-Both packages install the udev rule, the polkit policy and the permissions helper. After installing one, open the app and press "Fix permissions" once, then unplug and replug the keypad. There is no AppImage: it could not install those system files, so the keypad would stay locked until the user did it by hand.
+The package installs the programs, the udev rule, the polkit policy and permissions helper, the menu entry, the login autostart entry and the icon. After installing, start OpenSynapse from the menu or log out and back in.
 
-### Arch Linux and derivatives
-
-There is no prebuilt Arch package. `packaging/arch/PKGBUILD` builds one from your checkout, so pacman tracks every file and `sudo pacman -R opensynapse` removes them all again.
-
-1. Install the build tools: `sudo pacman -S --needed base-devel git rust`
-2. Get the code: `git clone https://github.com/PikkonMG/opentartarus.git && cd opensynapse`
-3. Build and install the package: `cd packaging/arch && makepkg -si`
-4. Open OpenSynapse from the app menu and press "Fix permissions" once. It adds you to the keypad group.
-5. Log out and back in so the new group applies, then unplug the keypad and plug it back in.
-
-The daemon then starts at login. The window is in the app menu as OpenSynapse. Until step 5, the window says it cannot talk to the keypad: the udev rule has already handed the pad to the new group, and a running session does not pick up a new group.
-
-To update, pull the latest code and run `makepkg -si` in `packaging/arch` again. Then quit the daemon from the tray and open the app, so the new daemon starts.
-
-A release is built by the GitHub workflow in `.github/workflows/release.yml`. It is started by hand from the Actions tab with the tag to publish, and it refuses a tag that does not match the version in `Cargo.toml`. It builds the deb with `cargo-deb` and the rpm with `cargo-generate-rpm`, then creates the release with both attached.
+The upstream deb, rpm and Arch recipes from OpenTartarus are still in `packaging/` but have not been tried with OpenSynapse.
 
 ## How to build and run
 
@@ -145,23 +150,6 @@ The window has no system title bar. Drag it by its own header. The header holds 
 
 The daemon writes its log to `~/.local/state/opensynapse/opensynapse.log`, or under `$XDG_STATE_HOME` if that is set.
 
-## Update check
-
-When the window opens, the app asks GitHub once whether a newer release is
-out. If there is one, a line appears under the header with its version, a
-"What's new" button that opens the releases page, and "Not now" to clear it.
-Nothing downloads or installs itself.
-
-The request sends only the program name and its version. It carries nothing
-about you or your machine. Being offline, or any other failure, leaves the
-window as it is and says nothing.
-
-To make no request at all, set:
-
-```
-OPENSYNAPSE_NO_UPDATE_CHECK=1
-```
-
 ## How to test
 
 ```
@@ -176,7 +164,7 @@ OPENSYNAPSE_HW_TEST=1
 
 ## First-run permissions
 
-The keypad and `/dev/uinput` need the group `opensynapse`. The udev rule in `packaging/udev/70-opensynapse.rules` assigns that group to Tartarus V2, Pro and V2 Pro nodes and to uinput. It also tags them for the logged-in user, so the pad works right after installing, before a new group takes effect at your next login.
+The devices and `/dev/uinput` need the group `opensynapse`. The udev rule in `packaging/udev/70-opensynapse.rules` assigns that group to the input and hidraw nodes of every supported device and to uinput. It also tags them for the logged-in user, so the pad works right after installing, before a new group takes effect at your next login.
 
 `opensynapse-fix-permissions` is a polkit helper. Its policy is in `packaging/polkit/com.opensynapse.fix-permissions.policy`. It creates the group, adds your user, and writes the udev rule if it is missing. The "Fix permissions" entry in the window's menu runs that helper through `pkexec` at `/usr/libexec/opensynapse-fix-permissions`.
 
@@ -205,7 +193,9 @@ The last line is optional. Most desktops pick the file up on the next login.
   - `opensynapse-daemon`: tray process, device grab, remap playback, lighting
   - `opensynapse-ui`: the iced window
   - `opensynapse-fix-permissions`: polkit helper that installs the udev rule
-- `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the deb postinst and the release notes
+- `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the RPM spec, and the upstream deb and Arch recipes
+- `docs/adding-a-device.md`: how to add a device
+- `tools/capture.py`: records what a device's buttons send
 
 ## If you searched for this
 
@@ -213,15 +203,16 @@ People look for this tool under many names. Every one of these describes OpenSyn
 
 - Razer Synapse for Linux, Razer Synapse alternative, Synapse replacement
 - Razer Tartarus V2 Linux, Tartarus Pro Linux, Tartarus V2 Pro Linux, Razer keypad Linux
+- Razer Naga Left-Handed Linux, Naga thumb grid remap, Razer mouse DPI on Linux
 - Razer keypad remapper, keypad rebind, key remapping, macro editor
 - OpenRazer GUI, OpenRazer keypad support, OpenRazer profile manager
 - Razer RGB lighting on Linux, Chroma lighting without Windows
 - Per-game key profiles for Counter-Strike 2, Deadlock, Diablo 4, Elden Ring, Final Fantasy XIV,
   Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft
 
-Not supported: the Razer Orbweaver, the Razer Nostromo and the first Tartarus. Only the
-Tartarus V2 (`1532:022b`), the Tartarus Pro (`1532:0244`) and the Tartarus V2 Pro (`1532:02eb`) are handled.
+Not supported yet: the Naga V3 Pro, the Razer Orbweaver, the Razer Nostromo and the first
+Tartarus. Only the devices in the table at the top are handled.
 
 ## License
 
-MIT.
+MIT. Based on OpenTartarus (MIT); both notices are in `LICENSE`.

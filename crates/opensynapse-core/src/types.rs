@@ -480,6 +480,25 @@ pub enum KeyToken {
     LeftShift,
     LeftCtrl,
     LeftAlt,
+    /// Keys a mouse button often sends: F13 to F24 reach no keyboard key,
+    /// so apps can bind them freely.
+    F13,
+    F14,
+    F15,
+    F16,
+    F17,
+    F18,
+    F19,
+    F20,
+    F21,
+    F22,
+    F23,
+    F24,
+    /// The Super (Windows) key as a key of its own.
+    LeftMeta,
+    PlayPause,
+    NextSong,
+    PreviousSong,
 }
 
 /// Every key the remapper can send, in the order the enum declares them.
@@ -587,6 +606,22 @@ pub const ALL_KEY_TOKENS: &[KeyToken] = &[
     KeyToken::LeftShift,
     KeyToken::LeftCtrl,
     KeyToken::LeftAlt,
+    KeyToken::F13,
+    KeyToken::F14,
+    KeyToken::F15,
+    KeyToken::F16,
+    KeyToken::F17,
+    KeyToken::F18,
+    KeyToken::F19,
+    KeyToken::F20,
+    KeyToken::F21,
+    KeyToken::F22,
+    KeyToken::F23,
+    KeyToken::F24,
+    KeyToken::LeftMeta,
+    KeyToken::PlayPause,
+    KeyToken::NextSong,
+    KeyToken::PreviousSong,
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

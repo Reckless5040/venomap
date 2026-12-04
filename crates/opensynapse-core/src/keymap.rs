@@ -144,6 +144,19 @@ pub const NAGA_TILT_LEFT_CODE: u16 = 0x293;
 pub const NAGA_TILT_RIGHT_CODE: u16 = 0x294;
 const KEY_F13: u16 = 183;
 const KEY_F14: u16 = 184;
+const KEY_F15: u16 = 185;
+const KEY_F16: u16 = 186;
+const KEY_F17: u16 = 187;
+const KEY_F18: u16 = 188;
+const KEY_F19: u16 = 189;
+const KEY_F20: u16 = 190;
+const KEY_F21: u16 = 191;
+const KEY_F22: u16 = 192;
+const KEY_F23: u16 = 193;
+const KEY_F24: u16 = 194;
+const KEY_PLAYPAUSE: u16 = 164;
+const KEY_NEXTSONG: u16 = 163;
+const KEY_PREVIOUSSONG: u16 = 165;
 
 pub const BTN_THUMBL: u16 = 317;
 pub const BTN_THUMBR: u16 = 318;
@@ -471,6 +484,22 @@ pub fn token_to_evdev(token: KeyToken) -> u16 {
         KeyToken::LeftShift => KEY_LEFTSHIFT,
         KeyToken::LeftCtrl => KEY_LEFTCTRL,
         KeyToken::LeftAlt => KEY_LEFTALT,
+        KeyToken::F13 => KEY_F13,
+        KeyToken::F14 => KEY_F14,
+        KeyToken::F15 => KEY_F15,
+        KeyToken::F16 => KEY_F16,
+        KeyToken::F17 => KEY_F17,
+        KeyToken::F18 => KEY_F18,
+        KeyToken::F19 => KEY_F19,
+        KeyToken::F20 => KEY_F20,
+        KeyToken::F21 => KEY_F21,
+        KeyToken::F22 => KEY_F22,
+        KeyToken::F23 => KEY_F23,
+        KeyToken::F24 => KEY_F24,
+        KeyToken::LeftMeta => KEY_LEFTMETA,
+        KeyToken::PlayPause => KEY_PLAYPAUSE,
+        KeyToken::NextSong => KEY_NEXTSONG,
+        KeyToken::PreviousSong => KEY_PREVIOUSSONG,
     }
 }
 

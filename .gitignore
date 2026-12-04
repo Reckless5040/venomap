@@ -78,3 +78,6 @@ docs/superpowers/
 .venv/
 .worktrees/
 .sandbox/
+
+# Local RPM builds
+/rpmbuild/

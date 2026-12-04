@@ -5,3 +5,5 @@ SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02eb", GROUP="op
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="022b", GROUP="opensynapse", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0244", GROUP="opensynapse", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02eb", GROUP="opensynapse", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008d", GROUP="opensynapse", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008d", GROUP="opensynapse", MODE="0660", TAG+="uaccess"

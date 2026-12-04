@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=OpenSynapse
-Comment=Tartarus keypad profiles for Linux
+Comment=Profiles, remaps, DPI and lighting for Razer keypads and mice
 Exec=opensynapse-ui
 Icon=opensynapse
 Categories=Game;Utility;

@@ -1,14 +1,8 @@
-/// The only privileged commands the README may print. Installing a package
-/// needs root, so those lines are allowed: the deb, the rpm, and on Arch the
-/// build tools for the PKGBUILD and removing the package again. Anything else means the README
-/// is telling a reader to fix permissions by hand, which is the job of the
-/// "Fix permissions" helper in the window.
-const ALLOWED_ROOT_COMMANDS: [&str; 4] = [
-    "sudo apt install ./opensynapse_*_amd64.deb",
-    "sudo dnf install ./opensynapse-*.x86_64.rpm",
-    "sudo pacman -S --needed base-devel git rust",
-    "sudo pacman -R opensynapse",
-];
+/// The only privileged command the README may print: installing the RPM.
+/// Anything else means the README is telling a reader to fix permissions by
+/// hand, which is the job of the "Fix permissions" helper in the window.
+const ALLOWED_ROOT_COMMANDS: [&str; 1] =
+    ["sudo dnf install rpmbuild/RPMS/x86_64/opensynapse-*.rpm"];
 
 const ROOT_COMMAND_PREFIX: &str = "sudo ";
 
@@ -26,6 +20,7 @@ fn readme_uses_official_name_and_github() {
     assert!(t.contains("org.razer"));
     assert!(t.contains("OpenRGB"));
     assert!(t.contains("1532:022b"));
+    assert!(t.contains("1532:008d"));
     assert!(t.contains("~/.local/share/icons/hicolor"));
     assert!(t.contains("opensynapse.svg"));
 }

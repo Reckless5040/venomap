@@ -3,6 +3,7 @@ pub mod codec;
 pub mod constants;
 pub mod devices;
 pub mod error;
+pub mod import;
 pub mod ipc;
 pub mod keymap;
 pub mod labels;

@@ -421,6 +421,22 @@ fn token_label(key: KeyToken) -> String {
         KeyToken::LeftShift => String::from("Shift"),
         KeyToken::LeftCtrl => String::from("Ctrl"),
         KeyToken::LeftAlt => String::from("Alt"),
+        KeyToken::F13 => String::from("F13"),
+        KeyToken::F14 => String::from("F14"),
+        KeyToken::F15 => String::from("F15"),
+        KeyToken::F16 => String::from("F16"),
+        KeyToken::F17 => String::from("F17"),
+        KeyToken::F18 => String::from("F18"),
+        KeyToken::F19 => String::from("F19"),
+        KeyToken::F20 => String::from("F20"),
+        KeyToken::F21 => String::from("F21"),
+        KeyToken::F22 => String::from("F22"),
+        KeyToken::F23 => String::from("F23"),
+        KeyToken::F24 => String::from("F24"),
+        KeyToken::LeftMeta => String::from("Super"),
+        KeyToken::PlayPause => String::from("Play"),
+        KeyToken::NextSong => String::from("Next"),
+        KeyToken::PreviousSong => String::from("Prev"),
     }
 }
 

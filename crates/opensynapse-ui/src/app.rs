@@ -1776,6 +1776,21 @@ fn map_key_token(key: &Key, physical: Physical) -> Option<KeyToken> {
         Key::Named(Named::AudioVolumeUp) => Some(KeyToken::VolumeUp),
         Key::Named(Named::AudioVolumeDown) => Some(KeyToken::VolumeDown),
         Key::Named(Named::AudioVolumeMute) => Some(KeyToken::Mute),
+        Key::Named(Named::F13) => Some(KeyToken::F13),
+        Key::Named(Named::F14) => Some(KeyToken::F14),
+        Key::Named(Named::F15) => Some(KeyToken::F15),
+        Key::Named(Named::F16) => Some(KeyToken::F16),
+        Key::Named(Named::F17) => Some(KeyToken::F17),
+        Key::Named(Named::F18) => Some(KeyToken::F18),
+        Key::Named(Named::F19) => Some(KeyToken::F19),
+        Key::Named(Named::F20) => Some(KeyToken::F20),
+        Key::Named(Named::F21) => Some(KeyToken::F21),
+        Key::Named(Named::F22) => Some(KeyToken::F22),
+        Key::Named(Named::F23) => Some(KeyToken::F23),
+        Key::Named(Named::F24) => Some(KeyToken::F24),
+        Key::Named(Named::MediaPlayPause) => Some(KeyToken::PlayPause),
+        Key::Named(Named::MediaTrackNext) => Some(KeyToken::NextSong),
+        Key::Named(Named::MediaTrackPrevious) => Some(KeyToken::PreviousSong),
         Key::Named(Named::Shift)
         | Key::Named(Named::Control)
         | Key::Named(Named::Alt)

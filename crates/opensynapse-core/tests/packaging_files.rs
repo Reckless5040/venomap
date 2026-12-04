@@ -11,6 +11,7 @@ fn udev_rule_allow_list_only() {
     assert!(text.contains("idProduct}==\"022b\""));
     assert!(text.contains("idProduct}==\"0244\""));
     assert!(text.contains("idProduct}==\"02eb\""));
+    assert!(text.contains("idProduct}==\"008d\""));
     assert!(text.contains("GROUP=\"opensynapse\""));
     assert!(text.contains("KERNEL==\"uinput\""));
     assert!(!text.contains("008f"));
