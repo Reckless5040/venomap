@@ -2,6 +2,7 @@ use ksni::menu::StandardItem;
 use ksni::Handle;
 use ksni::Tray;
 use opensynapse_core::pack::shipped_profile;
+use opensynapse_core::types::DeviceModel;
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -23,7 +24,7 @@ const ALPHA_INDEX: usize = 3;
 pub enum TrayCmd {
     Open,
     Quit,
-    ApplyProfile(String),
+    ApplyProfile(DeviceModel, String),
 }
 
 pub fn tray_tooltip(profile_name: &str) -> String {
@@ -132,27 +133,49 @@ pub fn tray_icon_pixmap() -> Vec<ksni::Icon> {
     }]
 }
 
-pub struct OpenSynapseTray {
+/// One connected device as the tray shows it: its profiles and the live
+/// one's name.
+#[derive(Debug, Clone)]
+pub struct TrayDevice {
+    pub model: DeviceModel,
+    pub name: String,
     pub profile_name: String,
     pub profiles: Vec<TrayProfile>,
+}
+
+/// The tooltip's text: one line per connected device.
+pub fn tray_description(devices: &[TrayDevice]) -> String {
+    if devices.is_empty() {
+        return String::from("No device connected");
+    }
+    devices
+        .iter()
+        .map(|device| format!("{}: {}", device.name, device.profile_name))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub struct OpenSynapseTray {
+    pub devices: Vec<TrayDevice>,
     tx: UnboundedSender<TrayCmd>,
 }
 
 impl OpenSynapseTray {
-    pub fn new(
-        profile_name: String,
-        profiles: Vec<TrayProfile>,
-        tx: UnboundedSender<TrayCmd>,
-    ) -> Self {
-        Self {
-            profile_name,
-            profiles,
-            tx,
-        }
+    pub fn new(devices: Vec<TrayDevice>, tx: UnboundedSender<TrayCmd>) -> Self {
+        Self { devices, tx }
     }
 
     fn send(&self, cmd: TrayCmd) {
         let _ = self.tx.send(cmd);
+    }
+
+    /// The title names the live profile when one device is connected, and
+    /// leaves the per-device detail to the tooltip otherwise.
+    fn title_text(&self) -> String {
+        match self.devices.as_slice() {
+            [one] => tray_tooltip(&one.profile_name),
+            _ => String::from("OpenSynapse"),
+        }
     }
 }
 
@@ -162,7 +185,7 @@ impl Tray for OpenSynapseTray {
     }
 
     fn title(&self) -> String {
-        tray_tooltip(&self.profile_name)
+        self.title_text()
     }
 
     fn icon_name(&self) -> String {
@@ -177,8 +200,8 @@ impl Tray for OpenSynapseTray {
         ksni::ToolTip {
             icon_name: TRAY_ICON_NAME.into(),
             icon_pixmap: tray_icon_pixmap(),
-            title: tray_tooltip(&self.profile_name),
-            description: String::new(),
+            title: self.title_text(),
+            description: tray_description(&self.devices),
         }
     }
 
@@ -189,42 +212,56 @@ impl Tray for OpenSynapseTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::SubMenu;
 
-        let mut profiles = Vec::with_capacity(self.profiles.len());
-        for profile in &self.profiles {
-            let profile_id = profile.id.clone();
-            profiles.push(
-                StandardItem {
-                    label: profile.name.clone(),
-                    activate: Box::new(move |this: &mut Self| {
-                        this.send(TrayCmd::ApplyProfile(profile_id.clone()));
-                    }),
+        let mut items = Vec::new();
+        let one_device = self.devices.len() == 1;
+        for device in &self.devices {
+            let mut profiles = Vec::with_capacity(device.profiles.len());
+            for profile in &device.profiles {
+                let profile_id = profile.id.clone();
+                let model = device.model;
+                profiles.push(
+                    StandardItem {
+                        label: profile.name.clone(),
+                        activate: Box::new(move |this: &mut Self| {
+                            this.send(TrayCmd::ApplyProfile(model, profile_id.clone()));
+                        }),
+                        ..Default::default()
+                    }
+                    .into(),
+                );
+            }
+            // With one device the submenu is plain "Profiles"; with more,
+            // each is named after its device.
+            let label = if one_device {
+                MENU_PROFILES.to_owned()
+            } else {
+                format!("{} {}", device.name, MENU_PROFILES.to_lowercase())
+            };
+            items.push(
+                SubMenu {
+                    label,
+                    submenu: profiles,
                     ..Default::default()
                 }
                 .into(),
             );
         }
-
-        vec![
-            SubMenu {
-                label: MENU_PROFILES.into(),
-                submenu: profiles,
-                ..Default::default()
-            }
-            .into(),
-            ksni::MenuItem::Separator,
-            StandardItem {
+        if !items.is_empty() {
+            items.push(ksni::MenuItem::Separator);
+        }
+        items.extend([
+            ksni::MenuItem::from(StandardItem {
                 label: MENU_OPEN.into(),
                 activate: Box::new(|this: &mut Self| this.send(TrayCmd::Open)),
                 ..Default::default()
-            }
-            .into(),
-            StandardItem {
+            }),
+            ksni::MenuItem::from(StandardItem {
                 label: MENU_QUIT.into(),
                 activate: Box::new(|this: &mut Self| this.send(TrayCmd::Quit)),
                 ..Default::default()
-            }
-            .into(),
-        ]
+            }),
+        ]);
+        items
     }
 }
 
@@ -396,8 +433,8 @@ mod tests {
 
     #[test]
     fn the_pixmap_is_argb_not_rgba() {
-        // The mark is a blue square with a white T. Sample a pixel inside the
-        // square but outside the T: alpha first, then blue must dominate red.
+        // The mark is a green square with a light N. Sample a pixel inside the
+        // square but left of the N: alpha first, then green must dominate red.
         let icons = tray_icon_pixmap();
         let size = TRAY_ICON_SIZE as usize;
         let x = size / 8;
@@ -406,15 +443,15 @@ mod tests {
         let pixel = &icons[0].data[offset..offset + ICON_BYTES_PER_PIXEL];
         assert_eq!(pixel[0], u8::MAX, "byte 0 must be alpha");
         assert!(
-            pixel[3] > pixel[1],
-            "byte 3 must be blue and byte 1 red for an accent-blue mark"
+            pixel[2] > pixel[1],
+            "byte 2 must be green and byte 1 red for an accent-green mark"
         );
     }
 
     #[test]
     fn the_tray_still_offers_a_themed_name_as_well() {
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-        let tray = OpenSynapseTray::new(default_profile_name(), Vec::new(), tx);
+        let tray = OpenSynapseTray::new(Vec::new(), tx);
         assert_eq!(tray.icon_name(), TRAY_ICON_NAME);
         assert_eq!(tray.icon_pixmap().len(), 1);
         assert_eq!(tray.tool_tip().icon_pixmap.len(), 1);

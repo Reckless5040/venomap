@@ -1,14 +1,21 @@
 use crate::error::ErrorCode;
 use crate::paths::Paths;
-use crate::types::Profile;
+use crate::types::{DeviceModel, Profile};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AppStateFile {
+    /// The live profile before OpenSynapse knew more than one device. Read
+    /// as the Tartarus keypads' active profile when they have none of their
+    /// own in `active_by_model`.
     #[serde(default)]
     pub active_profile_id: String,
+    /// The live profile of each device model.
+    #[serde(default)]
+    pub active_by_model: BTreeMap<DeviceModel, String>,
     /// How far the thumbstick's directions are turned, in degrees. One
     /// setting for every profile, because it follows the player's hand.
     #[serde(default)]
@@ -170,15 +177,20 @@ fn write_state(paths: &Paths, state: &AppStateFile) -> Result<(), ErrorCode> {
     fs::write(&paths.state_file, json).map_err(|_| ErrorCode::Io)
 }
 
-pub fn write_active_id(paths: &Paths, id: &str) -> Result<(), ErrorCode> {
+pub fn write_active_id(paths: &Paths, model: DeviceModel, id: &str) -> Result<(), ErrorCode> {
     let mut state = read_state(paths).unwrap_or_default();
-    state.active_profile_id = id.to_owned();
+    state.active_by_model.insert(model, id.to_owned());
     write_state(paths, &state)
 }
 
-pub fn read_active_id(paths: &Paths) -> Result<Option<String>, ErrorCode> {
+pub fn read_active_id(paths: &Paths, model: DeviceModel) -> Result<Option<String>, ErrorCode> {
     let state = read_state(paths)?;
-    Ok(Some(state.active_profile_id).filter(|id| !id.is_empty()))
+    let id = match state.active_by_model.get(&model) {
+        Some(id) => id.clone(),
+        None if model.spec().family == crate::devices::Family::Tartarus => state.active_profile_id,
+        None => String::new(),
+    };
+    Ok(Some(id).filter(|id| !id.is_empty()))
 }
 
 pub fn write_stick_rotation(paths: &Paths, degrees: i32) -> Result<(), ErrorCode> {
@@ -214,29 +226,71 @@ mod tests {
     }
 
     #[test]
+    fn each_model_keeps_its_own_active_profile() {
+        let paths = tmp_paths();
+        write_active_id(&paths, DeviceModel::V2, "deadlock").unwrap();
+        write_active_id(&paths, DeviceModel::V2Pro, "minecraft").unwrap();
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2).unwrap().as_deref(),
+            Some("deadlock")
+        );
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2Pro)
+                .unwrap()
+                .as_deref(),
+            Some("minecraft")
+        );
+        assert_eq!(read_active_id(&paths, DeviceModel::Pro).unwrap(), None);
+    }
+
+    #[test]
+    fn an_opentartarus_state_file_still_names_the_tartarus_profile() {
+        let paths = tmp_paths();
+        fs::create_dir_all(paths.state_file.parent().unwrap()).unwrap();
+        fs::write(
+            &paths.state_file,
+            r#"{"active_profile_id":"dota-2","stick_rotation_deg":15}"#,
+        )
+        .unwrap();
+        for model in DeviceModel::TARTARUS {
+            assert_eq!(
+                read_active_id(&paths, model).unwrap().as_deref(),
+                Some("dota-2")
+            );
+        }
+        assert_eq!(read_stick_rotation(&paths), 15);
+    }
+
+    #[test]
     fn the_stick_rotation_and_the_active_profile_share_the_state_file() {
         let paths = tmp_paths();
         assert_eq!(read_stick_rotation(&paths), 0, "nothing saved yet");
-        assert_eq!(read_active_id(&paths).unwrap(), None);
+        assert_eq!(read_active_id(&paths, DeviceModel::V2).unwrap(), None);
         write_stick_rotation(&paths, 45).unwrap();
         assert_eq!(
-            read_active_id(&paths).unwrap(),
+            read_active_id(&paths, DeviceModel::V2).unwrap(),
             None,
             "a rotation alone is no profile"
         );
-        write_active_id(&paths, "deadlock").unwrap();
+        write_active_id(&paths, DeviceModel::V2, "deadlock").unwrap();
         assert_eq!(
             read_stick_rotation(&paths),
             45,
             "kept when the profile changes"
         );
         write_stick_rotation(&paths, -90).unwrap();
-        assert_eq!(read_active_id(&paths).unwrap().as_deref(), Some("deadlock"));
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2).unwrap().as_deref(),
+            Some("deadlock")
+        );
         assert_eq!(read_stick_rotation(&paths), -90);
         // A file from before the setting existed still reads.
         fs::write(&paths.state_file, r#"{"active_profile_id":"dota-2"}"#).unwrap();
         assert_eq!(read_stick_rotation(&paths), 0);
-        assert_eq!(read_active_id(&paths).unwrap().as_deref(), Some("dota-2"));
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2).unwrap().as_deref(),
+            Some("dota-2")
+        );
         // A hand-edited value the app would not accept is ignored.
         fs::write(
             &paths.state_file,
@@ -415,7 +469,10 @@ mod tests {
     #[test]
     fn state_roundtrip() {
         let paths = tmp_paths();
-        write_active_id(&paths, "default").unwrap();
-        assert_eq!(read_active_id(&paths).unwrap().as_deref(), Some("default"));
+        write_active_id(&paths, DeviceModel::V2, "default").unwrap();
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2).unwrap().as_deref(),
+            Some("default")
+        );
     }
 }

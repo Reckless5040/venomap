@@ -8,6 +8,7 @@ use opensynapse_core::ipc::{
     ResponseMsg, WireError,
 };
 use opensynapse_core::lighting::LightingClient;
+use opensynapse_core::types::DeviceModel;
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -125,13 +126,90 @@ pub fn emit_event(tx: &broadcast::Sender<EventMsg>, method: EventMethod, params:
     });
 }
 
+/// One supported device model: its state, the epoch of its remap engine,
+/// and the channel its events go out on before they are marked with the
+/// model and passed to every client.
+pub struct Slot<L: LightingClient> {
+    pub model: DeviceModel,
+    pub state: Arc<Mutex<DaemonState<L>>>,
+    pub epoch: Arc<EngineEpoch>,
+    pub events: broadcast::Sender<EventMsg>,
+}
+
+pub type Slots<L> = Arc<Vec<Slot<L>>>;
+
+/// The slot a request is for: the device its params name, or else the first
+/// connected device, or else the first slot.
+pub fn route<'a, L: LightingClient>(slots: &'a [Slot<L>], params: &Value) -> &'a Slot<L> {
+    let named = params
+        .get("device")
+        .and_then(|value| serde_json::from_value::<DeviceModel>(value.clone()).ok());
+    if let Some(slot) = named.and_then(|model| slots.iter().find(|slot| slot.model == model)) {
+        return slot;
+    }
+    slots
+        .iter()
+        .find(|slot| slot.state.lock().is_ok_and(|st| st.device_present))
+        .unwrap_or(&slots[0])
+}
+
+/// Every supported device and whether it is connected, for the window's
+/// device picker.
+pub fn list_devices<L: LightingClient>(slots: &[Slot<L>]) -> Value {
+    let devices: Vec<Value> = slots
+        .iter()
+        .map(|slot| {
+            let spec = slot.model.spec();
+            let (present, active) = slot
+                .state
+                .lock()
+                .map(|st| (st.device_present, st.active_id.clone()))
+                .unwrap_or((false, None));
+            json!({
+                "model": slot.model,
+                "name": spec.name,
+                "kind": match spec.kind {
+                    opensynapse_core::devices::DeviceKind::Keypad => "keypad",
+                    opensynapse_core::devices::DeviceKind::Mouse => "mouse",
+                },
+                "present": present,
+                "active_profile_id": active,
+            })
+        })
+        .collect();
+    json!({ "devices": devices })
+}
+
+/// Passes a slot's events on to every client, marked with the slot's model
+/// so a window showing another device can tell they are not its own.
+pub fn forward_slot_events(
+    model: DeviceModel,
+    slot_events: &broadcast::Sender<EventMsg>,
+    all: broadcast::Sender<EventMsg>,
+) {
+    let mut rx = slot_events.subscribe();
+    tokio::spawn(async move {
+        loop {
+            match rx.recv().await {
+                Ok(mut msg) => {
+                    if let Value::Object(map) = &mut msg.params {
+                        map.insert("device".into(), json!(model));
+                    }
+                    let _ = all.send(msg);
+                }
+                Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(broadcast::error::RecvError::Closed) => break,
+            }
+        }
+    });
+}
+
 pub async fn accept_loop<L: LightingClient + Send + 'static>(
     listener: UnixListener,
-    state: Arc<Mutex<DaemonState<L>>>,
+    slots: Slots<L>,
     events: broadcast::Sender<EventMsg>,
     quit: Arc<AtomicBool>,
     clients: Arc<AtomicUsize>,
-    epoch: Arc<EngineEpoch>,
 ) {
     loop {
         if quit.load(Ordering::SeqCst) {
@@ -140,14 +218,13 @@ pub async fn accept_loop<L: LightingClient + Send + 'static>(
         match listener.accept().await {
             Ok((stream, _)) => {
                 clients.fetch_add(1, Ordering::SeqCst);
-                let state = Arc::clone(&state);
+                let slots = Arc::clone(&slots);
                 let events = events.clone();
                 let quit = Arc::clone(&quit);
                 let clients = Arc::clone(&clients);
-                let epoch = Arc::clone(&epoch);
                 tokio::spawn(async move {
                     let _guard = ClientGuard(clients);
-                    handle_client(stream, state, events, quit, epoch).await;
+                    handle_client(stream, slots, events, quit).await;
                 });
             }
             Err(_) => {
@@ -170,10 +247,9 @@ impl Drop for ClientGuard {
 
 async fn handle_client<L: LightingClient + Send>(
     stream: UnixStream,
-    state: Arc<Mutex<DaemonState<L>>>,
+    slots: Slots<L>,
     events: broadcast::Sender<EventMsg>,
     quit: Arc<AtomicBool>,
-    epoch: Arc<EngineEpoch>,
 ) {
     let (mut reader, mut writer) = stream.into_split();
     let mut events_rx = events.subscribe();
@@ -186,17 +262,41 @@ async fn handle_client<L: LightingClient + Send>(
             frame = read_frame(&mut reader, &mut buf) => {
                 match frame {
                     Ok(payload) => {
+                        let request: Option<Value> = serde_json::from_slice(&payload).ok();
                         let method = request_method(&payload);
+                        if method == Some(Method::ListDevices) {
+                            let id = request
+                                .as_ref()
+                                .and_then(|value| value.get("id"))
+                                .and_then(Value::as_str)
+                                .map(str::to_owned)
+                                .unwrap_or_else(generated_id);
+                            let out = encode_response(
+                                id,
+                                Ok(list_devices(&slots)),
+                                Some(Method::ListDevices),
+                            );
+                            if write_bytes(&mut writer, &out).await.is_err() {
+                                break;
+                            }
+                            continue;
+                        }
+                        let params = request
+                            .as_ref()
+                            .and_then(|value| value.get("params"))
+                            .cloned()
+                            .unwrap_or(Value::Null);
+                        let slot = route(&slots, &params);
                         let out = {
-                            let mut st = state.lock().expect("daemon state");
+                            let mut st = slot.state.lock().expect("daemon state");
                             let out = dispatch_json(&mut *st, &payload);
-                            commit_if_engine_replaced(response_ok(&out), method, &epoch);
+                            commit_if_engine_replaced(response_ok(&out), method, &slot.epoch);
                             out
                         };
                         if write_bytes(&mut writer, &out).await.is_err() {
                             break;
                         }
-                        after_request(method, &out, &state, &events, &quit);
+                        after_request(method, &out, &slot.state, &slot.events, &quit);
                     }
                     Err(_) => break,
                 }
@@ -434,6 +534,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("opensynapse-s-{n}"));
         let paths = Paths::from_dirs(root.join("c"), root.join("r"), root.join("s"));
         DaemonState {
+            slot: DeviceModel::V2,
             paths,
             engine: RemapEngine::new(DeviceModel::V2),
             recorder: Recorder::default(),
@@ -450,6 +551,48 @@ mod tests {
             grab_conflict: None,
             stick_rotation_deg: 0,
         }
+    }
+
+    fn slot(model: DeviceModel, present: bool) -> Slot<RecordingLighting> {
+        let mut st = state();
+        st.slot = model;
+        st.model = present.then_some(model);
+        st.device_present = present;
+        Slot {
+            model,
+            state: Arc::new(Mutex::new(st)),
+            epoch: Arc::new(EngineEpoch::new()),
+            events: broadcast::channel(4).0,
+        }
+    }
+
+    #[test]
+    fn a_request_goes_to_the_device_it_names() {
+        let slots = vec![slot(DeviceModel::V2, true), slot(DeviceModel::V2Pro, false)];
+        let picked = route(&slots, &json!({ "device": "v2pro" }));
+        assert_eq!(picked.model, DeviceModel::V2Pro, "named, even unplugged");
+    }
+
+    #[test]
+    fn a_request_naming_no_device_goes_to_the_first_connected_one() {
+        let slots = vec![slot(DeviceModel::V2, false), slot(DeviceModel::V2Pro, true)];
+        assert_eq!(route(&slots, &json!({})).model, DeviceModel::V2Pro);
+        assert_eq!(route(&slots, &Value::Null).model, DeviceModel::V2Pro);
+        let none = vec![slot(DeviceModel::V2, false), slot(DeviceModel::Pro, false)];
+        assert_eq!(route(&none, &json!({})).model, DeviceModel::V2);
+    }
+
+    #[test]
+    fn the_device_list_names_every_slot_and_its_state() {
+        let slots = vec![slot(DeviceModel::V2, false), slot(DeviceModel::V2Pro, true)];
+        let listed = list_devices(&slots);
+        let rows = listed["devices"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1]["model"], "v2pro");
+        assert_eq!(rows[1]["name"], "Tartarus V2 Pro");
+        assert_eq!(rows[1]["kind"], "keypad");
+        assert_eq!(rows[1]["present"], true);
+        assert_eq!(rows[0]["present"], false);
     }
 
     #[test]

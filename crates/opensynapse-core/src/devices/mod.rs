@@ -75,6 +75,9 @@ pub struct DeviceSpec {
     /// again.
     pub normal_mode_interface: Option<u8>,
     pub caps: Caps,
+    /// The shipped profile a device falls back to: with nothing applied yet,
+    /// and after its active profile is deleted.
+    pub default_profile: &'static str,
 }
 
 /// Every supported device.

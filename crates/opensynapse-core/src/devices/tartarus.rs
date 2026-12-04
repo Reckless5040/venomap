@@ -23,6 +23,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
     extra_input: None,
     normal_mode_interface: None,
     caps: Caps { stick: false },
+    default_profile: "default",
 };
 
 pub const PRO_SPEC: DeviceSpec = DeviceSpec {
@@ -47,6 +48,7 @@ pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
     }),
     normal_mode_interface: Some(V2_PRO_BOOT_KEYBOARD_INTERFACE),
     caps: Caps { stick: true },
+    default_profile: "default",
 };
 
 // The V2's thumb pad and the Pro's stick both send four plain directions and

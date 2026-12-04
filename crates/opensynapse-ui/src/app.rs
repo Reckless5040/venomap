@@ -211,6 +211,10 @@ pub struct App {
     pub device_present: bool,
     pub ever_present: bool,
     pub model: Option<DeviceModel>,
+    /// The device this window shows and edits. Every request names it, and
+    /// events about other devices are left alone. Learnt from the first
+    /// status the daemon sends: the first connected device.
+    pub device: Option<DeviceModel>,
     pub openrazer: bool,
     pub evdev_ok: bool,
     pub uinput_ok: bool,
@@ -258,6 +262,7 @@ impl Default for App {
             device_present: false,
             ever_present: false,
             model: None,
+            device: None,
             openrazer: false,
             evdev_ok: true,
             uinput_ok: true,
@@ -903,6 +908,7 @@ impl App {
 
     fn send(&self, method: Method, params: Value) {
         if let Some(tx) = &self.ipc_tx {
+            let params = with_device(params, self.device);
             let _ = tx.unbounded_send(Outgoing { method, params });
         }
     }
@@ -1020,6 +1026,9 @@ impl App {
     }
 
     fn handle_event(&mut self, method: EventMethod, params: Value) -> Task<Message> {
+        if !event_is_for(&params, self.device) {
+            return Task::none();
+        }
         match method {
             EventMethod::DeviceChanged => {
                 self.apply_device(&params);
@@ -1139,6 +1148,11 @@ impl App {
     }
 
     fn apply_device(&mut self, device: &Value) {
+        if self.device.is_none() {
+            self.device = device
+                .get("slot")
+                .and_then(|v| serde_json::from_value::<DeviceModel>(v.clone()).ok());
+        }
         self.device_present = device
             .get("present")
             .and_then(Value::as_bool)
@@ -1479,6 +1493,31 @@ fn map_key_token(key: &Key, physical: Physical) -> Option<KeyToken> {
         | Key::Named(Named::Super)
         | Key::Named(Named::Meta) => None,
         _ => None,
+    }
+}
+
+/// A request's params with the shown device added, so the daemon serves it
+/// from that device's state. Params that already name one keep it.
+pub fn with_device(params: Value, device: Option<DeviceModel>) -> Value {
+    match (params, device) {
+        (Value::Object(mut map), Some(device)) => {
+            map.entry("device").or_insert_with(|| json!(device));
+            Value::Object(map)
+        }
+        (Value::Null, Some(device)) => json!({ "device": device }),
+        (params, _) => params,
+    }
+}
+
+/// Whether an event concerns the shown device. Events about no device in
+/// particular, and every event before a device is known, are for everyone.
+pub fn event_is_for(params: &Value, device: Option<DeviceModel>) -> bool {
+    let about = params
+        .get("device")
+        .and_then(|v| serde_json::from_value::<DeviceModel>(v.clone()).ok());
+    match (about, device) {
+        (Some(about), Some(shown)) => about == shown,
+        _ => true,
     }
 }
 

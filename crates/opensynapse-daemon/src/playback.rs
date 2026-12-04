@@ -4,7 +4,6 @@ use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::Method;
 use opensynapse_core::lighting::LightingClient;
 use opensynapse_core::remap::{Clock, Emitted, EventSink, RawEvent, RemapEngine};
-use opensynapse_core::types::DeviceModel;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -134,7 +133,7 @@ pub fn tick_engine<L, C>(
 /// The stand-in left in the state carries the stick rotation, because a
 /// request served while the engine is out may make the stand-in the engine.
 fn take_engine<L: LightingClient>(state: &mut DaemonState<L>) -> RemapEngine {
-    let model = state.model.unwrap_or(DeviceModel::V2);
+    let model = state.model.unwrap_or(state.slot);
     let mut stand_in = RemapEngine::new(model);
     stand_in.set_stick_rotation(state.stick_rotation_deg);
     std::mem::replace(&mut state.engine, stand_in)
@@ -182,6 +181,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("opensynapse-pb-{n}"));
         let paths = Paths::from_dirs(root.join("c"), root.join("r"), root.join("s"));
         DaemonState {
+            slot: DeviceModel::V2,
             paths,
             engine: RemapEngine::new(DeviceModel::V2),
             recorder: Recorder::default(),

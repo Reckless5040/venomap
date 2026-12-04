@@ -1,4 +1,5 @@
 use opensynapse_core::constants::USB_VID_RAZER;
+use opensynapse_core::devices;
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::{EventMethod, Method};
 use opensynapse_core::keymap::{
@@ -8,6 +9,7 @@ use opensynapse_core::lighting::LightingClient;
 use opensynapse_core::paths::Paths;
 use opensynapse_core::record::RecordReason;
 use opensynapse_core::remap::{Clock, RawEvent, RemapEngine};
+use opensynapse_core::store::read_active_id;
 use opensynapse_core::store::read_stick_rotation;
 use opensynapse_core::types::{DeviceModel, MouseButton, ScrollDir};
 use opensynapse_daemon::device::{
@@ -18,15 +20,17 @@ use opensynapse_daemon::device::{
 use opensynapse_daemon::extra_input::{
     evdev_interface_number, find_hid_paths, restore_normal_mode, ExtraInput,
 };
-use opensynapse_daemon::handler::{handle_request, restore_active_profile, DaemonState};
+use opensynapse_daemon::handler::{handle_request, DaemonState};
 use opensynapse_daemon::perms::{probe_evdev_readable, probe_uinput};
 use opensynapse_daemon::playback::{
     commit_if_engine_replaced, remap_physical_event, tick_engine, EngineEpoch,
 };
-use opensynapse_daemon::server::{accept_loop, bind_exclusive, emit_event, listen_error_code};
+use opensynapse_daemon::server::{
+    accept_loop, bind_exclusive, emit_event, forward_slot_events, listen_error_code, Slot, Slots,
+};
 use opensynapse_daemon::spawn_ui::UiSupervisor;
 use opensynapse_daemon::tray::{
-    active_profile_name, profiles_from_rows, spawn_tray, TrayCmd, TrayProfile,
+    active_profile_name, profiles_from_rows, spawn_tray, TrayCmd, TrayDevice, TrayProfile,
 };
 use opensynapse_daemon::uinput_sink::{token_from_evdev, UinputSink};
 use opensynapse_daemon::{daemon_lighting, set_daemon_lighting_usb, DaemonLighting};
@@ -83,12 +87,27 @@ fn tray_profiles<L: LightingClient>(state: &mut DaemonState<L>) -> Vec<TrayProfi
     }
 }
 
-/// The profile list and the name of the live one, read together so the tray
-/// submenu and the tooltip always come from the same moment.
-fn tray_state<L: LightingClient>(state: &mut DaemonState<L>) -> (Vec<TrayProfile>, String) {
-    let profiles = tray_profiles(state);
-    let name = active_profile_name(state.active_id.as_deref(), &profiles);
-    (profiles, name)
+/// Each connected device with its profile list and the name of the live
+/// one, read together so the submenu and the tooltip come from the same
+/// moment.
+fn tray_devices<L: LightingClient>(slots: &[Slot<L>]) -> Vec<TrayDevice> {
+    slots
+        .iter()
+        .filter_map(|slot| {
+            let mut st = slot.state.lock().ok()?;
+            if !st.device_present {
+                return None;
+            }
+            let profiles = tray_profiles(&mut st);
+            let profile_name = active_profile_name(st.active_id.as_deref(), &profiles);
+            Some(TrayDevice {
+                model: slot.model,
+                name: slot.model.spec().name.to_owned(),
+                profile_name,
+                profiles,
+            })
+        })
+        .collect()
 }
 
 const USB_ID_HEX_WIDTH: usize = 4;
@@ -99,7 +118,9 @@ fn usb_id_hex(id: u16) -> String {
 
 fn device_event_params<L: LightingClient>(state: &DaemonState<L>) -> serde_json::Value {
     if !state.device_present {
-        return json!({ "present": false, "model": null, "vid": null, "pid": null });
+        return json!({
+            "present": false, "model": null, "vid": null, "pid": null, "slot": state.slot,
+        });
     }
     match state.model {
         Some(model) => json!({
@@ -107,8 +128,11 @@ fn device_event_params<L: LightingClient>(state: &DaemonState<L>) -> serde_json:
             "model": model,
             "vid": usb_id_hex(USB_VID_RAZER),
             "pid": usb_id_hex(model.usb_pid()),
+            "slot": state.slot,
         }),
-        None => json!({ "present": true, "model": null, "vid": null, "pid": null }),
+        None => json!({
+            "present": true, "model": null, "vid": null, "pid": null, "slot": state.slot,
+        }),
     }
 }
 
@@ -155,79 +179,83 @@ async fn run() -> Result<(), ErrorCode> {
         None
     };
 
-    let found = pick_first(enumerate_supported());
-    let status = detect_status(found.as_ref(), probe_evdev_readable);
-    let snapshot = device_ui_state(status, found.as_ref().map(|detected| detected.model), false);
-    let device_present = snapshot.present;
-    let model = snapshot.model;
-    let evdev_ok = snapshot.evdev_ok;
-    let grab_conflict = None;
-    let vid = found.as_ref().map(|detected| detected.vid);
-    let pid = found.as_ref().map(|detected| detected.pid);
+    let (event_tx, _) = broadcast::channel(256);
+    let mut events_rx = event_tx.subscribe();
+    let stick_rotation_deg = read_stick_rotation(&paths);
 
-    let lighting = daemon_lighting(vid, pid);
-    let openrazer_available = lighting.available();
-    let mut state = DaemonState {
-        paths: paths.clone(),
-        engine: RemapEngine::new(model.unwrap_or(DeviceModel::V2)),
-        recorder: Default::default(),
-        lighting,
-        active_id: None,
-        device_present,
-        model,
-        openrazer_available,
-        evdev_ok,
-        uinput_ok,
-        grab_conflict,
-        stick_rotation_deg: read_stick_rotation(&paths),
-    };
-    state.engine.set_stick_rotation(state.stick_rotation_deg);
+    // One slot per supported model, plugged in or not. Each device loop
+    // below watches for its own model; a profile is applied when the device
+    // appears.
+    let slots: Slots<DaemonLighting> = Arc::new(
+        devices::all()
+            .iter()
+            .map(|spec| {
+                let lighting = daemon_lighting(Some(USB_VID_RAZER), Some(spec.pid));
+                let openrazer_available = lighting.available();
+                let mut engine = RemapEngine::new(spec.model);
+                engine.set_stick_rotation(stick_rotation_deg);
+                let active_id = match read_active_id(&paths, spec.model) {
+                    Ok(id) => id,
+                    Err(code) => {
+                        log::write(&code.log_line(None));
+                        None
+                    }
+                };
+                let state = DaemonState {
+                    slot: spec.model,
+                    paths: paths.clone(),
+                    engine,
+                    recorder: Default::default(),
+                    lighting,
+                    active_id,
+                    device_present: false,
+                    model: None,
+                    openrazer_available,
+                    evdev_ok: true,
+                    uinput_ok,
+                    grab_conflict: None,
+                    stick_rotation_deg,
+                };
+                let (events, _) = broadcast::channel(64);
+                forward_slot_events(spec.model, &events, event_tx.clone());
+                Slot {
+                    model: spec.model,
+                    state: Arc::new(Mutex::new(state)),
+                    epoch: Arc::new(EngineEpoch::new()),
+                    events,
+                }
+            })
+            .collect(),
+    );
 
-    if let Err(code) = restore_active_profile(&mut state) {
-        log::write(&code.log_line(None));
-    }
-
-    let (tray_profile_rows, profile_name) = tray_state(&mut state);
-    let state = Arc::new(Mutex::new(state));
     let sink = Arc::new(Mutex::new(sink));
     let quit = Arc::new(AtomicBool::new(false));
     let clients = Arc::new(AtomicUsize::new(0));
-    let epoch = Arc::new(EngineEpoch::new());
-    let (event_tx, _) = broadcast::channel(64);
-    let mut events_rx = event_tx.subscribe();
     let (tray_tx, mut tray_rx) = tokio::sync::mpsc::unbounded_channel();
 
-    let tray_icon = tray::OpenSynapseTray::new(profile_name, tray_profile_rows, tray_tx.clone());
+    let tray_icon = tray::OpenSynapseTray::new(tray_devices(&slots), tray_tx.clone());
     let tray_handle = spawn_tray(tray_icon).await;
     let _tray_keep_alive = tray_tx;
 
     {
-        let listener_state = Arc::clone(&state);
+        let slots = Arc::clone(&slots);
         let events = event_tx.clone();
         let quit_flag = Arc::clone(&quit);
         let client_count = Arc::clone(&clients);
-        let epoch = Arc::clone(&epoch);
         tokio::spawn(async move {
-            accept_loop(
-                listener,
-                listener_state,
-                events,
-                quit_flag,
-                client_count,
-                epoch,
-            )
-            .await;
+            accept_loop(listener, slots, events, quit_flag, client_count).await;
         });
     }
 
-    {
-        let device_state = Arc::clone(&state);
+    for slot in slots.iter() {
+        let device_state = Arc::clone(&slot.state);
         let device_sink = Arc::clone(&sink);
-        let events = event_tx.clone();
+        let events = slot.events.clone();
         let quit_flag = Arc::clone(&quit);
-        let epoch = Arc::clone(&epoch);
+        let epoch = Arc::clone(&slot.epoch);
+        let model = slot.model;
         std::thread::spawn(move || {
-            device_loop(device_state, device_sink, events, quit_flag, epoch);
+            device_loop(model, device_state, device_sink, events, quit_flag, epoch);
         });
     }
 
@@ -241,7 +269,7 @@ async fn run() -> Result<(), ErrorCode> {
             cmd = tray_rx.recv() => {
                 match cmd {
                     Some(TrayCmd::Quit) => {
-                        request_quit(&state, &event_tx, &quit);
+                        request_quit(&slots[0], &quit);
                         break;
                     }
                     None => {}
@@ -251,9 +279,12 @@ async fn run() -> Result<(), ErrorCode> {
                             emit_event(&event_tx, EventMethod::FocusWindow, json!({}));
                         }
                     }
-                    Some(TrayCmd::ApplyProfile(id)) => {
+                    Some(TrayCmd::ApplyProfile(model, id)) => {
+                        let Some(slot) = slots.iter().find(|slot| slot.model == model) else {
+                            continue;
+                        };
                         let applied = {
-                            let mut st = state.lock().expect("daemon state");
+                            let mut st = slot.state.lock().expect("daemon state");
                             let result = handle_request(
                                 &mut st,
                                 Method::ApplyProfile,
@@ -263,13 +294,13 @@ async fn run() -> Result<(), ErrorCode> {
                             commit_if_engine_replaced(
                                 result.is_ok(),
                                 Some(Method::ApplyProfile),
-                                &epoch,
+                                &slot.epoch,
                             );
                             result.is_ok()
                         };
                         if applied {
                             emit_event(
-                                &event_tx,
+                                &slot.events,
                                 EventMethod::ProfileApplied,
                                 json!({ "id": id }),
                             );
@@ -278,49 +309,28 @@ async fn run() -> Result<(), ErrorCode> {
                 }
             }
             event = events_rx.recv() => {
-                match event {
-                    // A profile was applied, the set of profiles changed,
-                    // or events were missed. In each case the tray is told
-                    // again what the profiles are and which one is live.
-                    Ok(msg)
-                        if matches!(
-                            msg.method,
-                            EventMethod::ProfileApplied | EventMethod::ProfilesChanged
-                        ) =>
-                    {
-                        let (profiles, name) = {
-                            let mut st = state.lock().expect("daemon state");
-                            tray_state(&mut st)
-                        };
-                        if let Some(handle) = &tray_handle {
-                            handle
-                                .update(|tray| {
-                                    tray.profiles = profiles;
-                                    tray.profile_name = name;
-                                })
-                                .await;
-                        }
-                    }
-                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                        let (profiles, name) = {
-                            let mut st = state.lock().expect("daemon state");
-                            tray_state(&mut st)
-                        };
-                        if let Some(handle) = &tray_handle {
-                            handle
-                                .update(|tray| {
-                                    tray.profiles = profiles;
-                                    tray.profile_name = name;
-                                })
-                                .await;
-                        }
-                    }
-                    Ok(_) => {}
+                let refresh = match event {
+                    // A profile was applied, the set of profiles changed, a
+                    // device came or went, or events were missed. In each
+                    // case the tray is told again what it shows.
+                    Ok(msg) => matches!(
+                        msg.method,
+                        EventMethod::ProfileApplied
+                            | EventMethod::ProfilesChanged
+                            | EventMethod::DeviceChanged
+                    ),
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => true,
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                };
+                if refresh {
+                    let devices = tray_devices(&slots);
+                    if let Some(handle) = &tray_handle {
+                        handle.update(|tray| tray.devices = devices).await;
+                    }
                 }
             }
             _ = stop_requested(&mut terminate) => {
-                request_quit(&state, &event_tx, &quit);
+                request_quit(&slots[0], &quit);
                 break;
             }
         }
@@ -349,19 +359,16 @@ async fn stop_requested(terminate: &mut Signal) {
     }
 }
 
-fn request_quit<L: LightingClient>(
-    state: &Mutex<DaemonState<L>>,
-    events: &broadcast::Sender<opensynapse_core::ipc::EventMsg>,
-    quit: &AtomicBool,
-) {
-    if let Ok(mut st) = state.lock() {
+fn request_quit<L: LightingClient>(slot: &Slot<L>, quit: &AtomicBool) {
+    if let Ok(mut st) = slot.state.lock() {
         let _ = handle_request(&mut st, Method::QuitDaemon, json!({}), now_ms());
     }
-    emit_event(events, EventMethod::DaemonStopping, json!({}));
+    emit_event(&slot.events, EventMethod::DaemonStopping, json!({}));
     quit.store(true, Ordering::SeqCst);
 }
 
 fn device_loop(
+    model: DeviceModel,
     state: Arc<Mutex<DaemonState<DaemonLighting>>>,
     sink: Arc<Mutex<Option<UinputSink>>>,
     events: broadcast::Sender<opensynapse_core::ipc::EventMsg>,
@@ -385,7 +392,12 @@ fn device_loop(
         poll_record_timeout(&state, &events);
 
         if grabbed.is_empty() {
-            let detected = pick_first(enumerate_supported());
+            let detected = pick_first(
+                enumerate_supported()
+                    .into_iter()
+                    .filter(|detected| detected.model == model)
+                    .collect(),
+            );
             let status = detect_status(detected.as_ref(), probe_evdev_readable);
             match (status, detected) {
                 (DetectStatus::Present, Some(detected)) => match grab_nodes(&detected.nodes) {
@@ -667,7 +679,10 @@ fn publish_idle_detect(
         (Some(vid), Some(pid)) if next.present => {
             update_lighting_usb(&mut st.lighting, Some((vid, pid)))
         }
-        _ => update_lighting_usb(&mut st.lighting, None),
+        _ => {
+            let slot_ids = Some((USB_VID_RAZER, st.slot.usb_pid()));
+            update_lighting_usb(&mut st.lighting, slot_ids)
+        }
     }
     st.openrazer_available = st.lighting.available();
     emit_event(events, EventMethod::DeviceChanged, device_event_params(&st));
@@ -801,7 +816,11 @@ fn on_device_appeared(
     st.engine.set_stick_rotation(rotation);
     update_lighting_usb(&mut st.lighting, Some((detected.vid, detected.pid)));
     st.openrazer_available = st.lighting.available();
-    let active = st.active_id.clone();
+    // With nothing applied yet, the device starts on its default profile.
+    let active = st
+        .active_id
+        .clone()
+        .or_else(|| Some(st.slot.spec().default_profile.to_owned()));
     if let Some(id) = active {
         let applied = handle_request(&mut st, Method::ApplyProfile, json!({ "id": id }), now_ms());
         commit_if_engine_replaced(applied.is_ok(), Some(Method::ApplyProfile), epoch);
@@ -829,7 +848,8 @@ fn on_device_vanished(
     st.device_present = false;
     st.model = None;
     st.grab_conflict = None;
-    update_lighting_usb(&mut st.lighting, None);
+    let slot_ids = Some((USB_VID_RAZER, st.slot.usb_pid()));
+    update_lighting_usb(&mut st.lighting, slot_ids);
     st.openrazer_available = st.lighting.available();
     emit_event(events, EventMethod::DeviceChanged, device_event_params(&st));
 }

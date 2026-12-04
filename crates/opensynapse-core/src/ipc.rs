@@ -70,6 +70,9 @@ pub enum Method {
     SetStickMode,
     /// Sets how far the thumbstick's directions are turned, for every profile.
     SetStickRotation,
+    /// Every device OpenSynapse supports, and whether each is connected.
+    /// Answered by the server itself, not by one device's state.
+    ListDevices,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

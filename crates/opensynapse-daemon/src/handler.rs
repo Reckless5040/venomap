@@ -22,7 +22,12 @@ const PROFILE_SOURCE_USER: &str = "user";
 const PROFILE_SOURCE_SHIPPED: &str = "shipped";
 const USB_ID_HEX_WIDTH: usize = 4;
 
+/// Everything the daemon knows about one device model. The daemon keeps one
+/// per supported model, whether it is plugged in or not, and serves each
+/// request with the state of the device the request names.
 pub struct DaemonState<L: LightingClient> {
+    /// The model this state serves.
+    pub slot: DeviceModel,
     pub paths: Paths,
     pub engine: RemapEngine,
     pub recorder: Recorder,
@@ -36,6 +41,22 @@ pub struct DaemonState<L: LightingClient> {
     pub grab_conflict: Option<String>,
     /// The thumbstick rotation, kept here so a fresh engine gets it too.
     pub stick_rotation_deg: i32,
+}
+
+impl<L: LightingClient> DaemonState<L> {
+    /// The model whose layout an edit lands in: the connected one, or the
+    /// slot's own while it is unplugged.
+    fn layout_model(&self) -> Option<DeviceModel> {
+        self.model.or(Some(self.slot))
+    }
+
+    fn serves(&self, profile: &Profile) -> bool {
+        profile.device_models.contains(&self.slot)
+    }
+
+    fn default_profile(&self) -> &'static str {
+        self.slot.spec().default_profile
+    }
 }
 
 pub fn handle_request<L: LightingClient>(
@@ -62,6 +83,8 @@ pub fn handle_request<L: LightingClient>(
         Method::QuitDaemon => Ok(json!({ "stopping": true })),
         Method::SetStickMode => set_stick_mode(state, &params),
         Method::SetStickRotation => set_stick_rotation(state, &params),
+        // The server answers this one; a state alone cannot.
+        Method::ListDevices => Err(ErrorCode::NotFound),
     }
 }
 
@@ -104,6 +127,7 @@ fn get_status<L: LightingClient>(state: &DaemonState<L>) -> Value {
             "model": model,
             "vid": vid,
             "pid": pid,
+            "slot": state.slot,
         },
         "openrazer": { "available": state.openrazer_available },
         "active_profile_id": state.active_id,
@@ -167,6 +191,9 @@ fn list_profiles<L: LightingClient>(state: &DaemonState<L>) -> Result<Value, Err
             Some(profile) => profile,
             None => shipped_profile(id)?,
         };
+        if !state.serves(&profile) {
+            continue;
+        }
         profiles.push(profile_row(
             state,
             &profile,
@@ -178,7 +205,9 @@ fn list_profiles<L: LightingClient>(state: &DaemonState<L>) -> Result<Value, Err
         ));
     }
     for (_, profile) in readable_custom_profiles(&state.paths)? {
-        profiles.push(profile_row(state, &profile, PROFILE_SOURCE_USER));
+        if state.serves(&profile) {
+            profiles.push(profile_row(state, &profile, PROFILE_SOURCE_USER));
+        }
     }
     Ok(json!({ "profiles": profiles }))
 }
@@ -288,8 +317,11 @@ fn apply_profile<L: LightingClient>(
 fn activate<L: LightingClient>(state: &mut DaemonState<L>, id: &str) -> Result<Value, ErrorCode> {
     let profile = load_user_copy(state, id)?;
     profile.validate()?;
+    if !state.serves(&profile) {
+        return Err(ErrorCode::InvalidProfile);
+    }
     state.engine.apply_profile(&profile);
-    write_active_id(&state.paths, id)?;
+    write_active_id(&state.paths, state.slot, id)?;
     state.active_id = Some(id.to_owned());
     apply_lighting_soft(state, &profile.lighting)?;
     Ok(json!({ "id": id }))
@@ -301,7 +333,7 @@ fn activate<L: LightingClient>(state: &mut DaemonState<L>, id: &str) -> Result<V
 pub fn restore_active_profile<L: LightingClient>(
     state: &mut DaemonState<L>,
 ) -> Result<(), ErrorCode> {
-    match read_active_id(&state.paths)? {
+    match read_active_id(&state.paths, state.slot)? {
         Some(id) => activate(state, &id).map(|_| ()),
         None => Ok(()),
     }
@@ -317,7 +349,9 @@ fn set_binding<L: LightingClient>(
         serde_json::from_value(params.get("action").cloned().unwrap_or(Value::Null))
             .map_err(|_| ErrorCode::InvalidProfile)?;
     let mut profile = load_user_copy(state, &profile_id)?;
-    profile.layout_mut(state.model).insert(key_id, action);
+    profile
+        .layout_mut(state.layout_model())
+        .insert(key_id, action);
     persist_profile(state, &mut profile, false)?;
     Ok(json!({ "id": profile_id }))
 }
@@ -329,7 +363,7 @@ fn clear_binding<L: LightingClient>(
     let profile_id = require_string(params, "profile_id")?;
     let key_id = param_key_id(params)?;
     let mut profile = load_user_copy(state, &profile_id)?;
-    profile.layout_mut(state.model).remove(&key_id);
+    profile.layout_mut(state.layout_model()).remove(&key_id);
     persist_profile(state, &mut profile, false)?;
     Ok(json!({ "id": profile_id }))
 }
@@ -421,7 +455,7 @@ fn submit_record<L: LightingClient>(
         RecordOutcome::Recorded { key_id, action } => {
             let mut profile = load_user_copy(state, &profile_id)?;
             profile
-                .layout_mut(state.model)
+                .layout_mut(state.layout_model())
                 .insert(key_id, action.clone());
             persist_profile(state, &mut profile, false)?;
             Ok(json!({
@@ -459,10 +493,6 @@ fn revert_profile<L: LightingClient>(
     Ok(json!({ "id": id }))
 }
 
-/// The profile a new one is copied from when the request names none: the
-/// active profile, or the shipped default on a session with nothing applied.
-const CREATE_FALLBACK_SOURCE: &str = "default";
-
 /// Creates a custom profile as a copy of an existing one under a new name,
 /// then makes it active. Copying rather than starting blank is the real use:
 /// take a game's layout, change a few keys, keep it as your own.
@@ -476,7 +506,7 @@ fn create_profile<L: LightingClient>(
         .and_then(Value::as_str)
         .map(str::to_owned)
         .or_else(|| state.active_id.clone())
-        .unwrap_or_else(|| CREATE_FALLBACK_SOURCE.to_owned());
+        .unwrap_or_else(|| state.default_profile().to_owned());
 
     let id = profile_id_for_name(&name, &taken_profile_ids(&state.paths)?);
 
@@ -527,7 +557,7 @@ fn delete_profile<L: LightingClient>(
     delete_user_profile(&state.paths, &id)?;
     let was_active = state.active_id.as_deref() == Some(id.as_str());
     if was_active {
-        activate(state, CREATE_FALLBACK_SOURCE)?;
+        activate(state, state.default_profile())?;
     }
     Ok(json!({ "id": id, "active_id": state.active_id }))
 }
@@ -544,13 +574,20 @@ fn taken_profile_ids(paths: &Paths) -> Result<Vec<String>, ErrorCode> {
     Ok(ids)
 }
 
-/// Every profile id the daemon lists, in list order: shipped first in pack
-/// order, then custom. What `NextProfile` steps through.
-fn profile_ids_in_order(paths: &Paths) -> Result<Vec<String>, ErrorCode> {
-    let mut ids = shipped_ids();
+/// Every profile id the daemon lists for this device, in list order:
+/// shipped first in pack order, then custom. What `NextProfile` steps
+/// through.
+fn profile_ids_in_order<L: LightingClient>(
+    state: &DaemonState<L>,
+) -> Result<Vec<String>, ErrorCode> {
+    let mut ids: Vec<String> = shipped_ids()
+        .into_iter()
+        .filter(|id| shipped_profile(id).is_ok_and(|profile| state.serves(&profile)))
+        .collect();
     ids.extend(
-        readable_custom_profiles(paths)?
+        readable_custom_profiles(&state.paths)?
             .into_iter()
+            .filter(|(_, profile)| state.serves(profile))
             .map(|(id, _)| id),
     );
     Ok(profile_row_order(&ids))
@@ -559,7 +596,7 @@ fn profile_ids_in_order(paths: &Paths) -> Result<Vec<String>, ErrorCode> {
 /// The profile after the active one in list order, wrapping at the end.
 /// With nothing applied, the first profile.
 fn next_profile_id<L: LightingClient>(state: &DaemonState<L>) -> Result<String, ErrorCode> {
-    let ids = profile_ids_in_order(&state.paths)?;
+    let ids = profile_ids_in_order(state)?;
     if ids.is_empty() {
         return Err(ErrorCode::NotFound);
     }
@@ -607,6 +644,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("opensynapse-h-{n}"));
         let paths = Paths::from_dirs(root.join("c"), root.join("r"), root.join("s"));
         DaemonState {
+            slot: DeviceModel::V2,
             paths,
             engine: RemapEngine::new(DeviceModel::V2),
             recorder: Recorder::default(),
@@ -1016,7 +1054,7 @@ mod tests {
         assert_eq!(get_status(&st)["stick"]["rotation_deg"], -90);
         assert_eq!(read_stick_rotation(&st.paths), -90);
         assert_eq!(
-            read_active_id(&st.paths).unwrap().as_deref(),
+            read_active_id(&st.paths, st.slot).unwrap().as_deref(),
             Some("deadlock"),
             "saving the rotation keeps the active profile"
         );
@@ -1204,6 +1242,7 @@ mod tests {
         }
         let ready = state();
         let mut st = DaemonState {
+            slot: DeviceModel::V2,
             lighting: PeerFrontendLighting,
             device_present: true,
             openrazer_available: true,
