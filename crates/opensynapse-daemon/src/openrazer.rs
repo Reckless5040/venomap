@@ -8,6 +8,7 @@ use opensynapse_core::types::DeviceModel;
 use opensynapse_core::types::{Lighting, LightingEffect, Zone};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 pub const OPENRAZER_BUS_NAME: &str = "org.razer";
 const RAZERKBD_SYSFS: &str = "/sys/bus/hid/drivers/razerkbd";
@@ -19,6 +20,19 @@ const BRIGHTNESS_INTERFACE: &str = "razer.device.lighting.brightness";
 const DPI_INTERFACE: &str = "razer.device.dpi";
 const FALLBACK_RGB: [u8; 3] = [255, 255, 255];
 const EFFECT_SPEED: u8 = 2;
+/// How long to wait for OpenRazer to answer one call. A hung OpenRazer (one
+/// whose startup crashed on a device that does not answer) keeps its bus
+/// name but never replies; without a limit the caller waits forever while
+/// it holds the device's state, and the window never hears of the device.
+pub(crate) const DBUS_METHOD_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// A session bus connection whose calls give up after
+/// [`DBUS_METHOD_TIMEOUT`].
+fn session_connection() -> zbus::Result<zbus::blocking::Connection> {
+    zbus::blocking::connection::Builder::session()?
+        .method_timeout(DBUS_METHOD_TIMEOUT)
+        .build()
+}
 
 pub struct OpenRazerClient {
     vid: Option<u16>,
@@ -107,7 +121,7 @@ fn session_has_openrazer() -> bool {
 }
 
 fn session_has_openrazer_blocking() -> bool {
-    let Ok(conn) = zbus::blocking::Connection::session() else {
+    let Ok(conn) = session_connection() else {
         return false;
     };
     let Ok(proxy) = zbus::blocking::fdo::DBusProxy::new(&conn) else {
@@ -124,7 +138,7 @@ fn apply_via_dbus(
     vid: Option<u16>,
     pid: Option<u16>,
 ) -> Result<(), ErrorCode> {
-    let conn = zbus::blocking::Connection::session().map_err(|_| ErrorCode::Lighting)?;
+    let conn = session_connection().map_err(|_| ErrorCode::Lighting)?;
     let reply = conn
         .call_method(
             Some(OPENRAZER_BUS_NAME),
@@ -264,7 +278,7 @@ fn with_dbus_device(
     if !session_has_openrazer_blocking() {
         return Err(ErrorCode::Lighting);
     }
-    let conn = zbus::blocking::Connection::session().map_err(|_| ErrorCode::Lighting)?;
+    let conn = session_connection().map_err(|_| ErrorCode::Lighting)?;
     let reply = conn
         .call_method(
             Some(OPENRAZER_BUS_NAME),
