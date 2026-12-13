@@ -11,7 +11,15 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub const OPENRAZER_BUS_NAME: &str = "org.razer";
-const RAZERKBD_SYSFS: &str = "/sys/bus/hid/drivers/razerkbd";
+/// Where the OpenRazer kernel drivers list their devices: keypads and
+/// keyboards, then mice.
+const DRIVER_SYSFS: [&str; 2] = [
+    "/sys/bus/hid/drivers/razerkbd",
+    "/sys/bus/hid/drivers/razermouse",
+];
+/// A mouse's lighting files are per zone, each with this prefix: the logo,
+/// the scroll wheel, and the side (on the Naga, the thumb grid).
+const ZONE_PREFIXES: [&str; 3] = ["logo", "scroll", "right"];
 const OPENRAZER_ROOT: &str = "/org/razer";
 const DEVICES_INTERFACE: &str = "razer.devices";
 const MISC_INTERFACE: &str = "razer.device.misc";
@@ -68,42 +76,60 @@ impl LightingClient for OpenRazerClient {
         apply_via_sysfs(lighting, vid, pid)
     }
 
+    // Each of these goes through OpenRazer first and, when it cannot (it is
+    // not running, or it lost the device, as it can when a mouse is
+    // replugged), writes the kernel driver's files itself, as OpenRazer
+    // would.
     fn apply_zone(&mut self, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
         let (vid, pid) = (self.vid, self.pid);
-        off_tokio(|| {
+        let dbus = off_tokio(|| {
             with_dbus_device(vid, pid, |conn, path| {
                 apply_dbus_zone(conn, path, zone, lighting)
             })
+        });
+        dbus.or_else(|_| {
+            let node = find_sysfs_node(vid, pid).ok_or(ErrorCode::Lighting)?;
+            write_zone(&node, zone, lighting)
         })
     }
 
     fn set_dpi(&mut self, dpi: u16) -> Result<(), ErrorCode> {
         let (vid, pid) = (self.vid, self.pid);
-        off_tokio(|| {
+        let dbus = off_tokio(|| {
             with_dbus_device(vid, pid, |conn, path| {
                 dbus_call(conn, path, DPI_INTERFACE, "setDPI", &(dpi, dpi))
             })
+        });
+        dbus.or_else(|_| {
+            let node = find_driver_node(vid, pid, |node| node.join("dpi").is_file())
+                .ok_or(ErrorCode::Lighting)?;
+            write_dpi(&node, dpi)
         })
     }
 
     fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
         let (vid, pid) = (self.vid, self.pid);
-        off_tokio(|| {
+        let dbus = off_tokio(|| {
             with_dbus_device(vid, pid, |conn, path| {
                 dbus_call(conn, path, MISC_INTERFACE, "setPollRate", &(hz,))
             })
+        });
+        dbus.or_else(|_| {
+            let node = find_driver_node(vid, pid, |node| node.join("poll_rate").is_file())
+                .ok_or(ErrorCode::Lighting)?;
+            write_poll_rate(&node, hz)
         })
     }
 
     fn available(&self) -> bool {
         debug_assert!(!should_request_openrazer_bus_name());
-        let tartarus_sysfs = find_sysfs_node(self.vid, self.pid).is_some();
-        let daemon_owns_bus = if tartarus_sysfs {
+        let driver_files = find_sysfs_node(self.vid, self.pid).is_some();
+        let daemon_owns_bus = if driver_files {
             true
         } else {
             session_has_openrazer()
         };
-        openrazer_lighting_ready(daemon_owns_bus, tartarus_sysfs, 0)
+        openrazer_lighting_ready(daemon_owns_bus, driver_files, 0)
     }
 }
 
@@ -394,31 +420,113 @@ fn apply_via_sysfs(
     pid: Option<u16>,
 ) -> Result<(), ErrorCode> {
     let node = find_sysfs_node(vid, pid).ok_or(ErrorCode::Lighting)?;
+    write_whole(&node, lighting)
+}
+
+/// Lights a whole device through its driver node: its one lighting matrix
+/// (a keypad or keyboard), or else every zone it has (a mouse).
+fn write_whole(node: &Path, lighting: &Lighting) -> Result<(), ErrorCode> {
+    if node.join(brightness_file(None)).is_file() {
+        return write_lighting(node, None, lighting);
+    }
+    let zones: Vec<&str> = ZONE_PREFIXES
+        .into_iter()
+        .filter(|prefix| node.join(brightness_file(Some(prefix))).is_file())
+        .collect();
+    if zones.is_empty() {
+        return Err(ErrorCode::Lighting);
+    }
+    let mut result = Ok(());
+    for prefix in zones {
+        if write_lighting(node, Some(prefix), lighting).is_err() {
+            result = Err(ErrorCode::Lighting);
+        }
+    }
+    result
+}
+
+/// Lights one zone of a mouse through its driver node.
+fn write_zone(node: &Path, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
+    let prefix = zone_prefix(zone);
+    if !node.join(brightness_file(Some(prefix))).is_file() {
+        return Err(ErrorCode::Lighting);
+    }
+    write_lighting(node, Some(prefix), lighting)
+}
+
+fn zone_prefix(zone: Zone) -> &'static str {
+    match zone {
+        Zone::Logo => "logo",
+        Zone::Scroll => "scroll",
+        Zone::Grid => "right",
+    }
+}
+
+/// The driver file for an effect: `matrix_effect_static` for a whole
+/// device, `logo_matrix_effect_static` for a mouse's logo.
+fn effect_file(prefix: Option<&str>, effect: &str) -> String {
+    match prefix {
+        Some(prefix) => format!("{prefix}_matrix_effect_{effect}"),
+        None => format!("matrix_effect_{effect}"),
+    }
+}
+
+fn brightness_file(prefix: Option<&str>) -> String {
+    match prefix {
+        Some(prefix) => format!("{prefix}_led_brightness"),
+        None => String::from("matrix_brightness"),
+    }
+}
+
+/// Writes one effect and the brightness, in the bytes OpenRazer writes to
+/// the same files.
+fn write_lighting(node: &Path, prefix: Option<&str>, lighting: &Lighting) -> Result<(), ErrorCode> {
     let rgb = lighting.color.unwrap_or(FALLBACK_RGB);
+    let file = |effect: &str| effect_file(prefix, effect);
     let effect_ok = match lighting.effect {
-        LightingEffect::None => write_sysfs(&node, "matrix_effect_none", b"1"),
-        LightingEffect::Static => write_sysfs(&node, "matrix_effect_static", &rgb),
+        LightingEffect::None => write_sysfs(node, &file("none"), b"1"),
+        LightingEffect::Static => write_sysfs(node, &file("static"), &rgb),
         LightingEffect::Wave => write_sysfs(
-            &node,
-            "matrix_effect_wave",
+            node,
+            &file("wave"),
             wave_sysfs_value().to_string().as_bytes(),
         ),
-        LightingEffect::Spectrum => write_sysfs(&node, "matrix_effect_spectrum", b"1"),
-        LightingEffect::Breath => write_sysfs(&node, "matrix_effect_breath", &rgb),
+        LightingEffect::Spectrum => write_sysfs(node, &file("spectrum"), b"1"),
+        LightingEffect::Breath => write_sysfs(node, &file("breath"), &rgb),
         LightingEffect::Reactive => write_sysfs(
-            &node,
-            "matrix_effect_reactive",
+            node,
+            &file("reactive"),
             &[EFFECT_SPEED, rgb[0], rgb[1], rgb[2]],
         ),
+        // The mouse zones have no starlight; the nearest is a steady colour.
+        LightingEffect::Starlight if prefix.is_some() => write_sysfs(node, &file("static"), &rgb),
         LightingEffect::Starlight => write_sysfs(
-            &node,
-            "matrix_effect_starlight",
+            node,
+            &file("starlight"),
             &[EFFECT_SPEED, rgb[0], rgb[1], rgb[2]],
         ),
     };
     let brightness = brightness_to_razer(lighting.brightness).to_string();
-    let bright_ok = write_sysfs(&node, "matrix_brightness", brightness.as_bytes());
+    let bright_ok = write_sysfs(node, &brightness_file(prefix), brightness.as_bytes());
     if effect_ok && bright_ok {
+        Ok(())
+    } else {
+        Err(ErrorCode::Lighting)
+    }
+}
+
+/// The same DPI on both axes, as two big-endian 16-bit values.
+fn write_dpi(node: &Path, dpi: u16) -> Result<(), ErrorCode> {
+    let [high, low] = dpi.to_be_bytes();
+    if write_sysfs(node, "dpi", &[high, low, high, low]) {
+        Ok(())
+    } else {
+        Err(ErrorCode::Lighting)
+    }
+}
+
+fn write_poll_rate(node: &Path, hz: u16) -> Result<(), ErrorCode> {
+    if write_sysfs(node, "poll_rate", hz.to_string().as_bytes()) {
         Ok(())
     } else {
         Err(ErrorCode::Lighting)
@@ -429,20 +537,36 @@ fn write_sysfs(node: &Path, name: &str, bytes: &[u8]) -> bool {
     fs::write(node.join(name), bytes).is_ok()
 }
 
+/// Whether a driver node has lighting files: one matrix, or zones.
+fn has_lighting(node: &Path) -> bool {
+    node.join(brightness_file(None)).is_file()
+        || ZONE_PREFIXES
+            .into_iter()
+            .any(|prefix| node.join(brightness_file(Some(prefix))).is_file())
+}
+
+/// The driver node with lighting files for the device, if any.
 pub fn find_sysfs_node(vid: Option<u16>, pid: Option<u16>) -> Option<PathBuf> {
-    let dir = fs::read_dir(RAZERKBD_SYSFS).ok()?;
-    for entry in dir.flatten() {
-        let path = entry.path();
-        if !path.join("matrix_brightness").is_file() {
-            continue;
-        }
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if sysfs_entry_matches(&name, vid, pid) {
-            return Some(path);
-        }
-    }
-    None
+    find_driver_node(vid, pid, has_lighting)
+}
+
+/// The first driver node for the device (in name order, so the same one
+/// each time) that passes `wanted`. A device lists one node per USB
+/// interface, and only some of them carry the files.
+fn find_driver_node(
+    vid: Option<u16>,
+    pid: Option<u16>,
+    wanted: impl Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    let mut nodes: Vec<PathBuf> = DRIVER_SYSFS
+        .iter()
+        .filter_map(|dir| fs::read_dir(dir).ok())
+        .flat_map(|entries| entries.flatten())
+        .filter(|entry| sysfs_entry_matches(&entry.file_name().to_string_lossy(), vid, pid))
+        .map(|entry| entry.path())
+        .collect();
+    nodes.sort();
+    nodes.into_iter().find(|node| wanted(node))
 }
 
 pub(crate) fn sysfs_entry_matches(name: &str, vid: Option<u16>, pid: Option<u16>) -> bool {
@@ -552,5 +676,109 @@ mod tests {
         let _ = naga.available();
         let tartarus = OpenRazerClient::new(Some(USB_VID_RAZER), Some(USB_PID_TARTARUS_V2));
         let _ = tartarus.available();
+    }
+
+    /// A stand-in driver node: an empty folder holding the named files.
+    fn fake_node(name: &str, files: &[&str]) -> PathBuf {
+        let node = std::env::temp_dir().join(format!(
+            "opensynapse-openrazer-{name}-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&node);
+        fs::create_dir_all(&node).unwrap();
+        for file in files {
+            fs::write(node.join(file), b"").unwrap();
+        }
+        node
+    }
+
+    fn lighting(effect: LightingEffect) -> Lighting {
+        Lighting {
+            effect,
+            color: Some([10, 20, 30]),
+            brightness: 100,
+        }
+    }
+
+    #[test]
+    fn a_mouse_zone_gets_openrazers_bytes() {
+        let node = fake_node("zone", &["right_led_brightness"]);
+        write_zone(&node, Zone::Grid, &lighting(LightingEffect::Static)).unwrap();
+        assert_eq!(
+            fs::read(node.join("right_matrix_effect_static")).unwrap(),
+            [10, 20, 30]
+        );
+        assert_eq!(
+            fs::read_to_string(node.join("right_led_brightness")).unwrap(),
+            "255"
+        );
+        write_zone(&node, Zone::Grid, &lighting(LightingEffect::Reactive)).unwrap();
+        assert_eq!(
+            fs::read(node.join("right_matrix_effect_reactive")).unwrap(),
+            [EFFECT_SPEED, 10, 20, 30]
+        );
+        write_zone(&node, Zone::Grid, &lighting(LightingEffect::Spectrum)).unwrap();
+        assert_eq!(
+            fs::read(node.join("right_matrix_effect_spectrum")).unwrap(),
+            b"1"
+        );
+        // A zone the mouse does not have is refused, not written.
+        assert!(write_zone(&node, Zone::Logo, &lighting(LightingEffect::Static)).is_err());
+        assert!(!node.join("logo_matrix_effect_static").exists());
+        let _ = fs::remove_dir_all(&node);
+    }
+
+    #[test]
+    fn a_whole_mouse_lights_every_zone_it_has() {
+        let node = fake_node(
+            "whole-mouse",
+            &["logo_led_brightness", "scroll_led_brightness"],
+        );
+        write_whole(&node, &lighting(LightingEffect::Starlight)).unwrap();
+        for prefix in ["logo", "scroll"] {
+            // Mouse zones have no starlight: they get the steady colour.
+            assert_eq!(
+                fs::read(node.join(format!("{prefix}_matrix_effect_static"))).unwrap(),
+                [10, 20, 30]
+            );
+        }
+        assert!(!node.join("right_matrix_effect_static").exists());
+        let _ = fs::remove_dir_all(&node);
+    }
+
+    #[test]
+    fn a_keypad_keeps_its_one_matrix() {
+        let node = fake_node("keypad", &["matrix_brightness"]);
+        write_whole(&node, &lighting(LightingEffect::Static)).unwrap();
+        assert_eq!(
+            fs::read(node.join("matrix_effect_static")).unwrap(),
+            [10, 20, 30]
+        );
+        assert_eq!(
+            fs::read_to_string(node.join("matrix_brightness")).unwrap(),
+            "255"
+        );
+        let _ = fs::remove_dir_all(&node);
+    }
+
+    #[test]
+    fn a_node_with_no_lighting_is_refused() {
+        let node = fake_node("bare", &["dpi"]);
+        assert!(!has_lighting(&node));
+        assert!(write_whole(&node, &lighting(LightingEffect::Static)).is_err());
+        let _ = fs::remove_dir_all(&node);
+    }
+
+    #[test]
+    fn dpi_and_poll_rate_are_written_as_openrazer_writes_them() {
+        let node = fake_node("performance", &["dpi", "poll_rate"]);
+        write_dpi(&node, 1600).unwrap();
+        assert_eq!(
+            fs::read(node.join("dpi")).unwrap(),
+            [0x06, 0x40, 0x06, 0x40]
+        );
+        write_poll_rate(&node, 500).unwrap();
+        assert_eq!(fs::read_to_string(node.join("poll_rate")).unwrap(), "500");
+        let _ = fs::remove_dir_all(&node);
     }
 }
