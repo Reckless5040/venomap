@@ -71,9 +71,7 @@ pub const PROFILE_LIST_WIDTH: f32 = 206.0;
 pub const INSPECTOR_WIDTH: f32 = 290.0;
 pub const MENU_WIDTH: f32 = 200.0;
 
-// Corner radii. The window is frameless, so it rounds its own corners; the
-// compositor is not doing it for us.
-pub const RADIUS_WINDOW: f32 = 12.0;
+// Corner radii.
 pub const RADIUS_CARD: f32 = 12.0;
 pub const RADIUS_CONTROL: f32 = 9.0;
 pub const RADIUS_KEY: f32 = 10.0;

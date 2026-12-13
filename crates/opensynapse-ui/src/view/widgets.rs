@@ -32,9 +32,7 @@ pub fn surface_container(_theme: &Theme) -> container::Style {
     }
 }
 
-/// The top band. iced does not clip a child to its parent's rounded corners,
-/// so the header must round its own two upper corners or it paints square over
-/// the window pane's curve.
+/// The top band.
 pub fn header_container(_theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(theme::COLOR_SURFACE)),
@@ -42,15 +40,13 @@ pub fn header_container(_theme: &Theme) -> container::Style {
         border: Border {
             color: Color::TRANSPARENT,
             width: theme::BORDER_NONE,
-            radius: Radius::new(theme::BORDER_NONE)
-                .top_left(crate::app::window_radius())
-                .top_right(crate::app::window_radius()),
+            radius: Radius::new(theme::BORDER_NONE),
         },
         ..container::Style::default()
     }
 }
 
-/// The bottom band, rounding the window pane's two lower corners.
+/// The bottom band.
 pub fn status_container(_theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(theme::COLOR_SURFACE)),
@@ -58,9 +54,7 @@ pub fn status_container(_theme: &Theme) -> container::Style {
         border: Border {
             color: Color::TRANSPARENT,
             width: theme::BORDER_NONE,
-            radius: Radius::new(theme::BORDER_NONE)
-                .bottom_left(crate::app::window_radius())
-                .bottom_right(crate::app::window_radius()),
+            radius: Radius::new(theme::BORDER_NONE),
         },
         ..container::Style::default()
     }
@@ -321,37 +315,7 @@ pub fn quiet_text_button(_theme: &Theme, status: button::Status) -> button::Styl
     )
 }
 
-/// A title-bar control. Quiet: just the glyph at rest, a soft fill under the
-/// pointer. The caps are for things that map to keys on the device; window
-/// controls are not, so they stay out of the way.
-pub fn window_control_button(_theme: &Theme, status: button::Status) -> button::Style {
-    control(
-        Color::TRANSPARENT,
-        theme::COLOR_RAISED,
-        theme::COLOR_TEXT_DIM,
-        Color::TRANSPARENT,
-        theme::RADIUS_CONTROL,
-        theme::BORDER_NONE,
-        status,
-    )
-}
-
-/// The close control. Same quiet treatment, but it lights red under the
-/// pointer, the one place in the row where colour carries meaning.
-pub fn close_control_button(_theme: &Theme, status: button::Status) -> button::Style {
-    control(
-        Color::TRANSPARENT,
-        theme::COLOR_DANGER,
-        theme::COLOR_TEXT_DIM,
-        Color::TRANSPARENT,
-        theme::RADIUS_CONTROL,
-        theme::BORDER_NONE,
-        status,
-    )
-}
-
-/// The app menu's own button: a rounded square, not a circle, because circles
-/// in this header mean "window control". Quiet until hovered.
+/// The app menu's own button: a rounded square. Quiet until hovered.
 pub fn app_menu_button(_theme: &Theme, status: button::Status) -> button::Style {
     // Same quiet treatment as the window controls, so the four read as one
     // row of glyphs rather than one odd one out.
@@ -364,16 +328,6 @@ pub fn app_menu_button(_theme: &Theme, status: button::Status) -> button::Style 
         theme::BORDER_NONE,
         status,
     )
-}
-
-/// The glyph colour for a window control, given whether the pointer is on it.
-/// The close control goes white on its red hover; the others just brighten.
-pub fn window_glyph_color(hovered: bool, is_close: bool) -> Color {
-    match (hovered, is_close) {
-        (true, true) => Color::WHITE,
-        (true, false) => theme::COLOR_TEXT,
-        (false, _) => theme::COLOR_TEXT_DIM,
-    }
 }
 
 /// The small uppercase label above a group of controls.

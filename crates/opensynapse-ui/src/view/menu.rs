@@ -128,24 +128,6 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_never_repeats_a_window_control() {
-        // Minimize, maximize and close are buttons in the header. Repeating
-        // them here is what made the menu read as a duplicate of its
-        // neighbour, so no entry may map to a window-control message.
-        let mut app = running();
-        app.evdev_ok = false;
-        for entry in menu_entries(&app) {
-            assert!(
-                !matches!(
-                    entry.message(),
-                    Message::MinimizeWindow | Message::ToggleMaximize | Message::CloseWindow
-                ),
-                "{entry:?} duplicates a title-bar button"
-            );
-        }
-    }
-
-    #[test]
     fn a_healthy_session_offers_only_quit() {
         let app = running();
         assert_eq!(app.banner(), None);

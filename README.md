@@ -153,7 +153,7 @@ The window connects to `$XDG_RUNTIME_DIR/opensynapse/daemon.sock`. If nothing is
 
 If the window cannot start the daemon, the red banner names the missing program, the permission error, or the socket path. That message is not about OpenRazer. Lighting messages only appear once the window is talking to the daemon.
 
-The window has no system title bar. Drag it by its own header. The header holds the minimize, maximize and close buttons. On Wayland the corners are rounded and closing the window exits the window process. On X11 the corners are square and closing hides the window to the tray. The daemon runs on in both cases.
+The window uses your desktop's own title bar and borders: move, resize, minimize, maximize and close it as any other window. On Wayland closing the window exits the window process. On X11 closing hides the window to the tray. The daemon runs on in both cases.
 
 The daemon writes its log to `~/.local/state/opensynapse/opensynapse.log`, or under `$XDG_STATE_HOME` if that is set.
 

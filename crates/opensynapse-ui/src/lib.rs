@@ -34,23 +34,17 @@ pub fn run() -> iced::Result {
         // out stair-stepped: iced only multisamples canvas geometry when asked.
         .antialiasing(true)
         .style(|_state, _theme| iced::application::Appearance {
-            // The window paints nothing itself. `view` draws a rounded panel
-            // instead, and the corners outside it stay clear, which is what
-            // gives a frameless window rounded corners at all.
-            background_color: iced::Color::TRANSPARENT,
+            background_color: theme::COLOR_BACKGROUND,
             text_color: theme::COLOR_TEXT,
         })
         .window(iced::window::Settings {
             size: Size::new(WINDOW_WIDTH, WINDOW_HEIGHT),
             icon: window_icon(),
-            // No system title bar: the app's own header is the title bar, so
-            // the window reads as one surface instead of our chrome bolted
-            // under the desktop's. The header supplies drag, minimize,
-            // maximize and close.
-            decorations: false,
-            // Rounded corners need clear corner pixels. Only where the
-            // session supports it: see app::window_is_rounded.
-            transparent: crate::app::window_is_rounded(),
+            // The desktop's own frame: its title bar moves, minimizes,
+            // maximizes and closes the window, and its borders resize it.
+            // iced 0.13 cannot start a resize from a frameless window.
+            decorations: true,
+            resizable: true,
             ..iced::window::Settings::default()
         })
         .exit_on_close_request(false)

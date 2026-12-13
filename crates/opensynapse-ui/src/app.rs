@@ -151,10 +151,6 @@ pub enum Message {
     ToggleMenu,
     HoverKey(Option<KeyId>),
     LightingPreset([u8; 3]),
-    DragWindow,
-    MinimizeWindow,
-    ToggleMaximize,
-    CloseWindow,
     /// Opens the inline name box at the bottom of the profile list.
     StartNewProfile,
     NewProfileNameChanged(String),
@@ -204,29 +200,6 @@ pub fn close_action(wayland: bool) -> CloseAction {
 
 pub fn session_is_wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
-}
-
-/// Whether the window may round its own corners.
-///
-/// Rounding a frameless window needs a transparent surface, so the corner
-/// pixels can be left clear. Wayland grants that; X11 and XWayland drop the
-/// connection instead and the process dies at startup. Measured on this
-/// machine: identical build, `transparent: true` exits under XWayland,
-/// `transparent: false` runs. So the corners are square on X11 rather than
-/// the app being unusable there.
-pub fn window_is_rounded() -> bool {
-    static ROUNDED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ROUNDED.get_or_init(session_is_wayland)
-}
-
-/// The window pane's corner radius, and the matching radius the header and
-/// status bar use on their outer corners. Zero where rounding is unavailable.
-pub fn window_radius() -> f32 {
-    if window_is_rounded() {
-        theme::RADIUS_WINDOW
-    } else {
-        theme::BORDER_NONE
-    }
 }
 
 pub struct App {
@@ -801,25 +774,6 @@ impl App {
                 self.lighting_saved = true;
                 Task::none()
             }
-            // The window has no system title bar, so the header does the work
-            // a title bar normally would. Each of these resolves the window id
-            // at call time, because it is not known until the window opens.
-            Message::DragWindow => self.with_window(window::drag),
-            Message::MinimizeWindow => {
-                self.menu_open = false;
-                self.with_window(|id| window::minimize(id, true))
-            }
-            Message::ToggleMaximize => {
-                self.menu_open = false;
-                self.with_window(window::toggle_maximize)
-            }
-            Message::CloseWindow => {
-                self.menu_open = false;
-                // Route through CloseRequested so the header's close button and
-                // the compositor's own close both take the same path: hide to
-                // tray on X11, exit the UI on Wayland.
-                self.with_window(|id| Task::done(Message::CloseRequested(id)))
-            }
             Message::StartNewProfile => {
                 self.menu_open = false;
                 self.new_profile_name = Some(String::new());
@@ -902,21 +856,6 @@ impl App {
                 self.apply_action(Action::SwitchProfile { profile: choice.id });
                 Task::none()
             }
-        }
-    }
-
-    /// Runs a window task against the current window, looking the id up when
-    /// it has not been cached yet.
-    fn with_window(
-        &self,
-        task: impl Fn(window::Id) -> Task<Message> + Send + 'static,
-    ) -> Task<Message> {
-        match self.window_id {
-            Some(id) => task(id),
-            None => window::get_latest().then(move |found| match found {
-                Some(id) => task(id),
-                None => Task::none(),
-            }),
         }
     }
 
