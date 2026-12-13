@@ -70,8 +70,11 @@ pub const MOUSE_TARGETS: [(&str, MouseTarget); 9] = [
     ),
 ];
 
-/// iced 0.13 has no flow layout, so the chips wrap in two fixed rows.
-const MOUSE_ROW_ONE: usize = 5;
+/// iced 0.13 has no flow layout, so the chips go in fixed rows, one kind
+/// to a row: the clicks, the side buttons, the wheel, and its tilt. Rows
+/// of five or four did not fit the panel: the last chip was squeezed until
+/// its label broke a letter to a line.
+const MOUSE_ROWS: [usize; 4] = [3, 2, 2, 2];
 
 /// Keys the combo box cannot type, because pressing one on its own is a
 /// modifier there: offered as chips instead. Sprint, crouch and walk live
@@ -271,18 +274,16 @@ fn switch<'a>(state: HoldRepeat) -> Element<'a, Message> {
 }
 
 fn mouse_chips<'a>() -> Element<'a, Message> {
-    let mut first = row![].spacing(theme::SPACE_XS);
-    let mut second = row![].spacing(theme::SPACE_XS);
-    for (index, (label, target)) in MOUSE_TARGETS.into_iter().enumerate() {
-        if index < MOUSE_ROW_ONE {
-            first = first.push(chip(label, Message::MousePick(target)));
-        } else {
-            second = second.push(chip(label, Message::MousePick(target)));
+    let mut targets = MOUSE_TARGETS.into_iter();
+    let mut out = column![section_label(theme::LABEL_MOUSE)].spacing(theme::SPACE_SM);
+    for length in MOUSE_ROWS {
+        let mut line = row![].spacing(theme::SPACE_XS);
+        for (label, target) in targets.by_ref().take(length) {
+            line = line.push(chip(label, Message::MousePick(target)));
         }
+        out = out.push(line);
     }
-    column![section_label(theme::LABEL_MOUSE), first, second]
-        .spacing(theme::SPACE_SM)
-        .into()
+    out.into()
 }
 
 /// DPI up, down and cycle, and a clutch DPI held while the key is.
@@ -601,6 +602,11 @@ mod tests {
     #[test]
     fn every_mouse_target_gets_exactly_one_chip() {
         assert_eq!(MOUSE_TARGETS.len(), 9);
+        assert_eq!(
+            MOUSE_ROWS.iter().sum::<usize>(),
+            MOUSE_TARGETS.len(),
+            "every target sits in exactly one row"
+        );
         let mut labels: Vec<&str> = MOUSE_TARGETS.iter().map(|(label, _)| *label).collect();
         labels.sort_unstable();
         labels.dedup();
