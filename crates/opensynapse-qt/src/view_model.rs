@@ -18,8 +18,8 @@ use opensynapse_core::constants::{
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::labels::{bind_label, key_display_name_for, key_position_text_for};
 use opensynapse_core::types::{
-    Action, DeviceModel, KeyToken, LightingEffect, MouseButton, MouseTarget, ScrollDir, StickMode,
-    Zone,
+    Action, DeviceModel, KeyToken, LightingEffect, MouseButton, MouseTarget, ScrollDir, SidePlate,
+    StickMode, Zone,
 };
 use serde_json::{json, Value};
 
@@ -226,7 +226,11 @@ fn picker_rows(app: &App) -> Vec<&crate::state::DeviceRow> {
 
 /// Which drawing the shown device gets.
 pub fn drawing_kind(app: &App) -> draw::Kind {
-    if app.shows_mouse() {
+    if app.shown_model() == Some(DeviceModel::NagaV3Pro) {
+        // Until the mouse or the user says otherwise, the twelve-button
+        // plate it comes with.
+        draw::Kind::NagaV3Pro(app.side_plate.unwrap_or(SidePlate::Twelve))
+    } else if app.shows_mouse() {
         draw::Kind::Mouse
     } else if app.shown_model() == Some(DeviceModel::V2Pro) {
         draw::Kind::V2Pro(app.stick_mode)
@@ -526,6 +530,27 @@ fn menu(app: &App) -> Value {
     Value::Array(entries)
 }
 
+/// The side plate picker, on a mouse that takes plates. The mouse reports
+/// a plate only when one is swapped, so the user can say which is on.
+fn side_plate(app: &App) -> Value {
+    if app.shown_model() != Some(DeviceModel::NagaV3Pro) {
+        return Value::Null;
+    }
+    let shown = app.side_plate.unwrap_or(SidePlate::Twelve);
+    let plates: Vec<Value> = SidePlate::ALL
+        .iter()
+        .map(|plate| {
+            let label = match plate {
+                SidePlate::Two => "2 buttons",
+                SidePlate::Six => "6 buttons",
+                SidePlate::Twelve => "12 buttons",
+            };
+            json!({ "id": id_of(plate), "label": label, "selected": *plate == shown })
+        })
+        .collect();
+    json!({ "plates": plates })
+}
+
 /// Everything the screens show.
 pub fn view(app: &App) -> Value {
     let hint = if app.shows_mouse() {
@@ -540,6 +565,7 @@ pub fn view(app: &App) -> Value {
         "tabs": tabs(app),
         "tab": tab_id(app.shown_tab()),
         "keysHint": hint,
+        "sidePlate": side_plate(app),
         "performance": performance(app),
         "lighting": lighting(app),
         "showInspector": app.shows_keys(),
@@ -593,6 +619,7 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         }),
         "selectProfile" => Message::SelectProfile(text(arg)),
         "selectKey" => Message::SelectKey(parse(arg)?),
+        "sidePlate" => Message::SidePlatePick(parse(arg)?),
         "deleteProfile" => Message::DeleteProfile(text(arg)),
         "startRename" => Message::StartRenameProfile(text(arg)),
         "renameChanged" => Message::RenameProfileNameChanged(text(arg)),
@@ -695,6 +722,10 @@ mod tests {
             Some(Message::LightingPreset([1, 2, 3]))
         ));
         assert!(intent("rgb", &json!([1, 2, 300])).is_none(), "out of range");
+        assert!(matches!(
+            intent("sidePlate", &json!("six")),
+            Some(Message::SidePlatePick(SidePlate::Six))
+        ));
         assert!(intent("nonsense", &Value::Null).is_none());
     }
 

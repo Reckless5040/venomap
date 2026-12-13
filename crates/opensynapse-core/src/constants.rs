@@ -21,7 +21,9 @@ pub const MAX_DPI_STAGES: usize = 5;
 pub const MIN_DPI: u16 = 100;
 /// The highest DPI any supported device takes; each device's own maximum is
 /// in its spec.
-pub const MAX_DPI: u16 = 30000;
+/// The highest DPI any supported device takes (the Naga V3 Pro). Each
+/// device's own maximum is in its spec.
+pub const MAX_DPI: u16 = 50000;
 pub const IPC_MAX_MESSAGE_BYTES: u32 = 1_048_576;
 pub const ANALOG_PRESS_RATIO: f32 = 0.40;
 pub const ANALOG_RELEASE_RATIO: f32 = 0.30;

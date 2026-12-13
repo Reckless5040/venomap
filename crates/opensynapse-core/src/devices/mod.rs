@@ -76,6 +76,10 @@ pub struct Caps {
     pub poll_rates: &'static [u16],
     /// The zones the device is lit in. Empty: lit as a whole.
     pub zones: &'static [Zone],
+    /// Whether OpenRazer lights the `Grid` zone through the device's own
+    /// lighting matrix (the Naga V2 and V3 Pro) rather than a "right side"
+    /// zone of its own (the Naga Left-Handed).
+    pub grid_on_matrix: bool,
 }
 
 impl Caps {
@@ -84,6 +88,7 @@ impl Caps {
         dpi_max: None,
         poll_rates: &[],
         zones: &[],
+        grid_on_matrix: false,
     };
 }
 
@@ -104,6 +109,9 @@ pub struct DeviceSpec {
     /// daemon holds it, for keys that only report that way.
     pub needs_driver_mode: bool,
     pub extra_input: Option<ExtraInput>,
+    /// The USB interface whose hidraw node reports side plate swaps, on a
+    /// mouse with swappable side plates.
+    pub side_plate_interface: Option<u8>,
     pub normal_mode_hint: NormalModeHint,
     /// The USB interfaces whose evdev nodes the daemon holds. `None` holds
     /// every node the device has. An empty list holds nothing: the daemon
@@ -120,11 +128,12 @@ pub fn all() -> &'static [DeviceSpec] {
     &REGISTRY
 }
 
-static REGISTRY: [DeviceSpec; 5] = [
+static REGISTRY: [DeviceSpec; 6] = [
     tartarus::V2_SPEC,
     tartarus::PRO_SPEC,
     tartarus::V2_PRO_SPEC,
     naga::LEFT_HANDED_SPEC,
+    naga::V3_PRO_SPEC,
     pro_click::V2_SPEC,
 ];
 

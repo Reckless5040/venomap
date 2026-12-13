@@ -77,6 +77,9 @@ pub enum Method {
     SetPerformance,
     /// Sets the lighting of one zone of a profile.
     SetZoneLighting,
+    /// Says which side plate is on the mouse, for when the daemon has not
+    /// seen it swapped.
+    SetSidePlate,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

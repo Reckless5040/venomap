@@ -43,6 +43,24 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: Theme.spaceXl
             spacing: Theme.spaceMd
+            // Which side plate is on, on a mouse that takes plates. Swapping
+            // a plate sets this by itself; it is here for a fresh start.
+            RowLayout {
+                visible: panel.v.sidePlate !== null
+                spacing: Theme.spaceSm
+                SectionLabel {
+                    text: "Side plate"
+                }
+                Repeater {
+                    model: panel.v.sidePlate ? panel.v.sidePlate.plates : []
+                    delegate: CapButton {
+                        required property var modelData
+                        variant: modelData.selected ? "selected" : "quiet"
+                        text: modelData.label
+                        onClicked: panel.backend.send("sidePlate", JSON.stringify(modelData.id))
+                    }
+                }
+            }
             DeviceCanvas {
                 Layout.fillWidth: true
                 Layout.fillHeight: true

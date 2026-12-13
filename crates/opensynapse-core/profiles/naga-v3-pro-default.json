@@ -1,0 +1,16 @@
+{
+  "id": "naga-v3-pro-default",
+  "name": "Default",
+  "game": "default",
+  "device_models": ["naga-v3-pro"],
+  "bindings": {
+    "naga_tilt_left": { "type": "mouse", "scroll": "left" },
+    "naga_tilt_right": { "type": "mouse", "scroll": "right" },
+    "naga_edge_front": { "type": "dpi_up" },
+    "naga_edge_back": { "type": "dpi_down" },
+    "naga_top_front": { "type": "dpi_cycle" },
+    "naga_top_back": { "type": "next_profile" }
+  },
+  "lighting": {"effect": "spectrum", "brightness": 100},
+  "performance": { "dpi_stages": [800, 1600, 3200], "active_stage": 1, "poll_hz": 1000 }
+}

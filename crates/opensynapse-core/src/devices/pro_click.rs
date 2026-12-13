@@ -20,6 +20,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
     keymap: KeyMap::empty,
     needs_driver_mode: false,
     extra_input: None,
+    side_plate_interface: None,
     normal_mode_hint: NormalModeHint::None,
     grab_interfaces: Some(&[]),
     // OpenRazer's RazerProClickV2Wired / Wireless. The mouse is lit as one
@@ -29,6 +30,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
         dpi_max: Some(30000),
         poll_rates: &[125, 250, 500, 1000],
         zones: &[],
+        grid_on_matrix: false,
     },
     default_profile: "pro-click-v2-default",
 };

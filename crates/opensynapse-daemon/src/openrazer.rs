@@ -70,8 +70,12 @@ impl LightingClient for OpenRazerClient {
 
     fn apply_zone(&mut self, zone: Zone, lighting: &Lighting) -> Result<(), ErrorCode> {
         let (vid, pid) = (self.vid, self.pid);
+        let grid_on_matrix = zone == Zone::Grid && grid_is_on_matrix(vid, pid);
         off_tokio(|| {
             with_dbus_device(vid, pid, |conn, path| {
+                if grid_on_matrix {
+                    return apply_dbus_matrix_grid(conn, path, lighting);
+                }
                 apply_dbus_zone(conn, path, zone, lighting)
             })
         })
@@ -223,6 +227,16 @@ fn apply_dbus_device(
     path: &str,
     lighting: &Lighting,
 ) -> Result<(), ErrorCode> {
+    apply_dbus_matrix_effect(conn, path, lighting)?;
+    apply_dbus_brightness(conn, path, lighting)
+}
+
+/// Sets the effect on the device's lighting matrix.
+fn apply_dbus_matrix_effect(
+    conn: &zbus::blocking::Connection,
+    path: &str,
+    lighting: &Lighting,
+) -> Result<(), ErrorCode> {
     let rgb = lighting.color.unwrap_or(FALLBACK_RGB);
     match lighting.effect {
         LightingEffect::None => {
@@ -258,6 +272,15 @@ fn apply_dbus_device(
             )?;
         }
     }
+    Ok(())
+}
+
+/// Sets the brightness of the device's lighting matrix.
+fn apply_dbus_brightness(
+    conn: &zbus::blocking::Connection,
+    path: &str,
+    lighting: &Lighting,
+) -> Result<(), ErrorCode> {
     conn.call_method(
         Some(OPENRAZER_BUS_NAME),
         path,
@@ -265,8 +288,8 @@ fn apply_dbus_device(
         "setBrightness",
         &(f64::from(lighting.brightness),),
     )
-    .map_err(|_| ErrorCode::Lighting)?;
-    Ok(())
+    .map(|_| ())
+    .map_err(|_| ErrorCode::Lighting)
 }
 
 /// Runs `f` on the OpenRazer device with these USB ids.
@@ -320,6 +343,40 @@ fn dbus_call<A: zbus::zvariant::DynamicType + serde::Serialize>(
 
 /// Lights one zone of a mouse through OpenRazer's per-zone interfaces,
 /// whose methods carry the zone's name: `setLogoStatic`, `setScrollWave`.
+/// Whether the device lights its `Grid` zone through its lighting matrix
+/// (the Naga V3 Pro) rather than a side zone of its own.
+fn grid_is_on_matrix(vid: Option<u16>, pid: Option<u16>) -> bool {
+    match (vid, pid) {
+        (Some(vid), Some(pid)) => opensynapse_core::devices::from_usb(vid, pid)
+            .is_some_and(|spec| spec.caps.grid_on_matrix),
+        _ => false,
+    }
+}
+
+/// Lights a grid that OpenRazer drives as the device's lighting matrix.
+/// That matrix has no wave, no starlight and no brightness of its own on
+/// these mice, so wave shows as spectrum and starlight as a steady colour,
+/// and the brightness is left as it is.
+fn apply_dbus_matrix_grid(
+    conn: &zbus::blocking::Connection,
+    path: &str,
+    lighting: &Lighting,
+) -> Result<(), ErrorCode> {
+    let effect = match lighting.effect {
+        LightingEffect::Wave => LightingEffect::Spectrum,
+        LightingEffect::Starlight => LightingEffect::Static,
+        effect => effect,
+    };
+    apply_dbus_matrix_effect(
+        conn,
+        path,
+        &Lighting {
+            effect,
+            ..lighting.clone()
+        },
+    )
+}
+
 fn apply_dbus_zone(
     conn: &zbus::blocking::Connection,
     path: &str,
@@ -552,5 +609,13 @@ mod tests {
         let _ = naga.available();
         let tartarus = OpenRazerClient::new(Some(USB_VID_RAZER), Some(USB_PID_TARTARUS_V2));
         let _ = tartarus.available();
+    }
+
+    #[test]
+    fn only_the_v3_pro_lights_its_grid_through_the_matrix() {
+        assert!(grid_is_on_matrix(Some(USB_VID_RAZER), Some(0x00e8)));
+        assert!(grid_is_on_matrix(Some(USB_VID_RAZER), Some(0x00e7)));
+        assert!(!grid_is_on_matrix(Some(USB_VID_RAZER), Some(0x008d)));
+        assert!(!grid_is_on_matrix(None, None));
     }
 }

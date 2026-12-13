@@ -9,11 +9,11 @@ use opensynapse_core::record::{RecordOutcome, Recorder};
 use opensynapse_core::remap::RemapEngine;
 use opensynapse_core::store::{
     copy_on_apply, delete_user_profile, list_user_profile_ids, read_active_id, read_user_profile,
-    revert_to_shipped, write_active_id, write_profile, write_stick_rotation,
+    revert_to_shipped, write_active_id, write_profile, write_side_plate, write_stick_rotation,
 };
 use opensynapse_core::types::{
     Action, DeviceModel, GameId, KeyId, KeyToken, Lighting, Modifier, MouseButton, MouseTarget,
-    Performance, Profile, ProfileSwitch, ScrollDir, StickMode, Zone,
+    Performance, Profile, ProfileSwitch, ScrollDir, SidePlate, StickMode, Zone,
 };
 use opensynapse_core::validate::{profile_id_for_name, valid_stick_rotation};
 use serde_json::{json, Value};
@@ -44,6 +44,9 @@ pub struct DaemonState<L: LightingClient> {
     pub grab_conflict: Option<String>,
     /// The thumbstick rotation, kept here so a fresh engine gets it too.
     pub stick_rotation_deg: i32,
+    /// The side plate on the mouse, on a mouse that takes one: the last one
+    /// it reported, or that the window said.
+    pub side_plate: Option<SidePlate>,
     /// Where DPI keys have left the device since its profile was applied.
     pub dpi: DpiState,
 }
@@ -110,6 +113,7 @@ pub fn handle_request<L: LightingClient>(
         Method::QuitDaemon => Ok(json!({ "stopping": true })),
         Method::SetStickMode => set_stick_mode(state, &params),
         Method::SetStickRotation => set_stick_rotation(state, &params),
+        Method::SetSidePlate => set_side_plate(state, &params),
         Method::SetPerformance => set_performance(state, &params),
         Method::SetZoneLighting => set_zone_lighting(state, &params),
         // The server answers this one; a state alone cannot.
@@ -157,6 +161,7 @@ fn get_status<L: LightingClient>(state: &DaemonState<L>) -> Value {
             "vid": vid,
             "pid": pid,
             "slot": state.slot,
+            "side_plate": state.side_plate,
         },
         "openrazer": { "available": state.openrazer_available },
         "active_profile_id": state.active_id,
@@ -523,6 +528,24 @@ fn set_stick_rotation<L: LightingClient>(
     Ok(json!({ "degrees": degrees }))
 }
 
+/// The window says which side plate is on: the mouse only reports a plate
+/// when one is swapped, so after a fresh start the daemon may not know.
+fn set_side_plate<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    if state.slot.spec().side_plate_interface.is_none() {
+        return Err(ErrorCode::InvalidProfile);
+    }
+    let plate: SidePlate = params
+        .get("plate")
+        .and_then(|value| serde_json::from_value(value.clone()).ok())
+        .ok_or(ErrorCode::InvalidProfile)?;
+    write_side_plate(&state.paths, state.slot, plate)?;
+    state.side_plate = Some(plate);
+    Ok(json!({ "side_plate": plate }))
+}
+
 fn start_record<L: LightingClient>(
     state: &mut DaemonState<L>,
     params: &Value,
@@ -820,6 +843,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            side_plate: None,
             dpi: Default::default(),
         }
     }
@@ -1273,6 +1297,30 @@ mod tests {
     }
 
     #[test]
+    fn the_window_can_say_which_side_plate_is_on_and_it_is_kept() {
+        use opensynapse_core::store::read_side_plate;
+        use opensynapse_core::types::SidePlate;
+        let mut st = state();
+        // A keypad takes no side plate.
+        assert!(handle_request(&mut st, Method::SetSidePlate, json!({"plate": "six"}), 0).is_err());
+        st.slot = DeviceModel::NagaV3Pro;
+        let reply =
+            handle_request(&mut st, Method::SetSidePlate, json!({"plate": "six"}), 1).unwrap();
+        assert_eq!(reply["side_plate"], "six");
+        assert_eq!(st.side_plate, Some(SidePlate::Six));
+        assert_eq!(
+            read_side_plate(&st.paths, DeviceModel::NagaV3Pro),
+            Some(SidePlate::Six)
+        );
+        let status = handle_request(&mut st, Method::GetStatus, json!({}), 2).unwrap();
+        assert_eq!(status["device"]["side_plate"], "six");
+        assert!(
+            handle_request(&mut st, Method::SetSidePlate, json!({"plate": "nine"}), 3).is_err(),
+            "no such plate"
+        );
+    }
+
+    #[test]
     fn a_custom_profile_can_be_applied_and_edited_like_any_other() {
         let mut st = state();
         let id = create(&mut st, "Mine");
@@ -1542,6 +1590,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            side_plate: None,
             dpi: Default::default(),
         };
         let v = handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();

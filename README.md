@@ -11,6 +11,7 @@ Supported devices:
 | Tartarus V2 Pro | `1532:02eb` | keypad with a thumbstick |
 | Naga Left-Handed Edition | `1532:008d` | mouse: 12-button thumb grid, tilt wheel, DPI |
 | Pro Click V2 | `1532:00d0` wired, `1532:00d1` receiver | mouse: DPI, polling rate and lighting; buttons not remapped |
+| Naga V3 Pro (2-, 6- and 12-button side plates) | `1532:00e7` wired, `1532:00e8` receiver | mouse: swappable side plate (12, 6 or 2 buttons), wheel tilt, two buttons behind the wheel and two on the left click's edge, DPI, polling rate, lighting |
 
 ![The OpenSynapse window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
 
@@ -109,6 +110,16 @@ The Performance tab sets up to five DPI stages, the stage a profile starts on, a
 The Pro Click V2 gets a Performance tab and a Lighting tab, and no Keys tab. OpenSynapse sets its DPI stages, the stage a profile starts on, its polling rate and its lighting through OpenRazer, and holds none of its input: the pointer, the clicks and the side buttons go straight to the desktop. The side buttons report on the same input node as pointer motion, which OpenSynapse leaves alone, so they are not remapped.
 
 The mouse works wired and through its USB receiver, with one set of profiles for both. Bluetooth is not handled. The mouse is lit as one zone.
+
+## Naga V3 Pro
+
+The Naga V3 Pro is handled with any of its side plates. Like the Naga Left-Handed it runs in OpenRazer's driver mode, where every button reports as a key of its own: the side plate, the wheel tilt, the two buttons behind the wheel and the two on the left click's outer edge. Without driver mode the edge buttons change DPI, the front button behind the wheel switches the scroll mode and the back one does nothing, all inside the mouse, so none of those could be remapped.
+
+The default profile gives the buttons back what they did on their own where it can: the tilt scrolls sideways and the edge buttons step DPI up and down. The buttons behind the wheel cycle DPI and step to the next profile; rebind them as you like. An unbound button sends what driver mode gives it (F13, F14, keypad `/`, F18).
+
+The tilt also arrives as F15 and F16 on the pointer's own input node, which OpenSynapse never holds, so applications see those two keys as well as whatever the tilt is bound to. The grid's lighting goes through OpenRazer's whole-device effects, which have no wave, starlight or brightness on this mouse: wave shows as spectrum and starlight as a steady colour.
+
+All three side plates work. The mouse reports a swap, and the Keys tab then draws the plate that is on; it says nothing at other times, so after a fresh start the Keys tab offers a side plate picker to set it. The 6-button plate's buttons are the 12-button plate's 1 to 6, numbered round the ring, and share their bindings. The 2-button plate's buttons send the mouse's own Back and Forward on the pointer's node, so they stay Back and Forward and are not remapped.
 
 ## Game rules
 
@@ -212,13 +223,14 @@ People look for this tool under many names. Every one of these describes OpenSyn
 - Razer Tartarus V2 Linux, Tartarus Pro Linux, Tartarus V2 Pro Linux, Razer keypad Linux
 - Razer Naga Left-Handed Linux, Naga thumb grid remap, Razer mouse DPI on Linux
 - Razer Pro Click V2 Linux, Pro Click V2 DPI and lighting
+- Razer Naga V3 Pro Linux, Naga V3 Pro side buttons remap
 - Razer keypad remapper, keypad rebind, key remapping, macro editor
 - OpenRazer GUI, OpenRazer keypad support, OpenRazer profile manager
 - Razer RGB lighting on Linux, Chroma lighting without Windows
 - Per-game key profiles for Counter-Strike 2, Deadlock, Diablo 4, Elden Ring, Final Fantasy XIV,
   Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft
 
-Not supported yet: the Naga V3 Pro, the Razer Orbweaver, the Razer Nostromo and the first
+Not supported yet: the Razer Orbweaver, the Razer Nostromo and the first
 Tartarus. Only the devices in the table at the top are handled.
 
 ## License

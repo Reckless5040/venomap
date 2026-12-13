@@ -16,7 +16,8 @@
 //! type; only the hidraw-only keys go quiet until it is replugged.
 
 use opensynapse_core::constants::USB_VID_RAZER;
-use opensynapse_core::devices::{DeviceSpec, HidDecoder};
+use opensynapse_core::devices::{naga::side_plate_report, DeviceSpec, HidDecoder};
+use opensynapse_core::types::SidePlate;
 use std::fs::{self, File, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, RawFd};
@@ -45,6 +46,9 @@ pub struct HidPaths {
     pub hidraw: Option<PathBuf>,
     /// OpenRazer's `device_mode` sysfs node.
     pub device_mode: Option<PathBuf>,
+    /// The hidraw node that reports side plate swaps, on a mouse that
+    /// takes side plates.
+    pub side_plate: Option<PathBuf>,
 }
 
 /// Finds a device's extra input hidraw node and its device_mode node, for
@@ -75,6 +79,11 @@ pub fn find_hid_paths(spec: &DeviceSpec, pid: u16) -> HidPaths {
         if let Some(extra) = spec.extra_input {
             if out.hidraw.is_none() && interface_number(&dir) == Some(extra.interface) {
                 out.hidraw = hidraw_node(&dir);
+            }
+        }
+        if let Some(interface) = spec.side_plate_interface {
+            if out.side_plate.is_none() && interface_number(&dir) == Some(interface) {
+                out.side_plate = hidraw_node(&dir);
             }
         }
     }
@@ -178,10 +187,52 @@ impl HidReader {
     }
 }
 
+/// Reads a mouse's side plate swaps from its hidraw node.
+pub struct SidePlateReader {
+    file: File,
+}
+
+impl SidePlateReader {
+    pub fn open(path: &Path) -> std::io::Result<Self> {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(path)?;
+        Ok(Self { file })
+    }
+
+    pub fn raw_fd(&self) -> RawFd {
+        self.file.as_raw_fd()
+    }
+
+    /// The plate the last swap waiting on the node put on, if one did. A
+    /// plate taken off and not yet replaced says nothing. `Err` means the
+    /// node is gone.
+    pub fn read_swap(&mut self) -> std::io::Result<Option<SidePlate>> {
+        let mut plate = None;
+        let mut buf = [0u8; REPORT_BUFFER];
+        loop {
+            match self.file.read(&mut buf) {
+                Ok(0) => return Err(ErrorKind::UnexpectedEof.into()),
+                Ok(n) => {
+                    if let Some(Some(on)) = side_plate_report(&buf[..n]) {
+                        plate = Some(on);
+                    }
+                }
+                Err(err) if err.kind() == ErrorKind::WouldBlock => return Ok(plate),
+                Err(err) if err.kind() == ErrorKind::Interrupted => continue,
+                Err(err) => return Err(err),
+            }
+        }
+    }
+}
+
 /// What the daemon holds for a grabbed device beyond its evdev nodes: its
 /// driver mode and its hidraw reader.
 pub struct ExtraInput {
     pub reader: Option<HidReader>,
+    /// The node that reports side plate swaps, if the mouse takes plates.
+    pub side_plate: Option<SidePlateReader>,
     device_mode: Option<PathBuf>,
     last_assert: Option<Instant>,
 }
@@ -194,6 +245,7 @@ impl ExtraInput {
     pub fn start(spec: &DeviceSpec, paths: HidPaths, problems: &mut Vec<String>) -> Self {
         let mut extra = Self {
             reader: None,
+            side_plate: None,
             device_mode: None,
             last_assert: None,
         };
@@ -228,6 +280,19 @@ impl ExtraInput {
                     "{} hidraw: interface {} not found",
                     spec.name, extra_spec.interface
                 )),
+            }
+        }
+        if spec.side_plate_interface.is_some() {
+            match &paths.side_plate {
+                Some(path) => match SidePlateReader::open(path) {
+                    Ok(reader) => extra.side_plate = Some(reader),
+                    Err(err) => problems.push(format!(
+                        "{} side plate hidraw {}: {err}",
+                        spec.name,
+                        path.display()
+                    )),
+                },
+                None => problems.push(format!("{} side plate: hidraw node not found", spec.name)),
             }
         }
         extra

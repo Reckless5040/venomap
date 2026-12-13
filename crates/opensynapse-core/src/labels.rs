@@ -166,6 +166,8 @@ pub fn key_display_name(id: KeyId) -> String {
         KeyId::NagaTopFront => String::from("Top front"),
         KeyId::NagaTopBack => String::from("Top back"),
         KeyId::NagaBottom => String::from("Underside"),
+        KeyId::NagaEdgeFront => String::from("Edge front"),
+        KeyId::NagaEdgeBack => String::from("Edge back"),
     }
 }
 
@@ -258,6 +260,7 @@ pub fn key_position_text(id: KeyId) -> String {
             KeyId::NagaTiltLeft | KeyId::NagaTiltRight => POSITION_WHEEL,
             KeyId::NagaTopFront | KeyId::NagaTopBack => "behind the wheel",
             KeyId::NagaBottom => "underside",
+            KeyId::NagaEdgeFront | KeyId::NagaEdgeBack => "left click edge",
             _ => "thumb grid",
         });
     }

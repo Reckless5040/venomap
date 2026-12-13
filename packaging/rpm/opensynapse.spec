@@ -26,8 +26,8 @@ Obsoletes:      opennaga < 1:0
 %description
 OpenSynapse remaps Razer devices on Linux and sets their DPI, polling rate
 and lighting through OpenRazer: the Tartarus V2, Tartarus Pro and Tartarus
-V2 Pro keypads, the Naga Left-Handed Edition mouse, and the Pro Click V2
-mouse (DPI, polling rate and lighting only). A tray daemon does
+V2 Pro keypads, the Naga Left-Handed Edition and Naga V3 Pro mice, and the
+Pro Click V2 mouse (DPI, polling rate and lighting only). A tray daemon does
 the remapping for every connected device at once; a settings window edits
 the profiles of each. Keys and buttons can send keys, shortcuts, mouse
 buttons, scrolling, macros, repeats, DPI changes or profile switches.

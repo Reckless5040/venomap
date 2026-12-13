@@ -27,7 +27,11 @@ const STICK_CARDINALS: [KeyId; 4] = [
 /// Each diagonal, with the two directions it lies between.
 const STICK_DIAGONALS: [(KeyId, KeyId, KeyId); 4] = [
     (KeyId::AnalogUpRight, KeyId::AnalogUp, KeyId::AnalogRight),
-    (KeyId::AnalogDownRight, KeyId::AnalogDown, KeyId::AnalogRight),
+    (
+        KeyId::AnalogDownRight,
+        KeyId::AnalogDown,
+        KeyId::AnalogRight,
+    ),
     (KeyId::AnalogDownLeft, KeyId::AnalogDown, KeyId::AnalogLeft),
     (KeyId::AnalogUpLeft, KeyId::AnalogUp, KeyId::AnalogLeft),
 ];

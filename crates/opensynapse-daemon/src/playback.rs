@@ -200,6 +200,7 @@ mod tests {
             uinput_ok: true,
             grab_conflict: None,
             stick_rotation_deg: 0,
+            side_plate: None,
             dpi: Default::default(),
         }
     }

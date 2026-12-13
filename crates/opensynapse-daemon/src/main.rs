@@ -12,11 +12,11 @@ use opensynapse_core::paths::Paths;
 use opensynapse_core::record::RecordReason;
 use opensynapse_core::remap::{Clock, RawEvent, RemapEngine};
 use opensynapse_core::store::read_active_id;
-use opensynapse_core::store::read_stick_rotation;
-use opensynapse_core::types::{DeviceModel, MouseButton, ScrollDir};
+use opensynapse_core::store::{read_side_plate, read_stick_rotation, write_side_plate};
+use opensynapse_core::types::{DeviceModel, MouseButton, ScrollDir, SidePlate};
 use opensynapse_daemon::device::{
     busy_decision, classify_device_io, detect_status, device_ui_state, enumerate_supported,
-    grab_conflict_status_value, lookup_event_holders, pick_first, scan_interval_ms,
+    grab_conflict_status_value, lookup_event_holders, pick_first, pid_rank, scan_interval_ms,
     snapshot_changed, BusyDecision, DetectStatus, Detected, DeviceIoKind, DeviceUiState,
 };
 use opensynapse_daemon::extra_input::{
@@ -43,7 +43,7 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::signal::unix::{signal, Signal, SignalKind};
 use tokio::sync::broadcast;
 
@@ -132,6 +132,7 @@ fn device_event_params<L: LightingClient>(state: &DaemonState<L>) -> serde_json:
             "vid": usb_id_hex(USB_VID_RAZER),
             "pid": usb_id_hex(state.usb_pid.unwrap_or(model.usb_pid())),
             "slot": state.slot,
+            "side_plate": state.side_plate,
         }),
         None => json!({
             "present": true, "model": null, "vid": null, "pid": null, "slot": state.slot,
@@ -232,6 +233,9 @@ async fn run() -> Result<(), ErrorCode> {
                     uinput_ok,
                     grab_conflict: None,
                     stick_rotation_deg,
+                    side_plate: spec
+                        .side_plate_interface
+                        .and(read_side_plate(&paths, spec.model)),
                     dpi: Default::default(),
                 };
                 let (events, _) = broadcast::channel(64);
@@ -413,6 +417,11 @@ fn device_loop(
     // A device whose spec holds nothing (lighting and performance only) has
     // no node whose read fails when it is unplugged, so it is looked for.
     let holds_nothing = model.spec().holds_nothing();
+    // A mouse that comes wired and through a receiver is held on the
+    // connection it ranks first. While the receiver is held, look now and
+    // then for the cable, which takes over when it is plugged in.
+    let has_two_connections = model.usb_pids().len() > 1;
+    let mut last_connection_check = Instant::now();
 
     while !quit.load(Ordering::SeqCst) {
         poll_record_timeout(&state, &events);
@@ -557,6 +566,26 @@ fn device_loop(
             }
         }
 
+        if has_two_connections && last_connection_check.elapsed() >= CONNECTION_CHECK_INTERVAL {
+            last_connection_check = Instant::now();
+            let better = grabbed_ids.is_some_and(|(_, held_pid, _)| {
+                enumerate_supported().iter().any(|detected| {
+                    detected.model == model
+                        && pid_rank(model, detected.pid) < pid_rank(model, held_pid)
+                })
+            });
+            if better {
+                // Let go of the receiver without saying the mouse went away:
+                // the next pass takes the cable and reports it.
+                release_held_input(&state, &sink, &epoch);
+                drop_extra(&mut extra, &mut boot_idx);
+                grabbed.clear();
+                grabbed_ids = None;
+                grabbed_nodes.clear();
+                continue;
+            }
+        }
+
         let mut pending = Vec::new();
         let mut disconnect = false;
         let mut normal_mode_seen = false;
@@ -611,14 +640,30 @@ fn device_loop(
                     }
                 }
             }
+            if let Some(reader) = held.side_plate.as_mut() {
+                match reader.read_swap() {
+                    Ok(Some(plate)) => on_side_plate(&state, &events, plate),
+                    Ok(None) => {}
+                    Err(err) => {
+                        log::write(
+                            &ErrorCode::Io.log_line(Some(&format!("side plate hidraw: {err}"))),
+                        );
+                        held.side_plate = None;
+                    }
+                }
+            }
         }
         if pending.is_empty() {
             tick_remap(&state, &sink, &epoch);
-            let extra_fd = extra
+            let extra_fds: Vec<i32> = extra
                 .as_ref()
-                .and_then(|extra| extra.reader.as_ref())
-                .map(|reader| reader.raw_fd());
-            wait_for_input(&grabbed, extra_fd, idle_sleep(&state));
+                .map(|extra| {
+                    let hid = extra.reader.as_ref().map(|reader| reader.raw_fd());
+                    let plate = extra.side_plate.as_ref().map(|reader| reader.raw_fd());
+                    hid.into_iter().chain(plate).collect()
+                })
+                .unwrap_or_default();
+            wait_for_input(&grabbed, &extra_fds, idle_sleep(&state));
             continue;
         }
         for (ev_type, code, value) in pending {
@@ -659,12 +704,15 @@ fn tick_remap(
 /// sends hundreds of events a second, and a reader that sleeps through them
 /// both lags and overflows the kernel's buffer, losing the stick's return to
 /// the centre.
-fn wait_for_input(devices: &[evdev::Device], extra_fd: Option<i32>, timeout: Duration) {
+/// How often a device held through its receiver looks for its cable.
+const CONNECTION_CHECK_INTERVAL: Duration = Duration::from_secs(1);
+
+fn wait_for_input(devices: &[evdev::Device], extra_fds: &[i32], timeout: Duration) {
     use std::os::fd::AsRawFd;
     let mut fds: Vec<libc::pollfd> = devices
         .iter()
         .map(|device| device.as_raw_fd())
-        .chain(extra_fd)
+        .chain(extra_fds.iter().copied())
         .map(|fd| libc::pollfd {
             fd,
             events: libc::POLLIN,
@@ -679,6 +727,24 @@ fn wait_for_input(devices: &[evdev::Device], extra_fd: Option<i32>, timeout: Dur
     unsafe {
         libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout_ms);
     }
+}
+
+/// The mouse reported a side plate going on: remember it for the next
+/// start, and tell the window, which draws that plate's buttons.
+fn on_side_plate(
+    state: &Mutex<DaemonState<DaemonLighting>>,
+    events: &broadcast::Sender<opensynapse_core::ipc::EventMsg>,
+    plate: SidePlate,
+) {
+    let mut st = state.lock().expect("daemon state");
+    if st.side_plate == Some(plate) {
+        return;
+    }
+    st.side_plate = Some(plate);
+    if let Err(code) = write_side_plate(&st.paths, st.slot, plate) {
+        log::write(&code.log_line(Some("side plate")));
+    }
+    emit_event(events, EventMethod::DeviceChanged, device_event_params(&st));
 }
 
 /// Lets go of a device's extras when it goes away. The device is gone, so

@@ -1,6 +1,6 @@
 use crate::error::ErrorCode;
 use crate::paths::Paths;
-use crate::types::{DeviceModel, Profile};
+use crate::types::{DeviceModel, Profile, SidePlate};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -20,6 +20,11 @@ pub struct AppStateFile {
     /// setting for every profile, because it follows the player's hand.
     #[serde(default)]
     pub stick_rotation_deg: i32,
+    /// The side plate last seen on each mouse that takes one. The mouse
+    /// only says which plate it has when one is swapped, so this is what a
+    /// fresh start goes by.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub side_plates: BTreeMap<DeviceModel, SidePlate>,
 }
 
 /// Profiles live as `<id>.json`. One constant, used to write the path and to
@@ -196,6 +201,23 @@ pub fn read_active_id(paths: &Paths, model: DeviceModel) -> Result<Option<String
 pub fn write_stick_rotation(paths: &Paths, degrees: i32) -> Result<(), ErrorCode> {
     let mut state = read_state(paths).unwrap_or_default();
     state.stick_rotation_deg = degrees;
+    write_state(paths, &state)
+}
+
+/// The side plate last seen on `model`, if any.
+pub fn read_side_plate(paths: &Paths, model: DeviceModel) -> Option<SidePlate> {
+    read_state(paths)
+        .ok()
+        .and_then(|state| state.side_plates.get(&model).copied())
+}
+
+pub fn write_side_plate(
+    paths: &Paths,
+    model: DeviceModel,
+    plate: SidePlate,
+) -> Result<(), ErrorCode> {
+    let mut state = read_state(paths).unwrap_or_default();
+    state.side_plates.insert(model, plate);
     write_state(paths, &state)
 }
 

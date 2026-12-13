@@ -798,7 +798,8 @@ impl V2ProDrawing {
         // analog stick has no direction keys, so none of this is drawn.
         let chips = dpad_chips(self.stick_mode);
         let chip_of = |id: KeyId| chips.iter().find(|(k, _)| *k == id).map(|(_, c)| *c);
-        let (Some(down_chip), Some(up_chip)) = (chip_of(KeyId::AnalogDown), chip_of(KeyId::AnalogUp))
+        let (Some(down_chip), Some(up_chip)) =
+            (chip_of(KeyId::AnalogDown), chip_of(KeyId::AnalogUp))
         else {
             return;
         };
@@ -885,8 +886,7 @@ mod tests {
     #[test]
     fn every_v2_pro_key_is_labelled_once_and_the_stick_follows_its_mode() {
         for mode in StickMode::ALL {
-            let labelled: Vec<KeyId> =
-                labelled_areas(mode).into_iter().map(|(id, _)| id).collect();
+            let labelled: Vec<KeyId> = labelled_areas(mode).into_iter().map(|(id, _)| id).collect();
             for key in KeyId::ALL {
                 let count = labelled.iter().filter(|id| **id == key).count();
                 let shown = DeviceModel::V2Pro.has_key(key)
@@ -935,7 +935,10 @@ mod tests {
                 Some(KeyId::StickClick)
             );
             for (id, chip) in dpad_chips(StickMode::Keys8) {
-                assert_eq!(hit_test(layout.to_canvas(chip.center()), size, StickMode::Keys8), Some(id));
+                assert_eq!(
+                    hit_test(layout.to_canvas(chip.center()), size, StickMode::Keys8),
+                    Some(id)
+                );
             }
         }
     }
@@ -983,7 +986,11 @@ mod tests {
             Point::new(280.0, 800.0),
             thumb(700.0, 680.0),
         ] {
-            assert_eq!(hit_test(layout.to_canvas(point), size, StickMode::Keys8), None, "{point:?}");
+            assert_eq!(
+                hit_test(layout.to_canvas(point), size, StickMode::Keys8),
+                None,
+                "{point:?}"
+            );
         }
     }
 

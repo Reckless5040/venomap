@@ -21,6 +21,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
     keymap: KeyMap::v2_and_pro,
     needs_driver_mode: false,
     extra_input: None,
+    side_plate_interface: None,
     normal_mode_hint: NormalModeHint::None,
     grab_interfaces: None,
     caps: Caps::KEYPAD,
@@ -47,6 +48,7 @@ pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
         interface: V2_PRO_THUMB_INTERFACE,
         decoder: thumb_decoder,
     }),
+    side_plate_interface: None,
     normal_mode_hint: NormalModeHint::KeysOnInterface(V2_PRO_BOOT_KEYBOARD_INTERFACE),
     grab_interfaces: None,
     caps: Caps {

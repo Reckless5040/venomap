@@ -19,15 +19,21 @@ pub enum DeviceModel {
     /// buttons are left alone.
     #[serde(rename = "pro-click-v2")]
     ProClickV2,
+    /// The Razer Naga V3 Pro (`1532:00e7` wired, `1532:00e8` through its
+    /// receiver), with its 12-button side plate: the grid, wheel tilt, two
+    /// buttons behind the wheel and two on the left click's outer edge.
+    #[serde(rename = "naga-v3-pro")]
+    NagaV3Pro,
 }
 
 impl DeviceModel {
-    pub const ALL: [DeviceModel; 5] = [
+    pub const ALL: [DeviceModel; 6] = [
         DeviceModel::V2,
         DeviceModel::Pro,
         DeviceModel::V2Pro,
         DeviceModel::NagaLeftHanded,
         DeviceModel::ProClickV2,
+        DeviceModel::NagaV3Pro,
     ];
     /// The Tartarus keypads, the models the shipped game profiles are for.
     pub const TARTARUS: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
@@ -202,6 +208,12 @@ pub enum KeyId {
     NagaTopBack,
     #[serde(rename = "naga_bottom")]
     NagaBottom,
+    /// The Naga V3 Pro's two buttons on the left click's outer edge, front
+    /// and back.
+    #[serde(rename = "naga_edge_front")]
+    NagaEdgeFront,
+    #[serde(rename = "naga_edge_back")]
+    NagaEdgeBack,
 }
 
 impl KeyId {
@@ -211,7 +223,7 @@ impl KeyId {
     /// plus the V2 Pro's 7 extra keys, stick click and 3 thumb buttons = 47,
     /// plus the Naga Left-Handed's 17 buttons = 64.
     /// Used by exhaustive tests and by the keypad widget's geometry check.
-    pub const ALL: [KeyId; 68] = [
+    pub const ALL: [KeyId; 70] = [
         KeyId::Kp01,
         KeyId::Kp02,
         KeyId::Kp03,
@@ -280,6 +292,8 @@ impl KeyId {
         KeyId::NagaTopFront,
         KeyId::NagaTopBack,
         KeyId::NagaBottom,
+        KeyId::NagaEdgeFront,
+        KeyId::NagaEdgeBack,
     ];
 
     /// The Naga Left-Handed's buttons.
@@ -303,7 +317,35 @@ impl KeyId {
                 | Self::NagaTopFront
                 | Self::NagaTopBack
                 | Self::NagaBottom
+                | Self::NagaEdgeFront
+                | Self::NagaEdgeBack
         )
+    }
+
+    /// A Naga thumb grid key's number, 1 to 12.
+    pub fn naga_grid_number(self) -> Option<usize> {
+        const GRID: [KeyId; 12] = [
+            KeyId::NagaGrid01,
+            KeyId::NagaGrid02,
+            KeyId::NagaGrid03,
+            KeyId::NagaGrid04,
+            KeyId::NagaGrid05,
+            KeyId::NagaGrid06,
+            KeyId::NagaGrid07,
+            KeyId::NagaGrid08,
+            KeyId::NagaGrid09,
+            KeyId::NagaGrid10,
+            KeyId::NagaGrid11,
+            KeyId::NagaGrid12,
+        ];
+        GRID.iter()
+            .position(|key| *key == self)
+            .map(|index| index + 1)
+    }
+
+    /// The Naga V3 Pro's buttons on the left click's edge.
+    pub fn is_naga_edge(self) -> bool {
+        matches!(self, Self::NagaEdgeFront | Self::NagaEdgeBack)
     }
 
     /// The wheel tilt, which only reports through the mouse's raw HID
@@ -905,6 +947,36 @@ pub enum GameId {
 }
 
 /// What the thumbstick does, chosen per profile.
+/// A swappable side plate, on the mice that take one (the Naga V3 Pro).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidePlate {
+    /// Two buttons, which send the mouse's own Back and Forward: they are
+    /// not remapped.
+    Two,
+    /// Six buttons in a ring, sending the twelve-button plate's 1 to 6.
+    Six,
+    /// Twelve buttons in four rows of three.
+    Twelve,
+}
+
+impl SidePlate {
+    pub const ALL: [SidePlate; 3] = [SidePlate::Two, SidePlate::Six, SidePlate::Twelve];
+
+    /// Whether `key` is on the mouse with this plate on. Only the grid
+    /// changes with the plate; every other key is always there.
+    pub fn has(self, key: KeyId) -> bool {
+        let Some(number) = key.naga_grid_number() else {
+            return true;
+        };
+        match self {
+            SidePlate::Two => false,
+            SidePlate::Six => number <= 6,
+            SidePlate::Twelve => true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StickMode {

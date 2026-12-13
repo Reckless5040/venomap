@@ -319,6 +319,34 @@ const NAGA_LEFT_HANDED_KEYS: &[(KeyId, u16, u16)] = &[
     (KeyId::NagaTiltRight, EV_KEY, NAGA_TILT_RIGHT_CODE),
 ];
 
+/// What the Naga V3 Pro (12-button plate) sends in driver mode, recorded
+/// from a real one through its receiver (1532:00e8); see
+/// docs/captures/naga-v3-pro-driver.log. The grid arrives on interface 2,
+/// the left click's edge and the buttons behind the wheel on interface 1.
+/// The tilt also sends F15 and F16 on interface 0, the pointer's node,
+/// which is never held, so it is read from that interface's HID report
+/// instead (see `devices::naga`).
+const NAGA_V3_PRO_KEYS: &[(KeyId, u16, u16)] = &[
+    (KeyId::NagaGrid01, EV_KEY, KEY_1),
+    (KeyId::NagaGrid02, EV_KEY, KEY_2),
+    (KeyId::NagaGrid03, EV_KEY, KEY_3),
+    (KeyId::NagaGrid04, EV_KEY, KEY_4),
+    (KeyId::NagaGrid05, EV_KEY, KEY_5),
+    (KeyId::NagaGrid06, EV_KEY, KEY_6),
+    (KeyId::NagaGrid07, EV_KEY, KEY_7),
+    (KeyId::NagaGrid08, EV_KEY, KEY_8),
+    (KeyId::NagaGrid09, EV_KEY, KEY_9),
+    (KeyId::NagaGrid10, EV_KEY, KEY_0),
+    (KeyId::NagaGrid11, EV_KEY, KEY_MINUS),
+    (KeyId::NagaGrid12, EV_KEY, KEY_EQUAL),
+    (KeyId::NagaEdgeFront, EV_KEY, KEY_F13),
+    (KeyId::NagaEdgeBack, EV_KEY, KEY_F14),
+    (KeyId::NagaTopFront, EV_KEY, KEY_KPSLASH),
+    (KeyId::NagaTopBack, EV_KEY, KEY_F18),
+    (KeyId::NagaTiltLeft, EV_KEY, NAGA_TILT_LEFT_CODE),
+    (KeyId::NagaTiltRight, EV_KEY, NAGA_TILT_RIGHT_CODE),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EvdevTuple {
     pub ev_type: u16,
@@ -343,6 +371,10 @@ impl KeyMap {
 
     pub fn naga_left_handed() -> Self {
         Self::from_table(NAGA_LEFT_HANDED_KEYS)
+    }
+
+    pub fn naga_v3_pro() -> Self {
+        Self::from_table(NAGA_V3_PRO_KEYS)
     }
 
     /// For a device with no keys to remap.

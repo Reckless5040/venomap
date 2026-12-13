@@ -16,7 +16,7 @@ use opensynapse_core::paths::Paths;
 use opensynapse_core::store;
 use opensynapse_core::types::{
     Action, DeviceModel, Edge, KeyId, KeyToken, Lighting, LightingEffect, MacroKind, MacroStep,
-    Modifier, MouseTarget, Performance, Profile, StickMode, Zone,
+    Modifier, MouseTarget, Performance, Profile, SidePlate, StickMode, Zone,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -123,6 +123,8 @@ pub enum Message {
     /// Moves the rotation slider; sent to the daemon on release.
     StickRotationChanged(i32),
     StickRotationReleased,
+    /// Says which side plate is on the mouse.
+    SidePlatePick(SidePlate),
     RevertProfile,
     FixPermissions,
     FixPermissionsDone(FixPermissionsOutcome),
@@ -269,6 +271,9 @@ pub struct App {
     pub stick_mode: StickMode,
     /// How far the stick is turned, the same for every profile.
     pub stick_rotation_deg: i32,
+    /// The side plate on the shown mouse, on one that takes plates: as the
+    /// daemon last heard from the mouse, or as picked here.
+    pub side_plate: Option<SidePlate>,
 }
 
 impl Default for App {
@@ -318,6 +323,7 @@ impl Default for App {
             renaming_profile: None,
             stick_mode: StickMode::default(),
             stick_rotation_deg: 0,
+            side_plate: None,
         }
     }
 }
@@ -667,6 +673,11 @@ impl App {
                     degrees.clamp(-STICK_ROTATION_MAX_DEG, STICK_ROTATION_MAX_DEG);
                 Task::none()
             }
+            Message::SidePlatePick(plate) => {
+                self.side_plate = Some(plate);
+                self.send(Method::SetSidePlate, json!({ "plate": plate }));
+                Task::none()
+            }
             Message::StickRotationReleased => {
                 self.send(
                     Method::SetStickRotation,
@@ -885,6 +896,7 @@ impl App {
             Some(DeviceModel::V2Pro) => theme::DEVICE_CONNECTED_V2_PRO,
             Some(DeviceModel::NagaLeftHanded) => theme::DEVICE_CONNECTED_NAGA_LEFT_HANDED,
             Some(DeviceModel::ProClickV2) => theme::DEVICE_CONNECTED_PRO_CLICK_V2,
+            Some(DeviceModel::NagaV3Pro) => theme::DEVICE_CONNECTED_NAGA_V3_PRO,
             None => theme::DEVICE_NOT_CONNECTED,
         }
     }
@@ -1214,6 +1226,9 @@ impl App {
         if self.device_present {
             self.ever_present = true;
         }
+        if let Some(plate) = device.get("side_plate") {
+            self.side_plate = serde_json::from_value(plate.clone()).ok();
+        }
         let model = device
             .get("model")
             .and_then(|v| serde_json::from_value::<DeviceModel>(v.clone()).ok());
@@ -1399,8 +1414,16 @@ impl App {
         }
         self.forget_in_flight();
         self.device = Some(model);
-        self.model = None;
-        self.device_present = false;
+        // The device list already says whether the new device is plugged
+        // in. Taking that now, rather than "not connected" until the status
+        // reply, keeps a connected device from flashing as disconnected.
+        let present = self
+            .devices
+            .iter()
+            .any(|row| row.model == model && row.present);
+        self.model = present.then_some(model);
+        self.device_present = present;
+        self.side_plate = None;
         self.profiles.clear();
         self.active_profile_id = None;
         self.selected_profile_id = None;
@@ -1613,7 +1636,11 @@ mod tests {
             });
         };
         reply(&mut app);
-        assert_eq!(app.lighting.color.map(|c| c[0]), Some(200), "kept, not reloaded");
+        assert_eq!(
+            app.lighting.color.map(|c| c[0]),
+            Some(200),
+            "kept, not reloaded"
+        );
         assert_eq!(app.lighting_in_flight, 1);
         reply(&mut app);
         assert_eq!(app.lighting_in_flight, 0, "every change answered");
@@ -1648,6 +1675,28 @@ mod tests {
         assert_eq!(app.lighting_in_flight, 1);
         let _ = app.update(Message::ZonePick(Zone::Scroll));
         assert_eq!(app.lighting_in_flight, 0);
+    }
+
+    #[test]
+    fn switching_to_a_connected_device_never_shows_it_disconnected() {
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2Pro);
+        app.model = Some(DeviceModel::V2Pro);
+        app.handle_result(
+            Some(Method::ListDevices),
+            json!({ "devices": [
+                { "model": "v2pro", "name": "Tartarus V2 Pro", "present": true },
+                { "model": "naga-left-handed", "name": "Naga Left-Handed", "present": true },
+            ]}),
+        );
+        let _ = app.update(Message::SelectDevice(DeviceModel::NagaLeftHanded));
+        // Before the daemon's status reply arrives.
+        assert!(app.device_present);
+        assert_eq!(app.model, Some(DeviceModel::NagaLeftHanded));
+        assert!(!app.keypad_faded());
+        assert!(!app.device_pill_text().contains("No device"));
     }
 
     #[test]
@@ -1690,6 +1739,10 @@ mod tests {
         let _ = app.update(Message::SelectDevice(DeviceModel::V2Pro));
         assert_eq!(app.device, Some(DeviceModel::V2Pro));
         assert!(app.profiles.is_empty() && app.bindings.is_empty());
+        assert!(
+            !app.device_present,
+            "the V2 Pro is listed unplugged, so it shows unplugged"
+        );
         app.handle_result(Some(Method::ListDevices), listed);
         assert_eq!(
             app.device,

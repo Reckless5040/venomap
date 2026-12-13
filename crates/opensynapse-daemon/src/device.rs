@@ -92,8 +92,26 @@ pub fn classify_input_id(vid: u16, pid: u16) -> Option<DeviceModel> {
     DeviceModel::from_usb_pid(pid)
 }
 
+/// How much the daemon wants a connection of `model`: the place of `pid`
+/// in the model's USB ids, so lower is better. A mouse that comes both wired
+/// and through a receiver lists the cable first, and while the cable is in
+/// the receiver stays listed but silent.
+pub fn pid_rank(model: DeviceModel, pid: u16) -> usize {
+    model
+        .usb_pids()
+        .iter()
+        .position(|candidate| *candidate == pid)
+        .unwrap_or(usize::MAX)
+}
+
+/// The device to hold: the first found, or of two connections to the same
+/// mouse, the one its model ranks first (the cable).
 pub fn pick_first(found: Vec<Detected>) -> Option<Detected> {
-    found.into_iter().next()
+    found
+        .into_iter()
+        .enumerate()
+        .min_by_key(|(index, detected)| (pid_rank(detected.model, detected.pid), *index))
+        .map(|(_, detected)| detected)
 }
 
 pub fn grab_conflict_message(os: &str) -> ErrorCode {
@@ -593,6 +611,29 @@ H: Handlers=sysrq kbd event273
         };
         let b = v2_detected(&[]);
         assert_eq!(pick_first(vec![a, b]).unwrap().model, DeviceModel::Pro);
+    }
+
+    #[test]
+    fn the_cable_wins_over_the_receiver_of_the_same_mouse() {
+        let receiver = Detected {
+            model: DeviceModel::NagaV3Pro,
+            vid: USB_VID_RAZER,
+            pid: 0x00e8,
+            nodes: vec![],
+            gamepad_nodes: vec![],
+        };
+        let cable = Detected {
+            pid: 0x00e7,
+            ..receiver.clone()
+        };
+        assert_eq!(
+            pick_first(vec![receiver.clone(), cable]).unwrap().pid,
+            0x00e7
+        );
+        assert_eq!(pick_first(vec![receiver]).unwrap().pid, 0x00e8);
+        assert!(
+            pid_rank(DeviceModel::NagaV3Pro, 0x00e7) < pid_rank(DeviceModel::NagaV3Pro, 0x00e8)
+        );
     }
 
     /// Trimmed from a real V2 Pro's /proc/bus/input/devices.

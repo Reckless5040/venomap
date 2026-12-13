@@ -4,11 +4,12 @@
 pub mod canvas;
 pub mod keypad;
 pub mod mouse;
+pub mod naga_v3_pro;
 pub mod trace;
 pub mod v2_pro;
 
 use canvas::{Op, Point, Rectangle, Size};
-use opensynapse_core::types::{Action, DeviceModel, KeyId, StickMode};
+use opensynapse_core::types::{Action, DeviceModel, KeyId, SidePlate, StickMode};
 use std::collections::BTreeMap;
 
 /// Which drawing a device gets.
@@ -19,6 +20,8 @@ pub enum Kind {
     Keypad(Option<DeviceModel>),
     /// The Naga Left-Handed.
     Mouse,
+    /// The Naga V3 Pro, with the side plate on it.
+    NagaV3Pro(SidePlate),
     /// The Tartarus V2 Pro, whose stick shows the direction keys its mode
     /// reads.
     V2Pro(StickMode),
@@ -53,6 +56,14 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             faded: scene.faded,
         }
         .draw(bounds),
+        Kind::NagaV3Pro(plate) => naga_v3_pro::NagaV3ProDrawing {
+            plate,
+            bindings: scene.bindings.clone(),
+            selected: scene.selected,
+            hovered: scene.hovered,
+            faded: scene.faded,
+        }
+        .draw(bounds),
         Kind::V2Pro(stick_mode) => v2_pro::V2ProDrawing {
             stick_mode,
             bindings: scene.bindings.clone(),
@@ -71,6 +82,7 @@ pub fn key_at(kind: Kind, x: f32, y: f32, width: f32, height: f32) -> Option<Key
     match kind {
         Kind::Keypad(model) => keypad::hit_test(point, size, model),
         Kind::Mouse => mouse::hit_test(point, size),
+        Kind::NagaV3Pro(plate) => naga_v3_pro::hit_test(point, size, plate),
         Kind::V2Pro(stick_mode) => v2_pro::hit_test(point, size, stick_mode),
     }
 }
