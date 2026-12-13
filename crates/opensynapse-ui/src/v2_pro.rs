@@ -24,7 +24,7 @@ use std::f32::consts::{FRAC_PI_4, TAU};
 
 /// The part of the deck's trace that is drawn (x, y, width, height), in the
 /// deck trace's units. Everything else is placed in these units too.
-const VIEW: (f32, f32, f32, f32) = (-6.0, 116.0, 916.0, 894.0);
+const VIEW: (f32, f32, f32, f32) = (-6.0, 116.0, 941.0, 894.0);
 /// How far the drawing may grow past one deck unit per pixel.
 const MAX_SCALE: f32 = 1.15;
 
@@ -102,7 +102,7 @@ const KEY_27_CAPTION: (f32, f32) = (400.0, 516.0);
 // it goes: its point `THUMB_ORIGIN` lands on deck point `THUMB_AT`, scaled
 // by `THUMB_SCALE`.
 const THUMB_ORIGIN: (f32, f32) = (45.0, 66.0);
-const THUMB_AT: (f32, f32) = (520.0, 600.0);
+const THUMB_AT: (f32, f32) = (545.0, 600.0);
 const THUMB_SCALE: f32 = 0.42;
 const MODULE: &str = "M215,68 C380,100 600,150 760,200 L950,250 L960,470 \
     C900,540 760,680 690,730 C640,770 560,785 470,780 C330,770 200,730 110,680 \
