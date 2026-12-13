@@ -3,7 +3,7 @@ resolver = "2"
 members = [
   "crates/opensynapse-core",
   "crates/opensynapse-daemon",
-  "crates/opensynapse-ui",
+  "crates/opensynapse-qt",
   "crates/opensynapse-fix-permissions",
 ]
 

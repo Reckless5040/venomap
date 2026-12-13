@@ -24,7 +24,7 @@ If you have a Tartarus V2 and OpenRazer, the hardware test runs with `OPENSYNAPS
 - Editing a shipped profile in the app must clear its `shipped_revision` mark, or a later pack update will overwrite the user's work. `persist_profile` in the daemon does this for every edit path.
 - Handle the specific error. A catch-all that swallows everything hides bugs.
 - Keep the layers apart. Profile validation lives in `opensynapse-core`. The daemon plays remaps and talks to the device. The window only draws and sends requests.
-- User-facing strings in the window live in `crates/opensynapse-ui/src/theme/strings.rs`, not inline in views.
+- User-facing strings the window's Rust code builds live in `crates/opensynapse-qt/src/theme/strings.rs`; the screens' own labels are in their QML files under `crates/opensynapse-qt/qml/`.
 - English only, in code, comments, docs and tests.
 
 ## Commits

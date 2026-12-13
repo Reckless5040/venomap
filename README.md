@@ -16,7 +16,7 @@ Supported devices:
 
 OpenSynapse remaps each device with its own profiles, the way Razer Synapse does on Windows, and sets lighting, DPI and polling rate through OpenRazer. Several devices can be connected at once: each keeps its own active profile, and the window switches between them from the header. If OpenRazer is not running, lighting falls back to OpenRGB for the keypads. With neither, remaps still work and the lighting controls stay off.
 
-Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with iced, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
+Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with Qt 6 and QML, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
 
 OpenSynapse is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus), and adds the Naga support from OpenNaga. Adding another device is described in `docs/adding-a-device.md`.
 
@@ -26,7 +26,7 @@ On its first start the daemon brings over profiles from OpenTartarus (`~/.config
 
 - Linux, on X11 or Wayland
 - A supported device (see the table above)
-- Rust, to build from this tree
+- Rust and the Qt 6 development files, to build from this tree (on Fedora the `qt6-qtbase-devel` and `qt6-qtdeclarative-devel` packages)
 - OpenRazer, if you want lighting, and on the mice for DPI, polling rate and (on the Naga) driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
 
 Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. OpenSynapse uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in OpenSynapse.
@@ -146,7 +146,7 @@ cargo run -p opensynapse-daemon
 Then open the window:
 
 ```
-cargo run -p opensynapse-ui
+cargo run -p opensynapse-qt
 ```
 
 The window connects to `$XDG_RUNTIME_DIR/opensynapse/daemon.sock`. If nothing is listening there it starts the daemon itself. It looks next to its own binary, then in Cargo's `CARGO_BIN_EXE_opensynapse_daemon`, `CARGO_TARGET_DIR`, `target/debug` and `target/release`. Build the daemon crate at least once so that binary exists. Neither name is on PATH until you install them.
@@ -198,7 +198,7 @@ The last line is optional. Most desktops pick the file up on the next login.
 - `crates/`
   - `opensynapse-core`: profile format, remap engine, IPC types, and the shipped layouts in `profiles/`
   - `opensynapse-daemon`: tray process, device grab, remap playback, lighting
-  - `opensynapse-ui`: the iced window
+  - `opensynapse-qt`: the window, in Qt 6 and QML (its program is `opensynapse-ui`)
   - `opensynapse-fix-permissions`: polkit helper that installs the udev rule
 - `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the RPM spec, and the upstream deb and Arch recipes
 - `docs/adding-a-device.md`: how to add a device

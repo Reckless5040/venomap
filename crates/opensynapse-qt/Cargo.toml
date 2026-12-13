@@ -1,0 +1,27 @@
+[package]
+name = "opensynapse-qt"
+version.workspace = true
+edition.workspace = true
+# The code cxx-qt generates needs Rust 1.82.
+rust-version = "1.82"
+license.workspace = true
+description = "The OpenSynapse window, in Qt 6 and QML"
+
+# The window's program keeps the name the daemon, the desktop entry and the
+# packaging already use.
+[[bin]]
+name = "opensynapse-ui"
+path = "src/main.rs"
+
+
+[dependencies]
+opensynapse-core = { path = "../opensynapse-core" }
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_full"] }
+tokio = { version = "1", features = ["full"] }
+serde = { workspace = true }
+serde_json = "1"
+
+[build-dependencies]
+cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }

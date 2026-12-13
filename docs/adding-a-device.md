@@ -49,7 +49,7 @@ Add `crates/opensynapse-core/profiles/<id>.json` with `device_models` naming onl
 
 ## 6. Window
 
-A keypad is drawn by `crates/opensynapse-ui/src/keypad.rs`, a mouse by `mouse.rs`. Add the device's layout there: where each key sits, and what an unbound key shows.
+A keypad is drawn by `crates/opensynapse-qt/src/draw/keypad.rs`, a mouse by `mouse.rs` and the Tartarus V2 Pro by `v2_pro.rs` beside it. Add the device's layout there: where each key sits, and what an unbound key shows.
 
 ## 7. udev
 

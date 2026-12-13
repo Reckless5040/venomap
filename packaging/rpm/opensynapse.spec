@@ -14,8 +14,9 @@ Requires:       hicolor-icon-theme
 Requires:       polkit
 Requires:       udev
 # The window loads these at run time, so RPM can't see them.
-Requires:       libxkbcommon
-Recommends:     vulkan-loader
+Requires:       qt6-qtbase-gui
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtsvg
 # Driver mode, DPI and lighting go through OpenRazer.
 Recommends:     openrazer-daemon
 # OpenSynapse replaces both: it drives the same devices.
