@@ -10,6 +10,7 @@ Supported devices:
 | Tartarus Pro | `1532:0244` | keypad |
 | Tartarus V2 Pro | `1532:02eb` | keypad with a thumbstick |
 | Naga Left-Handed Edition | `1532:008d` | mouse: 12-button thumb grid, tilt wheel, DPI |
+| Pro Click V2 | `1532:00d0` wired, `1532:00d1` receiver | mouse: DPI, polling rate and lighting; buttons not remapped |
 
 ![The OpenSynapse window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
 
@@ -26,7 +27,7 @@ On its first start the daemon brings over profiles from OpenTartarus (`~/.config
 - Linux, on X11 or Wayland
 - A supported device (see the table above)
 - Rust, to build from this tree
-- OpenRazer, if you want lighting, and on the Naga for DPI, polling rate and driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
+- OpenRazer, if you want lighting, and on the mice for DPI, polling rate and (on the Naga) driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
 
 Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. OpenSynapse uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in OpenSynapse.
 
@@ -102,6 +103,12 @@ Remappable buttons: the 12 grid buttons, wheel tilt left and right, the two butt
 On its own the mouse plays the keymap stored in its memory, where some buttons send nothing at all. While the daemon holds it, OpenSynapse puts it in OpenRazer's driver mode, so every button reports on its own, and puts it back in normal mode on exit. The tilt is read from the mouse's raw HID report, because the kernel's mouse driver drops it.
 
 The Performance tab sets up to five DPI stages, the stage a profile starts on, and the polling rate. In the button inspector, DPI up and down step through the stages, DPI cycle wraps round them, and a clutch holds a lower DPI while its button is down. The Lighting tab sets the logo, scroll wheel and thumb grid each on their own.
+
+## Pro Click V2
+
+The Pro Click V2 gets a Performance tab and a Lighting tab, and no Keys tab. OpenSynapse sets its DPI stages, the stage a profile starts on, its polling rate and its lighting through OpenRazer, and holds none of its input: the pointer, the clicks and the side buttons go straight to the desktop. The side buttons report on the same input node as pointer motion, which OpenSynapse leaves alone, so they are not remapped.
+
+The mouse works wired and through its USB receiver, with one set of profiles for both. Bluetooth is not handled. The mouse is lit as one zone.
 
 ## Game rules
 
@@ -204,6 +211,7 @@ People look for this tool under many names. Every one of these describes OpenSyn
 - Razer Synapse for Linux, Razer Synapse alternative, Synapse replacement
 - Razer Tartarus V2 Linux, Tartarus Pro Linux, Tartarus V2 Pro Linux, Razer keypad Linux
 - Razer Naga Left-Handed Linux, Naga thumb grid remap, Razer mouse DPI on Linux
+- Razer Pro Click V2 Linux, Pro Click V2 DPI and lighting
 - Razer keypad remapper, keypad rebind, key remapping, macro editor
 - OpenRazer GUI, OpenRazer keypad support, OpenRazer profile manager
 - Razer RGB lighting on Linux, Chroma lighting without Windows

@@ -17,12 +17,11 @@ use iced::widget::{column, container, row, stack};
 use iced::{Background, Border, Element, Length, Theme};
 
 pub fn view(app: &App) -> Element<'_, Message> {
-    let body = row![
-        sidebar::profile_list(app),
-        keys_tab::center_panel(app),
-        inspector::inspector(app),
-    ]
-    .height(Length::Fill);
+    let mut body = row![sidebar::profile_list(app), keys_tab::center_panel(app)];
+    if app.shows_keys() {
+        body = body.push(inspector::inspector(app));
+    }
+    let body = body.height(Length::Fill);
 
     let page = column![
         header::header_bar(app),

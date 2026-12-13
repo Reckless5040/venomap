@@ -46,12 +46,13 @@ pub fn keys_tab(app: &App) -> Element<'_, Message> {
 
 /// The centre column: the tab strip above whichever tab is showing.
 pub fn center_panel(app: &App) -> Element<'_, Message> {
-    let body: Element<'_, Message> = match app.tab {
+    let tab = app.shown_tab();
+    let body: Element<'_, Message> = match tab {
         crate::app::Tab::Keys => keys_tab(app),
         crate::app::Tab::Performance => crate::view::performance_tab::performance_tab(app),
         crate::app::Tab::Lighting => crate::view::lighting_tab::lighting_tab(app),
     };
-    column![tab_strip(app.tab, app.tabs()), body]
+    column![tab_strip(tab, app.tabs()), body]
         .spacing(theme::SPACE_MD)
         .padding(theme::SPACE_LG)
         .width(Length::Fill)

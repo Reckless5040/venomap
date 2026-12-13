@@ -19,7 +19,7 @@ pub const SHIPPED_IDS: [&str; 13] = [
 
 /// The default profile of each device outside the Tartarus game pack. Like
 /// the pack, they can be reverted but not deleted.
-pub const DEVICE_DEFAULT_IDS: [&str; 1] = ["naga-default"];
+pub const DEVICE_DEFAULT_IDS: [&str; 2] = ["naga-default", "pro-click-v2-default"];
 
 /// Every shipped profile: the Tartarus pack in pack order, then the other
 /// devices' defaults.
@@ -30,6 +30,7 @@ pub fn all_shipped_ids() -> impl Iterator<Item = &'static str> {
 pub fn shipped_json(id: &str) -> Option<&'static str> {
     match id {
         "naga-default" => Some(include_str!("../profiles/naga-default.json")),
+        "pro-click-v2-default" => Some(include_str!("../profiles/pro-click-v2-default.json")),
         "default" => Some(include_str!("../profiles/default.json")),
         "dota-2" => Some(include_str!("../profiles/dota-2.json")),
         "world-of-warcraft" => Some(include_str!("../profiles/world-of-warcraft.json")),

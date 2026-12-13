@@ -18,7 +18,7 @@ const HID_TILT_RIGHT: u8 = 0x20;
 
 pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::NagaLeftHanded,
-    pid: USB_PID_NAGA_LEFT_HANDED,
+    pids: &[USB_PID_NAGA_LEFT_HANDED],
     name: "Naga Left-Handed",
     kind: DeviceKind::Mouse,
     family: Family::Naga,

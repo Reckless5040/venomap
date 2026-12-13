@@ -21,6 +21,7 @@ fn readme_uses_official_name_and_github() {
     assert!(t.contains("OpenRGB"));
     assert!(t.contains("1532:022b"));
     assert!(t.contains("1532:008d"));
+    assert!(t.contains("1532:00d1"));
     assert!(t.contains("~/.local/share/icons/hicolor"));
     assert!(t.contains("opensynapse.svg"));
 }

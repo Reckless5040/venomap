@@ -290,6 +290,10 @@ pub fn detect_status(found: Option<&Detected>, readable: impl Fn(&Path) -> bool)
     let Some(dev) = found else {
         return DetectStatus::Missing;
     };
+    // Nothing is read from such a device, so it needs no evdev access.
+    if dev.model.spec().holds_nothing() {
+        return DetectStatus::Present;
+    }
     if dev.nodes.is_empty() {
         return DetectStatus::Permission;
     }
@@ -922,5 +926,50 @@ B: REL=903
             Some((USB_VID_RAZER, USB_PID_NAGA_PRO_1))
         );
         assert!(classify_input_id(USB_VID_RAZER, USB_PID_NAGA_PRO_1).is_none());
+    }
+
+    /// Trimmed from a real Pro Click V2 on its receiver.
+    const PROC_PRO_CLICK_V2_RECEIVER: &str = "\
+I: Bus=0003 Vendor=1532 Product=00d1 Version=0111
+N: Name=\"Razer Razer Pro Click V2\"
+H: Handlers=mouse3 event19
+B: EV=17
+B: REL=1943
+
+I: Bus=0003 Vendor=1532 Product=00d1 Version=0111
+N: Name=\"Razer Razer Pro Click V2\"
+H: Handlers=sysrq kbd leds event27
+B: EV=120013
+B: LED=7
+
+I: Bus=0003 Vendor=1532 Product=00d1 Version=0111
+N: Name=\"Razer Razer Pro Click V2\"
+H: Handlers=sysrq kbd leds mouse4 event29
+B: EV=12001f
+B: REL=1943
+B: ABS=100000000
+B: LED=7
+";
+
+    #[test]
+    fn pro_click_v2_is_present_but_holds_no_node() {
+        let mut found = parse_proc_input_devices(PROC_PRO_CLICK_V2_RECEIVER);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].model, DeviceModel::ProClickV2);
+        assert_eq!(found[0].pid, 0x00d1);
+        keep_grab_interfaces(&mut found[0], |_| Some(0));
+        assert!(found[0].nodes.is_empty(), "the pointer is never held");
+        assert!(found[0].gamepad_nodes.is_empty());
+        assert_eq!(
+            detect_status(Some(&found[0]), |_| false),
+            DetectStatus::Present,
+            "nothing is read, so evdev access is not needed"
+        );
+        let from_hid = hid_catalog_from_names(&["0003:1532:00D0.0001"]);
+        assert_eq!(from_hid[0].model, DeviceModel::ProClickV2);
+        assert_eq!(
+            detect_status(from_hid.first(), |_| false),
+            DetectStatus::Present
+        );
     }
 }

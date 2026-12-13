@@ -345,6 +345,11 @@ impl KeyMap {
         Self::from_table(NAGA_LEFT_HANDED_KEYS)
     }
 
+    /// For a device with no keys to remap.
+    pub fn empty() -> Self {
+        Self::from_table(&[])
+    }
+
     pub fn for_model(model: DeviceModel) -> Self {
         (model.spec().keymap)()
     }

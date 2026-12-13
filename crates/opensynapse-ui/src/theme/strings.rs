@@ -72,6 +72,7 @@ pub const DEVICE_CONNECTED_V2: &str = "Tartarus V2 connected";
 pub const DEVICE_CONNECTED_PRO: &str = "Tartarus Pro connected";
 pub const DEVICE_CONNECTED_V2_PRO: &str = "Tartarus V2 Pro connected";
 pub const DEVICE_CONNECTED_NAGA_LEFT_HANDED: &str = "Naga Left-Handed connected";
+pub const DEVICE_CONNECTED_PRO_CLICK_V2: &str = "Pro Click V2 connected";
 pub const DEVICE_NOT_CONNECTED: &str = "No device";
 pub const STATUS_APPLIED_SUFFIX: &str = " applied";
 pub const STATUS_READY: &str = "Ready";

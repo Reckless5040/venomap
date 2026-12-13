@@ -14,14 +14,20 @@ pub enum DeviceModel {
     /// grid, wheel tilt, two buttons behind the wheel and one underneath.
     #[serde(rename = "naga-left-handed")]
     NagaLeftHanded,
+    /// The Razer Pro Click V2 (`1532:00d0` wired, `1532:00d1` through its
+    /// receiver). Only its lighting, DPI and polling rate are set; its
+    /// buttons are left alone.
+    #[serde(rename = "pro-click-v2")]
+    ProClickV2,
 }
 
 impl DeviceModel {
-    pub const ALL: [DeviceModel; 4] = [
+    pub const ALL: [DeviceModel; 5] = [
         DeviceModel::V2,
         DeviceModel::Pro,
         DeviceModel::V2Pro,
         DeviceModel::NagaLeftHanded,
+        DeviceModel::ProClickV2,
     ];
     /// The Tartarus keypads, the models the shipped game profiles are for.
     pub const TARTARUS: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
@@ -30,8 +36,14 @@ impl DeviceModel {
         crate::devices::spec(self)
     }
 
+    /// The model's first USB product id, named when it is not plugged in.
     pub fn usb_pid(self) -> u16 {
-        self.spec().pid
+        self.spec().pids[0]
+    }
+
+    /// Every USB product id the model comes as.
+    pub fn usb_pids(self) -> &'static [u16] {
+        self.spec().pids
     }
 
     pub fn from_usb_pid(pid: u16) -> Option<Self> {

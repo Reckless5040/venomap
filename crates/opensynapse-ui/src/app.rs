@@ -994,6 +994,7 @@ impl App {
             Some(DeviceModel::Pro) => theme::DEVICE_CONNECTED_PRO,
             Some(DeviceModel::V2Pro) => theme::DEVICE_CONNECTED_V2_PRO,
             Some(DeviceModel::NagaLeftHanded) => theme::DEVICE_CONNECTED_NAGA_LEFT_HANDED,
+            Some(DeviceModel::ProClickV2) => theme::DEVICE_CONNECTED_PRO_CLICK_V2,
             None => theme::DEVICE_NOT_CONNECTED,
         }
     }
@@ -1384,7 +1385,7 @@ impl App {
         if let Some(profile) = read_profile(id) {
             self.bindings = profile.layout(self.shown_model()).clone();
             let zones = self.caps().map(|caps| caps.zones).unwrap_or(&[]);
-            if self.zone.is_none_or(|zone| !zones.contains(&zone)) {
+            if self.zone.map_or(true, |zone| !zones.contains(&zone)) {
                 self.zone = zones.first().copied();
             }
             self.lighting = match self.zone {
@@ -1426,9 +1427,31 @@ impl App {
             .unwrap_or(opensynapse_core::constants::MAX_DPI)
     }
 
+    /// Whether the shown device has keys to remap. A mouse set up only for
+    /// lighting and performance (the Pro Click V2) has none, and so no Keys
+    /// tab and no key inspector.
+    pub fn shows_keys(&self) -> bool {
+        self.shown_model()
+            .map_or(true, |model| model.spec().has_keys())
+    }
+
+    /// The tab on screen: the chosen one if the shown device has it, else
+    /// its first.
+    pub fn shown_tab(&self) -> Tab {
+        let tabs = self.tabs();
+        if tabs.iter().any(|(tab, _)| *tab == self.tab) {
+            self.tab
+        } else {
+            tabs.first().map_or(Tab::Keys, |(tab, _)| *tab)
+        }
+    }
+
     /// The tabs the shown device has, in strip order.
     pub fn tabs(&self) -> Vec<(Tab, &'static str)> {
-        let mut tabs = vec![(Tab::Keys, theme::TAB_KEYS)];
+        let mut tabs = Vec::new();
+        if self.shows_keys() {
+            tabs.push((Tab::Keys, theme::TAB_KEYS));
+        }
         if self.caps().is_some_and(|caps| caps.dpi_max.is_some()) {
             tabs.push((Tab::Performance, theme::TAB_PERFORMANCE));
         }
@@ -1499,9 +1522,7 @@ impl App {
         self.dpi_now = None;
         self.zone = None;
         self.grab_conflict = None;
-        if !self.tabs().iter().any(|(tab, _)| *tab == self.tab) {
-            self.tab = Tab::Keys;
-        }
+        self.tab = self.shown_tab();
         self.send(Method::GetStatus, json!({}));
         self.send(Method::ListProfiles, json!({}));
     }
@@ -2267,6 +2288,27 @@ mod tests {
         assert!(!app.menu_open, "switching tabs must dismiss the menu");
         let _ = app.update(Message::SelectTab(Tab::Keys));
         assert_eq!(app.tab, Tab::Keys);
+    }
+
+    #[test]
+    fn a_device_with_no_keys_opens_on_performance_without_a_keys_tab() {
+        let mut app = running_app();
+        app.device = Some(DeviceModel::ProClickV2);
+        app.model = None;
+        let tabs: Vec<Tab> = app.tabs().into_iter().map(|(tab, _)| tab).collect();
+        assert_eq!(tabs, vec![Tab::Performance, Tab::Lighting]);
+        assert!(!app.shows_keys());
+        assert_eq!(app.tab, Tab::Keys);
+        assert_eq!(
+            app.shown_tab(),
+            Tab::Performance,
+            "Keys falls back to the first tab"
+        );
+        let _ = app.update(Message::SelectTab(Tab::Lighting));
+        assert_eq!(app.shown_tab(), Tab::Lighting);
+        app.device = Some(DeviceModel::V2);
+        assert!(app.shows_keys());
+        assert_eq!(app.tabs()[0].0, Tab::Keys);
     }
 
     #[test]

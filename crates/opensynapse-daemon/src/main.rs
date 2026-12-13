@@ -130,7 +130,7 @@ fn device_event_params<L: LightingClient>(state: &DaemonState<L>) -> serde_json:
             "present": true,
             "model": model,
             "vid": usb_id_hex(USB_VID_RAZER),
-            "pid": usb_id_hex(model.usb_pid()),
+            "pid": usb_id_hex(state.usb_pid.unwrap_or(model.usb_pid())),
             "slot": state.slot,
         }),
         None => json!({
@@ -206,7 +206,7 @@ async fn run() -> Result<(), ErrorCode> {
         devices::all()
             .iter()
             .map(|spec| {
-                let lighting = daemon_lighting(Some(USB_VID_RAZER), Some(spec.pid));
+                let lighting = daemon_lighting(Some(USB_VID_RAZER), Some(spec.model.usb_pid()));
                 let openrazer_available = lighting.available();
                 let mut engine = RemapEngine::new(spec.model);
                 engine.set_stick_rotation(stick_rotation_deg);
@@ -226,6 +226,7 @@ async fn run() -> Result<(), ErrorCode> {
                     active_id,
                     device_present: false,
                     model: None,
+                    usb_pid: None,
                     openrazer_available,
                     evdev_ok: true,
                     uinput_ok,
@@ -409,11 +410,14 @@ fn device_loop(
     // sends in driver mode.
     let unknown_key_hint = model.spec().normal_mode_hint == NormalModeHint::UnknownKey;
     let keymap = KeyMap::for_model(model);
+    // A device whose spec holds nothing (lighting and performance only) has
+    // no node whose read fails when it is unplugged, so it is looked for.
+    let holds_nothing = model.spec().holds_nothing();
 
     while !quit.load(Ordering::SeqCst) {
         poll_record_timeout(&state, &events);
 
-        if grabbed.is_empty() {
+        if grabbed_ids.is_none() {
             let detected = pick_first(
                 enumerate_supported()
                     .into_iter()
@@ -437,8 +441,11 @@ fn device_loop(
                         let spec = detected.model.spec();
                         if spec.needs_driver_mode || spec.extra_input.is_some() {
                             let mut problems = Vec::new();
-                            extra =
-                                Some(ExtraInput::start(spec, find_hid_paths(spec), &mut problems));
+                            extra = Some(ExtraInput::start(
+                                spec,
+                                find_hid_paths(spec, detected.pid),
+                                &mut problems,
+                            ));
                             for problem in problems {
                                 log::write(&ErrorCode::Io.log_line(Some(&problem)));
                             }
@@ -526,6 +533,20 @@ fn device_loop(
             grabbed.clear();
             continue;
         };
+
+        if holds_nothing {
+            let still_here = enumerate_supported()
+                .iter()
+                .any(|detected| detected.model == model && detected.pid == pid);
+            if !still_here {
+                grabbed_ids = None;
+                last_ui = Some(device_ui_state(DetectStatus::Missing, None, false));
+                on_device_vanished(&state, &events);
+                continue;
+            }
+            std::thread::sleep(Duration::from_millis(scan_interval_ms(true)));
+            continue;
+        }
 
         if !gamepad_idx.is_empty() {
             let want = state.lock().expect("daemon state").engine.binds_stick();
@@ -696,6 +717,7 @@ fn publish_idle_detect(
     let mut st = state.lock().expect("daemon state");
     st.device_present = next.present;
     st.model = next.model;
+    st.usb_pid = pid.filter(|_| next.present);
     st.evdev_ok = next.evdev_ok;
     st.grab_conflict = if next.grab_conflict {
         Some(grab_conflict_status_value(
@@ -838,6 +860,7 @@ fn on_device_appeared(
     let evdev_ok = detected.nodes.iter().all(|path| probe_evdev_readable(path));
     st.device_present = true;
     st.model = Some(detected.model);
+    st.usb_pid = Some(detected.pid);
     st.evdev_ok = evdev_ok;
     st.grab_conflict = None;
     st.engine = RemapEngine::new(detected.model);
@@ -877,6 +900,7 @@ fn on_device_vanished(
     }
     st.device_present = false;
     st.model = None;
+    st.usb_pid = None;
     st.grab_conflict = None;
     let slot_ids = Some((USB_VID_RAZER, st.slot.usb_pid()));
     update_lighting_usb(&mut st.lighting, slot_ids);

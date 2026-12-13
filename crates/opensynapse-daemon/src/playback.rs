@@ -194,6 +194,7 @@ mod tests {
             active_id: None,
             device_present: true,
             model: Some(DeviceModel::V2),
+            usb_pid: None,
             openrazer_available: true,
             evdev_ok: true,
             uinput_ok: true,

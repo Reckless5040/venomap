@@ -436,9 +436,12 @@ pub(crate) fn sysfs_entry_matches(name: &str, vid: Option<u16>, pid: Option<u16>
         (Some(vid), Some(pid)) => {
             opensynapse_core::remap::allow_grab(vid, pid) && sysfs_name_matches(name, vid, pid)
         }
-        _ => DeviceModel::ALL
-            .iter()
-            .any(|model| sysfs_name_matches(name, USB_VID_RAZER, model.usb_pid())),
+        _ => DeviceModel::ALL.iter().any(|model| {
+            model
+                .usb_pids()
+                .iter()
+                .any(|&pid| sysfs_name_matches(name, USB_VID_RAZER, pid))
+        }),
     }
 }
 
@@ -519,6 +522,8 @@ mod tests {
         ));
         assert!(!sysfs_entry_matches("0003:1532:008F.0001", None, None));
         assert!(sysfs_entry_matches("0003:1532:022B.001B", None, None));
+        assert!(sysfs_entry_matches("0003:1532:00D1.000F", None, None));
+        assert!(sysfs_entry_matches("0003:1532:00D0.0001", None, None));
         let only_naga = ["0003:1532:008F.0001", "0003:1532:0090.0002"];
         assert!(only_naga
             .iter()

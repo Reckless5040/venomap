@@ -47,9 +47,10 @@ pub struct HidPaths {
     pub device_mode: Option<PathBuf>,
 }
 
-/// Finds a device's extra input hidraw node and its device_mode node.
-pub fn find_hid_paths(spec: &DeviceSpec) -> HidPaths {
-    let prefix = format!("0003:{USB_VID_RAZER:04X}:{:04X}.", spec.pid);
+/// Finds a device's extra input hidraw node and its device_mode node, for
+/// the USB product id it is plugged in as.
+pub fn find_hid_paths(spec: &DeviceSpec, pid: u16) -> HidPaths {
+    let prefix = format!("0003:{USB_VID_RAZER:04X}:{pid:04X}.");
     let mut out = HidPaths::default();
     let Ok(entries) = fs::read_dir(HID_DEVICES) else {
         return out;

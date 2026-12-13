@@ -7,6 +7,7 @@
 //! none of them names a model.
 
 pub mod naga;
+pub mod pro_click;
 pub mod tartarus;
 
 use crate::constants::USB_VID_RAZER;
@@ -26,6 +27,7 @@ pub enum DeviceKind {
 pub enum Family {
     Tartarus,
     Naga,
+    ProClick,
 }
 
 /// How the daemon notices that a device in driver mode fell back to normal
@@ -88,7 +90,10 @@ impl Caps {
 #[derive(Debug, Clone, Copy)]
 pub struct DeviceSpec {
     pub model: DeviceModel,
-    pub pid: u16,
+    /// The USB product ids the device comes as, such as wired and through
+    /// a wireless receiver. The first is the one named when the device is
+    /// not plugged in.
+    pub pids: &'static [u16],
     pub name: &'static str,
     pub kind: DeviceKind,
     pub family: Family,
@@ -101,7 +106,8 @@ pub struct DeviceSpec {
     pub extra_input: Option<ExtraInput>,
     pub normal_mode_hint: NormalModeHint,
     /// The USB interfaces whose evdev nodes the daemon holds. `None` holds
-    /// every node the device has.
+    /// every node the device has. An empty list holds nothing: the daemon
+    /// only notices the device come and go, for lighting and performance.
     pub grab_interfaces: Option<&'static [u8]>,
     pub caps: Caps,
     /// The shipped profile a device falls back to: with nothing applied yet,
@@ -114,11 +120,12 @@ pub fn all() -> &'static [DeviceSpec] {
     &REGISTRY
 }
 
-static REGISTRY: [DeviceSpec; 4] = [
+static REGISTRY: [DeviceSpec; 5] = [
     tartarus::V2_SPEC,
     tartarus::PRO_SPEC,
     tartarus::V2_PRO_SPEC,
     naga::LEFT_HANDED_SPEC,
+    pro_click::V2_SPEC,
 ];
 
 pub fn spec(model: DeviceModel) -> &'static DeviceSpec {
@@ -132,7 +139,19 @@ pub fn from_usb(vid: u16, pid: u16) -> Option<&'static DeviceSpec> {
     if vid != USB_VID_RAZER {
         return None;
     }
-    REGISTRY.iter().find(|spec| spec.pid == pid)
+    REGISTRY.iter().find(|spec| spec.pids.contains(&pid))
+}
+
+impl DeviceSpec {
+    /// Whether the daemon holds none of the device's input nodes.
+    pub fn holds_nothing(&self) -> bool {
+        self.grab_interfaces.is_some_and(<[u8]>::is_empty)
+    }
+
+    /// Whether the device has any key to remap.
+    pub fn has_keys(&self) -> bool {
+        KeyId::ALL.into_iter().any(self.has_key)
+    }
 }
 
 #[cfg(test)]
@@ -140,12 +159,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_model_has_exactly_one_spec_with_a_unique_pid() {
+    fn every_model_has_exactly_one_spec_with_unique_pids() {
         for model in DeviceModel::ALL {
             assert_eq!(REGISTRY.iter().filter(|s| s.model == model).count(), 1);
         }
         for spec in &REGISTRY {
-            assert_eq!(REGISTRY.iter().filter(|s| s.pid == spec.pid).count(), 1);
+            assert!(!spec.pids.is_empty(), "{:?}", spec.model);
+            for pid in spec.pids {
+                let owners = REGISTRY.iter().filter(|s| s.pids.contains(pid)).count();
+                assert_eq!(owners, 1, "{pid:04x}");
+                assert_eq!(
+                    from_usb(USB_VID_RAZER, *pid).map(|s| s.model),
+                    Some(spec.model)
+                );
+            }
         }
         assert_eq!(REGISTRY.len(), DeviceModel::ALL.len());
     }

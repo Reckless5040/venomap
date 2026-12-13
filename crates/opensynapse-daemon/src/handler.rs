@@ -35,6 +35,9 @@ pub struct DaemonState<L: LightingClient> {
     pub active_id: Option<String>,
     pub device_present: bool,
     pub model: Option<DeviceModel>,
+    /// The USB product id the device is plugged in as, for a model that
+    /// comes as more than one (wired and through a receiver).
+    pub usb_pid: Option<u16>,
     pub openrazer_available: bool,
     pub evdev_ok: bool,
     pub uinput_ok: bool,
@@ -127,7 +130,7 @@ fn get_status<L: LightingClient>(state: &DaemonState<L>) -> Value {
         let (vid, pid) = match state.model {
             Some(model) => (
                 json!(usb_id_hex(USB_VID_RAZER)),
-                json!(usb_id_hex(model.usb_pid())),
+                json!(usb_id_hex(state.usb_pid.unwrap_or(model.usb_pid()))),
             ),
             None => (Value::Null, Value::Null),
         };
@@ -811,6 +814,7 @@ mod tests {
             active_id: None,
             device_present: true,
             model: Some(DeviceModel::V2),
+            usb_pid: None,
             openrazer_available: true,
             evdev_ok: true,
             uinput_ok: true,
@@ -1527,6 +1531,7 @@ mod tests {
             slot: DeviceModel::V2,
             lighting: PeerFrontendLighting,
             device_present: true,
+            usb_pid: None,
             openrazer_available: true,
             paths: ready.paths,
             engine: ready.engine,

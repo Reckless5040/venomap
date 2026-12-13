@@ -1,0 +1,9 @@
+{
+  "id": "pro-click-v2-default",
+  "name": "Default",
+  "game": "default",
+  "device_models": ["pro-click-v2"],
+  "bindings": {},
+  "lighting": {"effect": "spectrum", "brightness": 100},
+  "performance": { "dpi_stages": [800, 1600, 3200], "active_stage": 1, "poll_hz": 1000 }
+}
