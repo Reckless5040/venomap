@@ -145,6 +145,10 @@ pub fn key_display_name(id: KeyId) -> String {
         KeyId::AnalogDown => String::from("Analog down"),
         KeyId::AnalogLeft => String::from("Analog left"),
         KeyId::AnalogRight => String::from("Analog right"),
+        KeyId::AnalogUpRight => String::from("Analog up-right"),
+        KeyId::AnalogDownRight => String::from("Analog down-right"),
+        KeyId::AnalogDownLeft => String::from("Analog down-left"),
+        KeyId::AnalogUpLeft => String::from("Analog up-left"),
         KeyId::NagaGrid01 => String::from("Grid 1"),
         KeyId::NagaGrid02 => String::from("Grid 2"),
         KeyId::NagaGrid03 => String::from("Grid 3"),
@@ -216,6 +220,10 @@ fn v2_pro_stick_name(id: KeyId) -> Option<&'static str> {
         KeyId::AnalogDown => Some("Stick down"),
         KeyId::AnalogLeft => Some("Stick left"),
         KeyId::AnalogRight => Some("Stick right"),
+        KeyId::AnalogUpRight => Some("Stick up-right"),
+        KeyId::AnalogDownRight => Some("Stick down-right"),
+        KeyId::AnalogDownLeft => Some("Stick down-left"),
+        KeyId::AnalogUpLeft => Some("Stick up-left"),
         KeyId::StickClick => Some("Stick click"),
         _ => None,
     }
@@ -256,9 +264,7 @@ pub fn key_position_text(id: KeyId) -> String {
     match id {
         KeyId::WheelUp | KeyId::WheelDown | KeyId::WheelClick => String::from(POSITION_WHEEL),
         KeyId::Mode => String::from(POSITION_WHEEL_COLUMN),
-        KeyId::AnalogUp | KeyId::AnalogDown | KeyId::AnalogLeft | KeyId::AnalogRight => {
-            String::from(POSITION_ANALOG)
-        }
+        id if id.is_analog() => String::from(POSITION_ANALOG),
         KeyId::StickClick => String::from(POSITION_THUMBSTICK),
         id if id.is_thumb_button() => thumb_button_position(id),
         id if id.is_v2_pro_only() => v2_pro_grid_position(id)

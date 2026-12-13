@@ -17,11 +17,30 @@ const KEY_DOWN: i32 = 1;
 const KEY_REPEAT: i32 = 2;
 const KEY_UP: i32 = 0;
 /// The stick's four directions, which the engine holds as state.
-const STICK_DIRECTIONS: [KeyId; 4] = [
+/// The stick's four directions, each held on or off as the stick moves.
+const STICK_CARDINALS: [KeyId; 4] = [
     KeyId::AnalogUp,
     KeyId::AnalogDown,
     KeyId::AnalogLeft,
     KeyId::AnalogRight,
+];
+/// Each diagonal, with the two directions it lies between.
+const STICK_DIAGONALS: [(KeyId, KeyId, KeyId); 4] = [
+    (KeyId::AnalogUpRight, KeyId::AnalogUp, KeyId::AnalogRight),
+    (KeyId::AnalogDownRight, KeyId::AnalogDown, KeyId::AnalogRight),
+    (KeyId::AnalogDownLeft, KeyId::AnalogDown, KeyId::AnalogLeft),
+    (KeyId::AnalogUpLeft, KeyId::AnalogUp, KeyId::AnalogLeft),
+];
+/// Every key the stick can be bound to.
+const STICK_DIRECTIONS: [KeyId; 8] = [
+    KeyId::AnalogUp,
+    KeyId::AnalogDown,
+    KeyId::AnalogLeft,
+    KeyId::AnalogRight,
+    KeyId::AnalogUpRight,
+    KeyId::AnalogDownRight,
+    KeyId::AnalogDownLeft,
+    KeyId::AnalogUpLeft,
 ];
 /// A deadline that is already due.
 const DUE_NOW_MS: u64 = 0;
@@ -111,6 +130,9 @@ pub struct RemapEngine {
     analog_right: bool,
     analog_up: bool,
     analog_down: bool,
+    /// The stick keys 8-direction mode has pressed. A bound diagonal stands
+    /// in for its two neighbours, so this can differ from `analog_*`.
+    stick_out: Vec<KeyId>,
     stick_mode: StickMode,
     stick_rotation_deg: i32,
     /// The last position sent to the virtual controller in analog mode.
@@ -167,6 +189,7 @@ impl RemapEngine {
             analog_right: false,
             analog_up: false,
             analog_down: false,
+            stick_out: Vec::new(),
             stick_mode: StickMode::default(),
             stick_rotation_deg: 0,
             pad_out: (0, 0),
@@ -196,11 +219,22 @@ impl RemapEngine {
     /// controller. The releases go out on the next `handle` or `tick`.
     fn release_stick(&mut self) {
         let mut out = std::mem::take(&mut self.outbox);
-        for id in STICK_DIRECTIONS {
-            if !analog_pressed(self, id) {
-                continue;
-            }
+        // 8-direction mode records what it pressed; 4-direction mode presses
+        // exactly the directions it holds.
+        let sent = std::mem::take(&mut self.stick_out);
+        let held: Vec<KeyId> = STICK_CARDINALS
+            .into_iter()
+            .filter(|id| analog_pressed(self, *id))
+            .collect();
+        for id in STICK_CARDINALS {
             set_analog_pressed(self, id, false);
+        }
+        let released = if self.stick_mode == StickMode::Keys8 {
+            sent
+        } else {
+            held
+        };
+        for id in released {
             if let Some(action) = self.table.get(&id).cloned() {
                 self.play_release(&action, &mut out);
             }
@@ -422,15 +456,59 @@ impl RemapEngine {
             self.stick_rotation_deg,
         );
         match self.stick_mode {
-            StickMode::Keys8 => {
-                self.apply_analog_dir(KeyId::AnalogRight, x, ev, sink, clock);
-                self.apply_analog_dir(KeyId::AnalogLeft, -x, ev, sink, clock);
-                self.apply_analog_dir(KeyId::AnalogDown, y, ev, sink, clock);
-                self.apply_analog_dir(KeyId::AnalogUp, -y, ev, sink, clock);
-            }
+            StickMode::Keys8 => self.apply_eight_way(x, y, ev, sink, clock),
             StickMode::Keys4 => self.apply_four_way(x, y, ev, sink, clock),
             StickMode::AnalogLeft | StickMode::AnalogRight => self.emit_pad_stick(x, y, sink),
         }
+    }
+
+    /// 8-way mode: each direction holds on or off on its own, so a diagonal
+    /// push holds two. A diagonal with a binding of its own sends that
+    /// instead of its two neighbours.
+    fn apply_eight_way(
+        &mut self,
+        x: f32,
+        y: f32,
+        ev: RawEvent,
+        sink: &mut impl EventSink,
+        clock: &mut impl Clock,
+    ) {
+        for (id, push) in [
+            (KeyId::AnalogRight, x),
+            (KeyId::AnalogLeft, -x),
+            (KeyId::AnalogDown, y),
+            (KeyId::AnalogUp, -y),
+        ] {
+            let pressed = analog_pressed(self, id);
+            if !pressed && push >= ANALOG_PRESS_RATIO {
+                set_analog_pressed(self, id, true);
+            } else if pressed && push <= ANALOG_RELEASE_RATIO {
+                set_analog_pressed(self, id, false);
+            }
+        }
+        let want = self.eight_way_keys();
+        let sent = std::mem::take(&mut self.stick_out);
+        for id in sent.iter().filter(|id| !want.contains(id)) {
+            self.dispatch(*id, KEY_UP, ev, sink, clock);
+        }
+        for id in want.iter().filter(|id| !sent.contains(id)) {
+            self.dispatch(*id, KEY_DOWN, ev, sink, clock);
+        }
+        self.stick_out = want;
+    }
+
+    /// The stick keys 8-way mode presses for the directions held now.
+    fn eight_way_keys(&self) -> Vec<KeyId> {
+        let held: Vec<KeyId> = STICK_CARDINALS
+            .into_iter()
+            .filter(|id| analog_pressed(self, *id))
+            .collect();
+        for (diagonal, a, b) in STICK_DIAGONALS {
+            if held.contains(&a) && held.contains(&b) && self.table.contains_key(&diagonal) {
+                return vec![diagonal];
+            }
+        }
+        held
     }
 
     /// 4-way mode: hold only the direction pushed furthest. The held one
@@ -506,24 +584,6 @@ impl RemapEngine {
             }
         }
         self.pad_out = out;
-    }
-
-    fn apply_analog_dir(
-        &mut self,
-        id: KeyId,
-        ratio: f32,
-        ev: RawEvent,
-        sink: &mut impl EventSink,
-        clock: &mut impl Clock,
-    ) {
-        let pressed = analog_pressed(self, id);
-        if !pressed && ratio >= ANALOG_PRESS_RATIO {
-            set_analog_pressed(self, id, true);
-            self.dispatch(id, KEY_DOWN, ev, sink, clock);
-        } else if pressed && ratio <= ANALOG_RELEASE_RATIO {
-            set_analog_pressed(self, id, false);
-            self.dispatch(id, KEY_UP, ev, sink, clock);
-        }
     }
 
     fn dispatch(
@@ -1800,6 +1860,75 @@ mod tests {
         let mut s = FakeSink(vec![]);
         push(&mut e, 32767, 0, &mut s);
         assert_eq!(held_keys(&s), [w].into());
+        push(&mut e, 0, 0, &mut s);
+        assert!(held_keys(&s).is_empty());
+    }
+
+    /// Deadlock on the V2 Pro, with up-right bound to E.
+    fn deadlock_with_up_right(mode: StickMode) -> Profile {
+        let mut p = deadlock_with_mode(mode);
+        p.layout_mut(Some(DeviceModel::V2Pro)).insert(
+            KeyId::AnalogUpRight,
+            Action::Key {
+                key: KeyToken::E,
+                modifiers: vec![],
+            },
+        );
+        p
+    }
+
+    #[test]
+    fn a_bound_diagonal_sends_its_own_key_and_an_unbound_one_holds_two() {
+        let w = crate::keymap::token_to_evdev(KeyToken::W);
+        let a = crate::keymap::token_to_evdev(KeyToken::A);
+        let e_key = crate::keymap::token_to_evdev(KeyToken::E);
+        let mut e = RemapEngine::new(DeviceModel::V2Pro);
+        e.apply_profile(&deadlock_with_up_right(StickMode::Keys8));
+        let mut s = FakeSink(vec![]);
+        // Up-right is bound: E alone, not W and D.
+        push(&mut e, 23000, -23000, &mut s);
+        assert_eq!(held_keys(&s), [e_key].into());
+        // Slide round to straight up: E lets go, W presses.
+        push(&mut e, 0, -30000, &mut s);
+        assert_eq!(held_keys(&s), [w].into());
+        // Up-left is not bound: it holds W and A, as before.
+        push(&mut e, -23000, -23000, &mut s);
+        assert_eq!(held_keys(&s), [w, a].into());
+        // Back to up-right, then let go: nothing left held.
+        push(&mut e, 23000, -23000, &mut s);
+        assert_eq!(held_keys(&s), [e_key].into());
+        push(&mut e, 0, 0, &mut s);
+        assert!(held_keys(&s).is_empty(), "{:?}", held_keys(&s));
+    }
+
+    #[test]
+    fn four_way_mode_ignores_a_bound_diagonal() {
+        let w = crate::keymap::token_to_evdev(KeyToken::W);
+        let mut e = RemapEngine::new(DeviceModel::V2Pro);
+        e.apply_profile(&deadlock_with_up_right(StickMode::Keys4));
+        let mut s = FakeSink(vec![]);
+        push(&mut e, 12000, -30000, &mut s);
+        push(&mut e, 23000, -23000, &mut s);
+        assert_eq!(held_keys(&s), [w].into());
+    }
+
+    #[test]
+    fn a_profile_change_lets_go_of_a_held_diagonal() {
+        let mut e = RemapEngine::new(DeviceModel::V2Pro);
+        e.apply_profile(&deadlock_with_up_right(StickMode::Keys8));
+        let mut s = FakeSink(vec![]);
+        push(&mut e, 23000, -23000, &mut s);
+        assert_eq!(held_keys(&s).len(), 1);
+        // Unbinding the diagonal changes what the stick does mid-push.
+        e.apply_profile(&deadlock_with_mode(StickMode::Keys8));
+        tick_once(&mut e, &mut s);
+        let w = crate::keymap::token_to_evdev(KeyToken::W);
+        let d = crate::keymap::token_to_evdev(KeyToken::D);
+        assert_eq!(
+            held_keys(&s),
+            [w, d].into(),
+            "E let go; the push read again holds its two neighbours"
+        );
         push(&mut e, 0, 0, &mut s);
         assert!(held_keys(&s).is_empty());
     }

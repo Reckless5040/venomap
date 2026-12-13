@@ -144,6 +144,16 @@ pub enum KeyId {
     AnalogLeft,
     #[serde(rename = "analog_right")]
     AnalogRight,
+    /// The V2 Pro stick's diagonals, in 8-direction mode. Bound, a diagonal
+    /// sends its own key; left unbound, it holds its two neighbours.
+    #[serde(rename = "analog_up_right")]
+    AnalogUpRight,
+    #[serde(rename = "analog_down_right")]
+    AnalogDownRight,
+    #[serde(rename = "analog_down_left")]
+    AnalogDownLeft,
+    #[serde(rename = "analog_up_left")]
+    AnalogUpLeft,
     #[serde(rename = "stick_click")]
     StickClick,
     /// The V2 Pro's three thumb buttons, top to bottom. They only report
@@ -201,7 +211,7 @@ impl KeyId {
     /// plus the V2 Pro's 7 extra keys, stick click and 3 thumb buttons = 47,
     /// plus the Naga Left-Handed's 17 buttons = 64.
     /// Used by exhaustive tests and by the keypad widget's geometry check.
-    pub const ALL: [KeyId; 64] = [
+    pub const ALL: [KeyId; 68] = [
         KeyId::Kp01,
         KeyId::Kp02,
         KeyId::Kp03,
@@ -238,6 +248,10 @@ impl KeyId {
         KeyId::AnalogDown,
         KeyId::AnalogLeft,
         KeyId::AnalogRight,
+        KeyId::AnalogUpRight,
+        KeyId::AnalogDownRight,
+        KeyId::AnalogDownLeft,
+        KeyId::AnalogUpLeft,
         KeyId::Kp21,
         KeyId::Kp22,
         KeyId::Kp23,
@@ -332,7 +346,22 @@ impl KeyId {
     pub fn is_analog(self) -> bool {
         matches!(
             self,
-            Self::AnalogUp | Self::AnalogDown | Self::AnalogLeft | Self::AnalogRight
+            Self::AnalogUp
+                | Self::AnalogDown
+                | Self::AnalogLeft
+                | Self::AnalogRight
+                | Self::AnalogUpRight
+                | Self::AnalogDownRight
+                | Self::AnalogDownLeft
+                | Self::AnalogUpLeft
+        )
+    }
+
+    /// The stick's diagonals, which only 8-direction mode reads.
+    pub fn is_stick_diagonal(self) -> bool {
+        matches!(
+            self,
+            Self::AnalogUpRight | Self::AnalogDownRight | Self::AnalogDownLeft | Self::AnalogUpLeft
         )
     }
 
