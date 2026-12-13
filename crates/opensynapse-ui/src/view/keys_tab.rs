@@ -2,9 +2,11 @@ use crate::app::{App, Message};
 use crate::keypad::{self, Keypad};
 use crate::mouse::{self, MouseDrawing};
 use crate::theme;
+use crate::v2_pro::{self, V2ProDrawing};
 use crate::view::widgets::{card_container, tab_strip};
 use iced::widget::{column, container, text};
 use iced::{Element, Length};
+use opensynapse_core::types::DeviceModel;
 
 pub fn keys_tab(app: &App) -> Element<'_, Message> {
     let (pad, hint) = if app.shows_mouse() {
@@ -15,6 +17,14 @@ pub fn keys_tab(app: &App) -> Element<'_, Message> {
             faded: app.keypad_faded(),
         });
         (drawing, theme::MOUSE_HINT)
+    } else if app.shown_model() == Some(DeviceModel::V2Pro) {
+        let drawing = v2_pro::widget(V2ProDrawing {
+            bindings: app.bindings.clone(),
+            selected: app.selected_key,
+            hovered: app.hovered_key,
+            faded: app.keypad_faded(),
+        });
+        (drawing, theme::KEYPAD_HINT)
     } else {
         let pad = keypad::widget(Keypad {
             model: app.model,

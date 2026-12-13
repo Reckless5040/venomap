@@ -4,7 +4,9 @@ pub mod keypad;
 pub mod keys;
 pub mod mouse;
 pub mod theme;
+pub mod trace;
 pub mod update;
+pub mod v2_pro;
 pub mod view;
 
 use crate::app::App;

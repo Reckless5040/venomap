@@ -131,64 +131,9 @@ fn traced_rect(x: f32, y: f32, w: f32, h: f32) -> Rectangle {
     Rectangle::new(at(x, y), Size::new(w * TRACE_SCALE, h * TRACE_SCALE))
 }
 
-/// Builds a path from SVG path data that uses only absolute M, L, C and Z,
-/// mapping each point from trace units into drawing space.
+/// A traced path, in drawing space.
 fn traced_path(data: &str) -> Path {
-    let mut numbers = Vec::new();
-    let mut commands = Vec::new();
-    let mut token = String::new();
-    let flush = |token: &mut String, numbers: &mut Vec<f32>| {
-        if !token.is_empty() {
-            numbers.push(token.parse().unwrap_or(0.0));
-            token.clear();
-        }
-    };
-    for ch in data.chars() {
-        match ch {
-            'M' | 'L' | 'C' | 'Z' => {
-                flush(&mut token, &mut numbers);
-                commands.push((ch, numbers.len()));
-            }
-            '0'..='9' | '.' | '-' => {
-                if ch == '-' {
-                    flush(&mut token, &mut numbers);
-                }
-                token.push(ch);
-            }
-            _ => flush(&mut token, &mut numbers),
-        }
-    }
-    flush(&mut token, &mut numbers);
-
-    Path::new(|builder| {
-        for (index, (command, start)) in commands.iter().enumerate() {
-            let end = commands
-                .get(index + 1)
-                .map_or(numbers.len(), |(_, next)| *next);
-            let args = &numbers[*start..end];
-            let point = |i: usize| at(args[i], args[i + 1]);
-            match command {
-                'M' if args.len() >= 2 => {
-                    builder.move_to(point(0));
-                    for i in (2..args.len().saturating_sub(1)).step_by(2) {
-                        builder.line_to(point(i));
-                    }
-                }
-                'L' => {
-                    for i in (0..args.len().saturating_sub(1)).step_by(2) {
-                        builder.line_to(point(i));
-                    }
-                }
-                'C' => {
-                    for i in (0..args.len().saturating_sub(5)).step_by(6) {
-                        builder.bezier_curve_to(point(i), point(i + 2), point(i + 4));
-                    }
-                }
-                'Z' => builder.close(),
-                _ => {}
-            }
-        }
-    })
+    crate::trace::path(data, at)
 }
 
 /// A button that sits on the mouse: its label chip beside the mouse, its
@@ -535,7 +480,11 @@ impl Program<Message> for MouseDrawing {
             } else {
                 Point::new(button.chip.x, button.chip.center_y())
             };
-            let leader = if self.selected == Some(id) { accent } else { seam };
+            let leader = if self.selected == Some(id) {
+                accent
+            } else {
+                seam
+            };
             frame.stroke(
                 &Path::line(chip_side, button.anchor),
                 Stroke::default().with_color(leader).with_width(1.0),
@@ -672,7 +621,12 @@ mod tests {
         // button covers, picks that button.
         for (index, (x, y, w, h)) in SIDE_PLATE.iter().enumerate() {
             let visible = at(x + w - 2.0, y + h - 2.0);
-            assert_eq!(hit_test(visible, size), Some(GRID[index]), "side {}", index + 1);
+            assert_eq!(
+                hit_test(visible, size),
+                Some(GRID[index]),
+                "side {}",
+                index + 1
+            );
         }
         // The wheel and the clicks pick nothing.
         assert_eq!(hit_test(at(525.0, 330.0), size), None);
@@ -691,26 +645,42 @@ mod tests {
             );
             for (other, other_area, _) in &labelled {
                 if other != id {
-                    assert!(area.intersection(other_area).is_none(), "{id:?} / {other:?}");
+                    assert!(
+                        area.intersection(other_area).is_none(),
+                        "{id:?} / {other:?}"
+                    );
                 }
             }
             for (_, mouse_area) in mouse_areas() {
-                assert!(area.intersection(&mouse_area).is_none(), "{id:?} covers the mouse");
+                assert!(
+                    area.intersection(&mouse_area).is_none(),
+                    "{id:?} covers the mouse"
+                );
             }
         }
         let mouse = [at(239.0, 132.0), at(761.0, 980.0)];
         for corner in mouse {
             assert!(whole.contains(corner), "the mouse leaves the drawing");
         }
-        assert!(grid_panel().x > at(761.0, 0.0).x, "the panel clears the side plate");
+        assert!(
+            grid_panel().x > at(761.0, 0.0).x,
+            "the panel clears the side plate"
+        );
     }
 
     #[test]
     fn traced_paths_parse_every_point() {
         // Smoke test: building every traced path does not panic.
-        for data in [BODY, CLICK_LEFT, CLICK_RIGHT, RIDGE, TILT_LEFT_CHEVRON, TILT_RIGHT_CHEVRON]
-            .into_iter()
-            .chain(CONTOURS)
+        for data in [
+            BODY,
+            CLICK_LEFT,
+            CLICK_RIGHT,
+            RIDGE,
+            TILT_LEFT_CHEVRON,
+            TILT_RIGHT_CHEVRON,
+        ]
+        .into_iter()
+        .chain(CONTOURS)
         {
             let _ = traced_path(data);
         }
