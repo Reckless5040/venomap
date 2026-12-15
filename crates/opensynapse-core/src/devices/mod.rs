@@ -90,6 +90,25 @@ impl Caps {
         zones: &[],
         grid_on_matrix: false,
     };
+
+    /// The zones in the order they must be lit. A grid on the lighting
+    /// matrix goes first: OpenRazer's matrix effects on these mice paint
+    /// every LED, logo and wheel included, so the logo and wheel are lit
+    /// after it to keep their own colours.
+    pub fn lighting_order(&self) -> impl Iterator<Item = Zone> + '_ {
+        let matrix_first = self.grid_on_matrix;
+        let first = self
+            .zones
+            .iter()
+            .copied()
+            .filter(move |zone| matrix_first && *zone == Zone::Grid);
+        let rest = self
+            .zones
+            .iter()
+            .copied()
+            .filter(move |zone| !(matrix_first && *zone == Zone::Grid));
+        first.chain(rest)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -184,6 +203,21 @@ mod tests {
             }
         }
         assert_eq!(REGISTRY.len(), DeviceModel::ALL.len());
+    }
+
+    #[test]
+    fn a_grid_on_the_matrix_is_lit_before_the_logo_and_wheel() {
+        let v3_pro: Vec<Zone> = spec(DeviceModel::NagaV3Pro).caps.lighting_order().collect();
+        assert_eq!(v3_pro, [Zone::Grid, Zone::Logo, Zone::Scroll]);
+    }
+
+    #[test]
+    fn zones_with_their_own_interfaces_keep_their_listed_order() {
+        let caps = spec(DeviceModel::NagaLeftHanded).caps;
+        assert!(!caps.grid_on_matrix);
+        let order: Vec<Zone> = caps.lighting_order().collect();
+        assert_eq!(order, caps.zones);
+        assert_eq!(Caps::KEYPAD.lighting_order().count(), 0);
     }
 
     #[test]

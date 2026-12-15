@@ -313,14 +313,12 @@ fn apply_profile_lighting<L: LightingClient>(
     state: &mut DaemonState<L>,
     profile: &Profile,
 ) -> Result<(), ErrorCode> {
-    let zones = state.slot.spec().caps.zones;
-    if zones.is_empty() {
+    let caps = state.slot.spec().caps;
+    if caps.zones.is_empty() {
         return apply_lighting_soft(state, &profile.lighting);
     }
-    for zone in zones {
-        let result = state
-            .lighting
-            .apply_zone(*zone, profile.zone_lighting(*zone));
+    for zone in caps.lighting_order() {
+        let result = state.lighting.apply_zone(zone, profile.zone_lighting(zone));
         setting_soft(state, result);
     }
     Ok(())
@@ -973,6 +971,31 @@ mod tests {
             saved.zone_lighting(Zone::Logo).effect,
             opensynapse_core::types::LightingEffect::Spectrum
         );
+    }
+
+    #[test]
+    fn the_v3_pro_grid_is_not_lit_last_so_it_cannot_repaint_the_logo() {
+        let mut st = state();
+        st.slot = DeviceModel::NagaV3Pro;
+        st.model = Some(DeviceModel::NagaV3Pro);
+        st.engine = RemapEngine::new(DeviceModel::NagaV3Pro);
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-v3-pro-default" }),
+            0,
+        )
+        .unwrap();
+        let blue = json!({ "effect": "static", "brightness": 70, "color": [0, 0, 255] });
+        handle_request(
+            &mut st,
+            Method::SetZoneLighting,
+            json!({ "profile_id": "naga-v3-pro-default", "zone": "grid", "lighting": blue }),
+            0,
+        )
+        .unwrap();
+        let last = st.lighting.last.clone().expect("zones were lit");
+        assert_ne!(last.color, Some([0, 0, 255]), "the grid went last");
     }
 
     #[test]
