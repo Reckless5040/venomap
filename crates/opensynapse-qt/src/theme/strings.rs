@@ -21,6 +21,9 @@ pub const MOUSE_WHEEL_RIGHT: &str = "Wheel→";
 // New strings for the redesign.
 pub const MENU_FIX_DETAIL: &str = "Grant this app access to the keypad";
 pub const MENU_QUIT_DETAIL: &str = "Stops remapping and closes the tray";
+pub const MENU_START_AT_LOGIN: &str = "Start at login";
+pub const MENU_START_AT_LOGIN_ON: &str = "On: remapping starts when you log in";
+pub const MENU_START_AT_LOGIN_OFF: &str = "Off: open OpenSynapse yourself to remap";
 pub const TAB_KEYS: &str = "Keys";
 pub const TAB_LIGHTING: &str = "Lighting";
 pub const TAB_PERFORMANCE: &str = "Performance";

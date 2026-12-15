@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // The app menu, under its button at the top right: repairing permissions
-// when they are broken, and quitting for real.
+// when they are broken, starting at login, and quitting for real.
 Item {
     id: menu
     required property var v
@@ -32,13 +32,36 @@ Item {
                     variant: modelData.destructive ? "danger" : "quiet"
                     hPad: Theme.spaceMd
                     vPad: Theme.spaceSm
-                    onClicked: menu.backend.send(modelData.id === "quit" ? "quit" : "fixPermissions", "")
+                    onClicked: menu.backend.send(modelData.id, "")
                     contentItem: Column {
                         spacing: Theme.spaceXxs
-                        Text {
-                            text: modelData.label
-                            color: modelData.destructive ? Theme.danger : Theme.text
-                            font.pixelSize: Theme.textBody
+                        Item {
+                            width: Theme.menuWidth - 4 * Theme.spaceSm - 2 * Theme.spaceMd
+                            implicitHeight: label.implicitHeight
+                            Text {
+                                id: label
+                                text: modelData.label
+                                color: modelData.destructive ? Theme.danger : Theme.text
+                                font.pixelSize: Theme.textBody
+                            }
+                            // An on/off switch, for an entry that is one.
+                            Rectangle {
+                                visible: modelData.toggle !== undefined
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 28
+                                height: 16
+                                radius: 8
+                                color: modelData.toggle ? Theme.accent : Theme.key
+                                Rectangle {
+                                    width: 12
+                                    height: 12
+                                    radius: 6
+                                    y: 2
+                                    x: modelData.toggle ? parent.width - width - 2 : 2
+                                    color: "#ffffff"
+                                }
+                            }
                         }
                         Text {
                             width: Theme.menuWidth - 4 * Theme.spaceSm - 2 * Theme.spaceMd

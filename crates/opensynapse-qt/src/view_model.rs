@@ -515,12 +515,23 @@ fn menu(app: &App) -> Value {
     let mut entries = Vec::new();
     if matches!(app.banner(), Some(Banner::Permission)) {
         entries.push(json!({
-            "id": "fix",
+            "id": "fixPermissions",
             "label": theme::BUTTON_FIX_PERMISSIONS,
             "detail": theme::MENU_FIX_DETAIL,
             "destructive": false,
         }));
     }
+    entries.push(json!({
+        "id": "startAtLogin",
+        "label": theme::MENU_START_AT_LOGIN,
+        "detail": if app.start_at_login {
+            theme::MENU_START_AT_LOGIN_ON
+        } else {
+            theme::MENU_START_AT_LOGIN_OFF
+        },
+        "destructive": false,
+        "toggle": app.start_at_login,
+    }));
     entries.push(json!({
         "id": "quit",
         "label": theme::BUTTON_QUIT,
@@ -609,6 +620,7 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "toggleMenu" => Message::ToggleMenu,
         "fixPermissions" => Message::FixPermissions,
         "quit" => Message::Quit,
+        "startAtLogin" => Message::StartAtLoginToggle,
         "closeRequested" => Message::CloseRequested,
         "selectDevice" => Message::SelectDevice(parse(arg)?),
         "selectTab" => Message::SelectTab(match arg.as_str()? {

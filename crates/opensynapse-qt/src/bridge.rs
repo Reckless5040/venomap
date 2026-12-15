@@ -94,6 +94,7 @@ impl cxx_qt::Initialize for qobject::Backend {
         });
         let tx = client::start(deliver);
         self.as_mut().rust_mut().app.ipc_tx = Some(tx);
+        self.as_mut().rust_mut().app.start_at_login = opensynapse_core::autostart::current();
         self.publish();
     }
 }
@@ -116,6 +117,14 @@ impl qobject::Backend {
                     let _ = thread
                         .queue(move |backend| backend.handle(Message::FixPermissionsDone(outcome)));
                 });
+            }
+            Task::SetStartAtLogin(on) => {
+                if let Err(err) = opensynapse_core::autostart::set_current(on) {
+                    eprintln!("opensynapse-ui: could not change starting at login: {err}");
+                }
+                // Show what the desktop will actually do, written or not.
+                let now = opensynapse_core::autostart::current();
+                self.handle(Message::StartAtLoginSet(now));
             }
         }
     }

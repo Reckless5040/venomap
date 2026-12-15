@@ -77,6 +77,10 @@ pub enum Banner {
 
 #[derive(Debug, Clone)]
 pub enum Message {
+    /// The menu's Start at login switch was clicked.
+    StartAtLoginToggle,
+    /// Starting at login is now on or off, as the desktop's entry says.
+    StartAtLoginSet(bool),
     DaemonStarting,
     DaemonFailed(String),
     DaemonConnected,
@@ -179,6 +183,8 @@ pub enum Task {
     ShowWindow,
     /// Ask for the system password and repair device permissions.
     FixPermissions,
+    /// Turn starting at login on or off.
+    SetStartAtLogin(bool),
 }
 
 impl Task {
@@ -251,6 +257,8 @@ pub struct App {
     pub hidden: bool,
     pub tab: Tab,
     pub menu_open: bool,
+    /// Whether OpenSynapse starts at login for this user.
+    pub start_at_login: bool,
     pub hovered_key: Option<KeyId>,
     pub lighting_saved: bool,
     /// Lighting changes sent and not yet answered. While any are, a profile
@@ -315,6 +323,7 @@ impl Default for App {
             hidden: false,
             tab: Tab::default(),
             menu_open: false,
+            start_at_login: false,
             hovered_key: None,
             lighting_saved: false,
             lighting_in_flight: 0,
@@ -703,6 +712,11 @@ impl App {
                     }
                     FixPermissionsOutcome::Cancelled | FixPermissionsOutcome::Failed => {}
                 }
+                Task::none()
+            }
+            Message::StartAtLoginToggle => Task::SetStartAtLogin(!self.start_at_login),
+            Message::StartAtLoginSet(on) => {
+                self.start_at_login = on;
                 Task::none()
             }
             Message::Quit => {
@@ -2077,6 +2091,31 @@ mod tests {
         app.menu_open = true;
         let _ = app.update(Message::FixPermissions);
         assert!(!app.menu_open, "Fix permissions must dismiss the menu");
+    }
+
+    #[test]
+    fn the_menu_switch_turns_starting_at_login_on_and_off() {
+        let mut app = running_app();
+        app.menu_open = true;
+        assert_eq!(
+            app.update(Message::StartAtLoginToggle),
+            Task::SetStartAtLogin(true)
+        );
+        assert!(app.menu_open, "the menu stays open to show the switch move");
+        let _ = app.update(Message::StartAtLoginSet(true));
+        assert!(app.start_at_login);
+        let entry = crate::view_model::view(&app)["menu"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["id"] == "startAtLogin")
+            .cloned()
+            .unwrap();
+        assert_eq!(entry["toggle"], true);
+        assert_eq!(
+            app.update(Message::StartAtLoginToggle),
+            Task::SetStartAtLogin(false)
+        );
     }
 
     #[test]
