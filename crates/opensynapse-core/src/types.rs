@@ -946,7 +946,6 @@ pub enum GameId {
     Custom,
 }
 
-/// What the thumbstick does, chosen per profile.
 /// A swappable side plate, on the mice that take one (the Naga V3 Pro).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -977,6 +976,7 @@ impl SidePlate {
     }
 }
 
+/// What the thumbstick does, chosen per profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StickMode {
