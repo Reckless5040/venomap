@@ -400,6 +400,7 @@ fn performance(app: &App) -> Value {
         "canAdd": performance.dpi_stages.len() < MAX_DPI_STAGES,
         "now": now,
         "rates": rates,
+        "unapplied": app.performance_unapplied(),
     })
 }
 
@@ -718,6 +719,8 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
             Message::DpiText(index(stage), text(typed))
         }
         "dpiActive" => Message::DpiActiveStage(index(arg)),
+        "performanceApply" => Message::PerformanceApply,
+        "performanceDiscard" => Message::PerformanceDiscard,
         "dpiAdd" => Message::DpiAddStage,
         "dpiRemove" => Message::DpiRemoveStage(index(arg)),
         "pollRate" => Message::PollRatePick(u16::try_from(number(arg)).ok()?),

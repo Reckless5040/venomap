@@ -170,6 +170,10 @@ pub enum Message {
     DpiAddStage,
     DpiRemoveStage(usize),
     PollRatePick(u16),
+    /// Sends the DPI stages and polling rate as edited to the device.
+    PerformanceApply,
+    /// Drops the edits and goes back to what the profile holds.
+    PerformanceDiscard,
     /// Binds the selected key to a DPI or scroll mode action.
     DeviceActionPick(Action),
     /// The clutch DPI box changed.
@@ -236,8 +240,15 @@ pub struct App {
     pub device_picked: bool,
     /// The zone the Lighting tab edits, on a device lit in zones.
     pub zone: Option<Zone>,
-    /// The selected profile's DPI stages and polling rate.
+    /// The selected profile's DPI stages and polling rate, as edited. Edits
+    /// stay in the window until Apply sends them.
     pub performance: Option<Performance>,
+    /// The DPI stages and polling rate the profile holds, which Discard goes
+    /// back to.
+    pub performance_saved: Option<Performance>,
+    /// The profile the edited stages belong to, so a reload of the same
+    /// profile keeps unapplied edits and another profile drops them.
+    pub performance_profile: Option<String>,
     /// The DPI boxes as typed, so a half-typed number is not thrown away.
     pub dpi_texts: Vec<String>,
     /// The device's DPI and stage now, as the daemon last reported them.
@@ -307,6 +318,8 @@ impl Default for App {
             device_picked: false,
             zone: None,
             performance: None,
+            performance_saved: None,
+            performance_profile: None,
             dpi_texts: Vec::new(),
             dpi_now: None,
             clutch_text: String::new(),
@@ -433,7 +446,6 @@ impl App {
                 {
                     if (MIN_DPI..=max).contains(&dpi) && stage < performance.dpi_stages.len() {
                         performance.dpi_stages[stage] = dpi;
-                        self.send_performance();
                     }
                 }
                 Task::none()
@@ -442,7 +454,6 @@ impl App {
                 if let Some(performance) = self.performance.as_mut() {
                     if stage < performance.dpi_stages.len() {
                         performance.active_stage = stage;
-                        self.send_performance();
                     }
                 }
                 Task::none()
@@ -455,7 +466,6 @@ impl App {
                         let next = last.saturating_add(800).min(max);
                         performance.dpi_stages.push(next);
                         self.dpi_texts.push(next.to_string());
-                        self.send_performance();
                     }
                 }
                 Task::none()
@@ -471,7 +481,6 @@ impl App {
                         if performance.active_stage > stage || performance.active_stage > last {
                             performance.active_stage = performance.active_stage.saturating_sub(1);
                         }
-                        self.send_performance();
                     }
                 }
                 Task::none()
@@ -479,8 +488,20 @@ impl App {
             Message::PollRatePick(hz) => {
                 if let Some(performance) = self.performance.as_mut() {
                     performance.poll_hz = hz;
-                    self.send_performance();
                 }
+                Task::none()
+            }
+            Message::PerformanceApply => {
+                if self.performance_unapplied() {
+                    self.send_performance();
+                    self.performance_saved = self.performance.clone();
+                    self.reset_dpi_texts();
+                }
+                Task::none()
+            }
+            Message::PerformanceDiscard => {
+                self.performance = self.performance_saved.clone();
+                self.reset_dpi_texts();
                 Task::none()
             }
             Message::DeviceActionPick(action) => {
@@ -1319,15 +1340,11 @@ impl App {
                 };
             }
             if self.performance_in_flight == 0 {
-                self.performance = match self.caps().and_then(|caps| caps.dpi_max) {
+                let saved = match self.caps().and_then(|caps| caps.dpi_max) {
                     Some(_) => Some(profile.performance.clone().unwrap_or_default()),
                     None => None,
                 };
-                self.dpi_texts = self
-                    .performance
-                    .as_ref()
-                    .map(|p| p.dpi_stages.iter().map(u16::to_string).collect())
-                    .unwrap_or_default();
+                self.take_saved_performance(id, saved);
             }
             self.setup_note = profile.setup_note;
             self.stick_mode = profile.stick_mode;
@@ -1385,6 +1402,34 @@ impl App {
         }
         tabs.push((Tab::Lighting, theme::TAB_LIGHTING));
         tabs
+    }
+
+    /// Takes the DPI stages and polling rate profile `id` holds on disk.
+    /// Unapplied edits to that same profile survive (a lighting change
+    /// rewrites the file); another profile's are dropped.
+    fn take_saved_performance(&mut self, id: &str, saved: Option<Performance>) {
+        let editing =
+            self.performance_profile.as_deref() == Some(id) && self.performance_unapplied();
+        self.performance_saved = saved;
+        self.performance_profile = Some(id.to_owned());
+        if !editing {
+            self.performance = self.performance_saved.clone();
+            self.reset_dpi_texts();
+        }
+    }
+
+    /// Whether the DPI stages or polling rate were edited and not applied.
+    pub fn performance_unapplied(&self) -> bool {
+        self.performance != self.performance_saved
+    }
+
+    /// The DPI boxes as the stages are, dropping anything half-typed.
+    fn reset_dpi_texts(&mut self) {
+        self.dpi_texts = self
+            .performance
+            .as_ref()
+            .map(|p| p.dpi_stages.iter().map(u16::to_string).collect())
+            .unwrap_or_default();
     }
 
     fn send_performance(&mut self) {
@@ -1461,6 +1506,8 @@ impl App {
         self.hovered_key = None;
         self.recording = false;
         self.performance = None;
+        self.performance_saved = None;
+        self.performance_profile = None;
         self.dpi_texts.clear();
         self.dpi_now = None;
         self.zone = None;
@@ -1675,23 +1722,71 @@ mod tests {
         assert_eq!(app.lighting_in_flight, 0, "every change answered");
     }
 
-    #[test]
-    fn a_reply_to_part_of_a_typed_dpi_does_not_undo_the_rest() {
-        let (tx, _rx) = mpsc::unbounded_channel();
+    /// A running app showing `default`, with its DPI stages as saved.
+    fn app_with_dpi() -> (App, mpsc::UnboundedReceiver<Outgoing>) {
+        let (tx, rx) = mpsc::unbounded_channel();
         let mut app = running_app();
         app.ipc_tx = Some(tx);
         app.active_profile_id = Some("default".into());
-        app.performance = Some(Performance::default());
-        app.dpi_texts = vec![String::from("800")];
+        app.take_saved_performance("default", Some(Performance::default()));
+        (app, rx)
+    }
+
+    #[test]
+    fn dpi_edits_reach_the_mouse_only_when_applied() {
+        let (mut app, mut rx) = app_with_dpi();
+        assert!(!app.performance_unapplied());
         let _ = app.update(Message::DpiText(0, String::from("160")));
         let _ = app.update(Message::DpiText(0, String::from("1600")));
-        let _ = app.update(Message::IpcResponse {
-            method: Some(Method::SetPerformance),
-            ok: true,
-            result: Some(json!({ "id": "default" })),
-            error: None,
-        });
-        assert_eq!(app.dpi_texts[0], "1600");
+        let _ = app.update(Message::DpiAddStage);
+        let _ = app.update(Message::DpiActiveStage(1));
+        let _ = app.update(Message::PollRatePick(500));
+        assert!(rx.try_recv().is_err(), "editing sends nothing");
+        assert!(app.performance_unapplied());
+        assert_eq!(
+            crate::view_model::view(&app)["performance"]["unapplied"],
+            true
+        );
+
+        let _ = app.update(Message::PerformanceApply);
+        let sent = rx.try_recv().unwrap();
+        assert_eq!(sent.method, Method::SetPerformance);
+        let performance = &sent.params["performance"];
+        assert_eq!(performance["dpi_stages"][0], 1600);
+        assert_eq!(performance["active_stage"], 1);
+        assert_eq!(performance["poll_hz"], 500);
+        assert!(!app.performance_unapplied());
+        let _ = app.update(Message::PerformanceApply);
+        assert!(rx.try_recv().is_err(), "nothing left to apply");
+    }
+
+    #[test]
+    fn discard_goes_back_to_what_the_profile_holds() {
+        let (mut app, mut rx) = app_with_dpi();
+        let saved = app.performance.clone();
+        let _ = app.update(Message::DpiText(0, String::from("1600")));
+        let _ = app.update(Message::DpiText(1, String::from("16")));
+        let _ = app.update(Message::PerformanceDiscard);
+        assert_eq!(app.performance, saved);
+        assert!(!app.performance_unapplied());
+        let stages = &saved.unwrap().dpi_stages;
+        assert_eq!(
+            app.dpi_texts,
+            stages.iter().map(u16::to_string).collect::<Vec<_>>()
+        );
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_reload_keeps_unapplied_edits_of_the_same_profile_only() {
+        let (mut app, _rx) = app_with_dpi();
+        let _ = app.update(Message::DpiText(0, String::from("1600")));
+        app.take_saved_performance("default", Some(Performance::default()));
+        assert_eq!(app.dpi_texts[0], "1600", "the same profile, rewritten");
+        assert!(app.performance_unapplied());
+        app.take_saved_performance("minecraft", Some(Performance::default()));
+        assert!(!app.performance_unapplied(), "another profile drops them");
+        assert_eq!(app.performance, Some(Performance::default()));
     }
 
     #[test]

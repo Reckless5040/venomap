@@ -34,10 +34,13 @@ Rectangle {
                 spacing: Theme.spaceXxs
 
                 Repeater {
-                    model: sidebar.v.sidebar.rows
+                    // A count, not the list, so typing a new name does not
+                    // rebuild the rows (see PerformanceTab.qml).
+                    model: sidebar.v.sidebar.rows.length
                     delegate: ColumnLayout {
                         id: entry
-                        required property var modelData
+                        required property int index
+                        readonly property var modelData: sidebar.v.sidebar.rows[index] || ({ "renaming": null })
                         Layout.fillWidth: true
                         spacing: Theme.spaceXxs
 

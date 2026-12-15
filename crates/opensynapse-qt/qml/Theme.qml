@@ -51,6 +51,10 @@ QtObject {
     readonly property real inspectorWidth: 290
     readonly property real menuWidth: 200
 
+    // A control that cannot be used now, the same fade as a device that is
+    // not connected.
+    readonly property real disabledOpacity: 0.4
+
     // Corner radii.
     readonly property real radiusCard: 12
     readonly property real radiusControl: 9

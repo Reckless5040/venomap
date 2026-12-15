@@ -27,11 +27,14 @@ Card {
                 wrapMode: Text.WordWrap
             }
             Repeater {
-                model: tab.p ? tab.p.stages : []
+                // A count, not the list: the view is rebuilt from JSON on every change, and
+                // a new list would make the Repeater rebuild every row, taking the focus
+                // out of the box being typed in. Each row reads its own entry instead.
+                model: tab.p ? tab.p.stages.length : 0
                 delegate: RowLayout {
                     id: stage
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: (tab.p && tab.p.stages[index]) || ({})
                     spacing: Theme.spaceMd
                     Text {
                         Layout.preferredWidth: 20
@@ -90,6 +93,31 @@ Card {
 
         Item {
             Layout.fillHeight: true
+        }
+
+        // Edits stay here until applied, so a half-typed DPI never reaches
+        // the mouse.
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
+            Text {
+                Layout.fillWidth: true
+                text: tab.p && tab.p.unapplied ? "Changes not applied yet" : ""
+                color: Theme.textDim
+                font.pixelSize: Theme.textSmall
+            }
+            CapButton {
+                variant: "quiet"
+                text: "Discard"
+                enabled: tab.p !== null && tab.p.unapplied
+                onClicked: tab.backend.send("performanceDiscard", "")
+            }
+            CapButton {
+                variant: "primary"
+                text: "Apply"
+                enabled: tab.p !== null && tab.p.unapplied
+                onClicked: tab.backend.send("performanceApply", "")
+            }
         }
     }
 }

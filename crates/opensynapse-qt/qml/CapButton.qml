@@ -13,6 +13,7 @@ Button {
     id: control
 
     property string variant: "quiet"
+    opacity: enabled ? 1 : Theme.disabledOpacity
     property real fontSize: Theme.textSmall
     property int textAlign: Text.AlignHCenter
     property color textColorOverride: "transparent"

@@ -351,11 +351,14 @@ Rectangle {
                         text: "Macro"
                     }
                     Repeater {
-                        model: inspector.i.macro || []
+                        // A count, not the list, so typing a delay does not
+                        // rebuild the rows and drop the focus (see
+                        // PerformanceTab.qml).
+                        model: (inspector.i.macro || []).length
                         delegate: RowLayout {
                             id: step
-                            required property var modelData
                             required property int index
+                            readonly property var modelData: (inspector.i.macro || [])[index] || ({})
                             Layout.fillWidth: true
                             spacing: Theme.spaceSm
                             Text {
@@ -365,10 +368,19 @@ Rectangle {
                                 font.pixelSize: Theme.textSmall
                             }
                             TextBox {
+                                id: delayBox
                                 Layout.preferredWidth: Theme.menuWidth / 3
                                 fontSize: Theme.textSmall
                                 placeholderText: "ms"
-                                text: step.modelData.delay
+                                // The delay shown is the one parsed and capped,
+                                // so while typing the box keeps what is typed
+                                // (a cleared box would snap back); it shows the
+                                // stored delay again when it loses the focus.
+                                Binding on text {
+                                    value: step.modelData.delay
+                                    when: !delayBox.activeFocus
+                                    restoreMode: Binding.RestoreNone
+                                }
                                 onTextEdited: inspector.backend.send("macroDelay", JSON.stringify([step.index, text]))
                             }
                             CapButton {
