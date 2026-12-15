@@ -83,6 +83,8 @@ pub struct Caps {
     /// Whether the scroll wheel switches between tactile and free spin
     /// through OpenRazer.
     pub scroll_mode: bool,
+    /// Whether the device runs on a battery OpenRazer can read.
+    pub battery: bool,
 }
 
 impl Caps {
@@ -93,6 +95,7 @@ impl Caps {
         zones: &[],
         grid_on_matrix: false,
         scroll_mode: false,
+        battery: false,
     };
 
     /// The zones in the order they must be lit. A grid on the lighting

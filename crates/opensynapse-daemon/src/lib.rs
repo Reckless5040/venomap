@@ -2,6 +2,7 @@ pub mod device;
 pub mod extra_input;
 pub mod handler;
 pub mod log;
+pub mod notify;
 pub mod openrazer;
 pub mod openrgb;
 pub mod perms;

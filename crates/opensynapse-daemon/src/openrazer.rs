@@ -19,6 +19,7 @@ const CHROMA_INTERFACE: &str = "razer.device.lighting.chroma";
 const BRIGHTNESS_INTERFACE: &str = "razer.device.lighting.brightness";
 const DPI_INTERFACE: &str = "razer.device.dpi";
 const SCROLL_INTERFACE: &str = "razer.device.scroll";
+const POWER_INTERFACE: &str = "razer.device.power";
 const FALLBACK_RGB: [u8; 3] = [255, 255, 255];
 const EFFECT_SPEED: u8 = 2;
 /// How long to wait for OpenRazer to answer one call. A hung OpenRazer (one
@@ -391,6 +392,40 @@ fn apply_dbus_brightness(
     .map_err(|err| dbus_failed("setBrightness", err))
 }
 
+/// The charge of the device with these USB ids, if OpenRazer can read it.
+pub fn read_battery(vid: u16, pid: u16) -> Option<opensynapse_core::types::Battery> {
+    // Read every few seconds, so a device OpenRazer does not serve (yet)
+    // is not an error worth a log line each time.
+    off_tokio(|| {
+        if !session_has_openrazer_blocking() {
+            return None;
+        }
+        let conn = session_connection().ok()?;
+        let path = find_dbus_device(&conn, Some(vid), Some(pid)).ok()??;
+        let call = |method: &str| {
+            conn.call_method(
+                Some(OPENRAZER_BUS_NAME),
+                path.as_str(),
+                Some(POWER_INTERFACE),
+                method,
+                &(),
+            )
+            .ok()
+        };
+        let percent: f64 = call("getBattery")?.body().deserialize().ok()?;
+        let charging: bool = call("isCharging")?.body().deserialize().ok()?;
+        Some(battery_from(percent, charging))
+    })
+}
+
+/// OpenRazer gives the charge as a fraction of 100, such as 74.1176.
+pub(crate) fn battery_from(percent: f64, charging: bool) -> opensynapse_core::types::Battery {
+    opensynapse_core::types::Battery {
+        percent: percent.round().clamp(0.0, 100.0) as u8,
+        charging,
+    }
+}
+
 /// OpenRazer's scroll modes: 0 tactile, 1 free spin, 2 precision tactile.
 /// Free spin goes back to tactile; either tactile mode goes to free spin.
 pub(crate) fn toggled_scroll_mode(now: u8) -> u8 {
@@ -634,6 +669,15 @@ pub fn sysfs_name_matches(name: &str, vid: u16, pid: u16) -> bool {
 mod tests {
     use super::*;
     use opensynapse_core::constants::{USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2};
+
+    #[test]
+    fn battery_rounds_and_stays_in_range() {
+        assert_eq!(battery_from(74.1176, false).percent, 74);
+        assert_eq!(battery_from(99.6, true).percent, 100);
+        assert_eq!(battery_from(-3.0, false).percent, 0);
+        assert_eq!(battery_from(250.0, false).percent, 100);
+        assert!(battery_from(50.0, true).charging);
+    }
 
     #[test]
     fn scroll_mode_toggles_between_tactile_and_free_spin() {

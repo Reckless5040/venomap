@@ -46,6 +46,8 @@ pub struct DeviceRow {
     pub model: DeviceModel,
     pub name: String,
     pub present: bool,
+    /// The charge of a connected wireless device, when OpenRazer can read it.
+    pub battery: Option<opensynapse_core::types::Battery>,
 }
 
 #[derive(Debug, Clone)]
@@ -1400,6 +1402,9 @@ impl App {
                     model: serde_json::from_value(row.get("model")?.clone()).ok()?,
                     name: row.get("name")?.as_str()?.to_owned(),
                     present: row.get("present")?.as_bool()?,
+                    battery: row
+                        .get("battery")
+                        .and_then(|battery| serde_json::from_value(battery.clone()).ok()),
                 })
             })
             .collect();
@@ -1733,6 +1738,25 @@ mod tests {
         ));
         assert!(!event_is_for(&json!({ "device": "v2pro" }), app.device));
         assert!(event_is_for(&json!({}), app.device));
+    }
+
+    #[test]
+    fn the_window_reads_each_device_s_charge_from_the_list() {
+        let mut app = running_app();
+        let listed = json!({ "devices": [
+            { "model": "naga-v3-pro", "name": "Naga V3 Pro", "present": true,
+              "battery": { "percent": 74, "charging": false } },
+            { "model": "v2pro", "name": "Tartarus V2 Pro", "present": true, "battery": null },
+        ]});
+        app.handle_result(Some(Method::ListDevices), listed);
+        assert_eq!(
+            app.devices[0].battery,
+            Some(opensynapse_core::types::Battery {
+                percent: 74,
+                charging: false
+            })
+        );
+        assert_eq!(app.devices[1].battery, None);
     }
 
     #[test]

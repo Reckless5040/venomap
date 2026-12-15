@@ -108,6 +108,7 @@ fn tray_devices<L: LightingClient>(slots: &[Slot<L>]) -> Vec<TrayDevice> {
                 name: slot.model.spec().name.to_owned(),
                 profile_name,
                 profiles,
+                battery: st.battery,
             })
         })
         .collect()
@@ -236,6 +237,7 @@ async fn run() -> Result<(), ErrorCode> {
                     side_plate: spec
                         .side_plate_interface
                         .and(read_side_plate(&paths, spec.model)),
+                    battery: None,
                     dpi: Default::default(),
                 };
                 let (events, _) = broadcast::channel(64);
@@ -279,6 +281,12 @@ async fn run() -> Result<(), ErrorCode> {
         std::thread::spawn(move || {
             device_loop(model, device_state, device_sink, events, quit_flag, epoch);
         });
+    }
+
+    {
+        let slots = Arc::clone(&slots);
+        let quit_flag = Arc::clone(&quit);
+        std::thread::spawn(move || watch_batteries(&slots, &quit_flag));
     }
 
     {
@@ -732,6 +740,55 @@ fn reapply_when_openrazer_gains_a_device(
     }
 }
 
+/// How often the charge of a connected wireless device is read.
+const BATTERY_POLL_INTERVAL: Duration = Duration::from_secs(10);
+
+/// Keeps each connected wireless device's charge and charging state up to
+/// date, and tells the window when either changes. OpenRazer is asked
+/// without holding the device's state, so a slow answer never holds up keys.
+fn watch_batteries(slots: &[opensynapse_daemon::server::Slot<DaemonLighting>], quit: &AtomicBool) {
+    // Per device: whether its low battery was already told this discharge.
+    let mut warned = vec![false; slots.len()];
+    while !quit.load(Ordering::SeqCst) {
+        for (index, slot) in slots.iter().enumerate() {
+            if !slot.model.spec().caps.battery {
+                continue;
+            }
+            let pid = {
+                let st = slot.state.lock().expect("daemon state");
+                if !st.device_present {
+                    continue;
+                }
+                st.usb_pid.unwrap_or(slot.model.usb_pid())
+            };
+            let read = opensynapse_daemon::openrazer::read_battery(USB_VID_RAZER, pid);
+            let mut st = slot.state.lock().expect("daemon state");
+            // The device may have gone, or moved to its cable, meanwhile.
+            if !st.device_present || st.usb_pid.unwrap_or(slot.model.usb_pid()) != pid {
+                continue;
+            }
+            if st.battery != read {
+                st.battery = read;
+                emit_event(
+                    &slot.events,
+                    EventMethod::DeviceChanged,
+                    device_event_params(&st),
+                );
+            }
+            drop(st);
+            if opensynapse_core::types::low_battery_alert(&mut warned[index], read) {
+                let percent = read.map_or(0, |battery| battery.percent);
+                let (summary, body) =
+                    opensynapse_daemon::notify::low_battery_text(slot.model.spec().name, percent);
+                if let Err(err) = opensynapse_daemon::notify::send(&summary, &body) {
+                    log::write(&format!("low battery notification: {err}"));
+                }
+            }
+        }
+        std::thread::sleep(BATTERY_POLL_INTERVAL);
+    }
+}
+
 /// Blocks until one of the pad's nodes has events to read, or `timeout`
 /// passes. The timeout is only the longest wait, for the checks the loop does
 /// between reads (unplug, a profile that now binds the stick, macro timers).
@@ -1002,6 +1059,7 @@ fn on_device_vanished(
     st.device_present = false;
     st.model = None;
     st.usb_pid = None;
+    st.battery = None;
     st.grab_conflict = None;
     let slot_ids = Some((USB_VID_RAZER, st.slot.usb_pid()));
     update_lighting_usb(&mut st.lighting, slot_ids);

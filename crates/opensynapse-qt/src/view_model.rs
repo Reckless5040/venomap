@@ -259,16 +259,35 @@ fn header(app: &App) -> Value {
                 "name": row.name,
                 "present": row.present,
                 "shown": Some(row.model) == app.device,
+                "battery": battery_json(row.battery),
             })
         })
         .collect();
+    let shown_battery = rows
+        .iter()
+        .find(|row| Some(row.model) == app.device)
+        .and_then(|row| row.battery);
     json!({
         "pills": pills,
         "picker": rows.len() >= 2,
         "pillText": app.device_pill_text(),
+        "battery": battery_json(shown_battery),
         "live": app.device_present && app.model.is_some(),
         "menuOpen": app.menu_open,
     })
+}
+
+/// A device's charge for its header tab: the percentage, whether it is
+/// charging, and whether it is low enough to warn about.
+fn battery_json(battery: Option<opensynapse_core::types::Battery>) -> Value {
+    match battery {
+        Some(battery) => json!({
+            "percent": battery.percent,
+            "charging": battery.charging,
+            "low": battery.is_low(),
+        }),
+        None => Value::Null,
+    }
 }
 
 fn banner(app: &App) -> Value {

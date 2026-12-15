@@ -32,6 +32,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
         zones: &[],
         grid_on_matrix: false,
         scroll_mode: false,
+        battery: true,
     },
     default_profile: "pro-click-v2-default",
 };

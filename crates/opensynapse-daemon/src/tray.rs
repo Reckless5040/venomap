@@ -2,6 +2,7 @@ use ksni::menu::StandardItem;
 use ksni::Handle;
 use ksni::Tray;
 use opensynapse_core::pack::shipped_profile;
+use opensynapse_core::types::Battery;
 use opensynapse_core::types::DeviceModel;
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
@@ -141,6 +142,20 @@ pub struct TrayDevice {
     pub name: String,
     pub profile_name: String,
     pub profiles: Vec<TrayProfile>,
+    /// The charge, on a wireless device OpenRazer can read.
+    pub battery: Option<Battery>,
+}
+
+/// A device's charge as the tray words it, such as "Naga V3 Pro: 74%".
+pub fn battery_label(name: &str, battery: Battery) -> String {
+    let state = if battery.charging {
+        ", charging"
+    } else if battery.is_low() {
+        ", low"
+    } else {
+        ""
+    };
+    format!("{name}: {}%{state}", battery.percent)
 }
 
 /// The tooltip's text: one line per connected device.
@@ -150,7 +165,13 @@ pub fn tray_description(devices: &[TrayDevice]) -> String {
     }
     devices
         .iter()
-        .map(|device| format!("{}: {}", device.name, device.profile_name))
+        .map(|device| match device.battery {
+            Some(battery) => format!(
+                "{}: {} · {}%",
+                device.name, device.profile_name, battery.percent
+            ),
+            None => format!("{}: {}", device.name, device.profile_name),
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -213,6 +234,29 @@ impl Tray for OpenSynapseTray {
         use ksni::menu::SubMenu;
 
         let mut items = Vec::new();
+        // The charge of each wireless device first, as plain lines.
+        for device in &self.devices {
+            if let Some(battery) = device.battery {
+                items.push(
+                    StandardItem {
+                        label: battery_label(&device.name, battery),
+                        icon_name: String::from(if battery.charging {
+                            "battery-good-charging"
+                        } else if battery.is_low() {
+                            "battery-caution"
+                        } else {
+                            "battery-good"
+                        }),
+                        enabled: false,
+                        ..Default::default()
+                    }
+                    .into(),
+                );
+            }
+        }
+        if !items.is_empty() {
+            items.push(ksni::MenuItem::Separator);
+        }
         let one_device = self.devices.len() == 1;
         for device in &self.devices {
             let mut profiles = Vec::with_capacity(device.profiles.len());
@@ -379,6 +423,23 @@ mod tests {
             active_profile_name(Some("gone"), &profiles),
             "gone",
             "an id with no row still names something"
+        );
+    }
+
+    #[test]
+    fn the_battery_line_says_charging_or_low() {
+        let at = |percent, charging| Battery { percent, charging };
+        assert_eq!(
+            battery_label("Naga V3 Pro", at(74, false)),
+            "Naga V3 Pro: 74%"
+        );
+        assert_eq!(
+            battery_label("Naga V3 Pro", at(74, true)),
+            "Naga V3 Pro: 74%, charging"
+        );
+        assert_eq!(
+            battery_label("Pro Click V2", at(15, false)),
+            "Pro Click V2: 15%, low"
         );
     }
 

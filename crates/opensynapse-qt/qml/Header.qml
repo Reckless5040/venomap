@@ -60,6 +60,10 @@ Rectangle {
                         color: Theme.textDim
                         font.pixelSize: Theme.textSmall
                     }
+                    BatteryLevel {
+                        battery: header.v.header.battery
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
 
@@ -83,6 +87,10 @@ Rectangle {
                                 text: modelData.name
                                 color: modelData.shown ? Theme.text : Theme.textDim
                                 font.pixelSize: Theme.textSmall
+                            }
+                            BatteryLevel {
+                                battery: modelData.battery
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }

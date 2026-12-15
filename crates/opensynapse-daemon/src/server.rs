@@ -175,11 +175,11 @@ pub fn list_devices<L: LightingClient>(slots: &[Slot<L>]) -> Value {
         .iter()
         .map(|slot| {
             let spec = slot.model.spec();
-            let (present, active) = slot
+            let (present, active, battery) = slot
                 .state
                 .lock()
-                .map(|st| (st.device_present, st.active_id.clone()))
-                .unwrap_or((false, None));
+                .map(|st| (st.device_present, st.active_id.clone(), st.battery))
+                .unwrap_or((false, None, None));
             json!({
                 "model": slot.model,
                 "name": spec.name,
@@ -189,6 +189,7 @@ pub fn list_devices<L: LightingClient>(slots: &[Slot<L>]) -> Value {
                 },
                 "present": present,
                 "active_profile_id": active,
+                "battery": battery.filter(|_| present),
             })
         })
         .collect();
@@ -576,6 +577,7 @@ mod tests {
             grab_conflict: None,
             stick_rotation_deg: 0,
             side_plate: None,
+            battery: None,
             dpi: Default::default(),
         }
     }
@@ -620,6 +622,31 @@ mod tests {
         assert_eq!(rows[1]["kind"], "keypad");
         assert_eq!(rows[1]["present"], true);
         assert_eq!(rows[0]["present"], false);
+    }
+
+    #[test]
+    fn the_device_list_carries_a_connected_device_s_charge() {
+        use opensynapse_core::types::Battery;
+        let charge = Battery {
+            percent: 74,
+            charging: true,
+        };
+        let slots = vec![
+            slot(DeviceModel::NagaV3Pro, true),
+            slot(DeviceModel::ProClickV2, false),
+            slot(DeviceModel::V2Pro, true),
+        ];
+        slots[0].state.lock().unwrap().battery = Some(charge);
+        // A charge left over from before the device went is not shown.
+        slots[1].state.lock().unwrap().battery = Some(charge);
+        let listed = list_devices(&slots);
+        let rows = listed["devices"].as_array().unwrap();
+        assert_eq!(
+            rows[0]["battery"],
+            json!({ "percent": 74, "charging": true })
+        );
+        assert_eq!(rows[1]["battery"], Value::Null);
+        assert_eq!(rows[2]["battery"], Value::Null, "the keypad has none");
     }
 
     #[test]

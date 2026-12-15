@@ -50,6 +50,7 @@ pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
         zones: &[Zone::Logo, Zone::Scroll, Zone::Grid],
         grid_on_matrix: false,
         scroll_mode: false,
+        battery: false,
     },
     default_profile: "naga-default",
 };
@@ -86,6 +87,7 @@ pub const V3_PRO_SPEC: DeviceSpec = DeviceSpec {
         zones: &[Zone::Logo, Zone::Scroll, Zone::Grid],
         grid_on_matrix: true,
         scroll_mode: true,
+        battery: true,
     },
     default_profile: "naga-v3-pro-default",
 };

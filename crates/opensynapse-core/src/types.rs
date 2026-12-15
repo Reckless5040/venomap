@@ -949,6 +949,39 @@ pub enum GameId {
     Custom,
 }
 
+/// A wireless device's charge, as OpenRazer reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Battery {
+    /// 0 to 100.
+    pub percent: u8,
+    pub charging: bool,
+}
+
+impl Battery {
+    /// At or below this charge, a device that is not charging is low: the
+    /// window shows it in red and the desktop is told once.
+    pub const LOW_PERCENT: u8 = 15;
+
+    pub fn is_low(&self) -> bool {
+        !self.charging && self.percent <= Self::LOW_PERCENT
+    }
+}
+
+/// Whether to tell the desktop a device's battery is low, given its latest
+/// reading. `warned` is kept between readings so the warning comes once per
+/// discharge: charging, or a charge back above the line, arms it again. A
+/// device that is gone or cannot be read changes nothing.
+pub fn low_battery_alert(warned: &mut bool, battery: Option<Battery>) -> bool {
+    let Some(battery) = battery else {
+        return false;
+    };
+    if !battery.is_low() {
+        *warned = false;
+        return false;
+    }
+    !std::mem::replace(warned, true)
+}
+
 /// A swappable side plate, on the mice that take one (the Naga V3 Pro).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1119,5 +1152,38 @@ impl From<ProfileDe> for Profile {
             zones: raw.zones,
             unknown_key_ids,
         }
+    }
+}
+
+#[cfg(test)]
+mod battery_tests {
+    use super::*;
+
+    fn at(percent: u8, charging: bool) -> Option<Battery> {
+        Some(Battery { percent, charging })
+    }
+
+    #[test]
+    fn the_low_battery_warning_comes_once_per_discharge() {
+        let mut warned = false;
+        assert!(!low_battery_alert(&mut warned, at(40, false)));
+        assert!(!low_battery_alert(&mut warned, at(16, false)));
+        assert!(low_battery_alert(&mut warned, at(15, false)), "hits 15%");
+        assert!(!low_battery_alert(&mut warned, at(14, false)), "only once");
+        assert!(!low_battery_alert(&mut warned, None), "gone: nothing");
+        assert!(
+            !low_battery_alert(&mut warned, at(12, false)),
+            "back: still once"
+        );
+        assert!(
+            !low_battery_alert(&mut warned, at(12, true)),
+            "charging re-arms it"
+        );
+        assert!(
+            low_battery_alert(&mut warned, at(12, false)),
+            "unplugged low again"
+        );
+        assert!(!low_battery_alert(&mut warned, at(60, false)));
+        assert!(low_battery_alert(&mut warned, at(9, false)));
     }
 }

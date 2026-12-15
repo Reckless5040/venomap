@@ -204,6 +204,7 @@ mod tests {
             grab_conflict: None,
             stick_rotation_deg: 0,
             side_plate: None,
+            battery: None,
             dpi: Default::default(),
         }
     }

@@ -47,6 +47,9 @@ pub struct DaemonState<L: LightingClient> {
     /// The side plate on the mouse, on a mouse that takes one: the last one
     /// it reported, or that the window said.
     pub side_plate: Option<SidePlate>,
+    /// The device's charge, on a device with a battery, while it is
+    /// connected and OpenRazer can read it.
+    pub battery: Option<opensynapse_core::types::Battery>,
     /// Where DPI keys have left the device since its profile was applied.
     pub dpi: DpiState,
 }
@@ -888,6 +891,7 @@ mod tests {
             grab_conflict: None,
             stick_rotation_deg: 0,
             side_plate: None,
+            battery: None,
             dpi: Default::default(),
         }
     }
@@ -1700,6 +1704,7 @@ mod tests {
             grab_conflict: None,
             stick_rotation_deg: 0,
             side_plate: None,
+            battery: None,
             dpi: Default::default(),
         };
         let v = handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();

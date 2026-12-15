@@ -17,6 +17,7 @@ fn main() {
         "qml/CapButton.qml",
         "qml/SectionLabel.qml",
         "qml/Dot.qml",
+        "qml/BatteryLevel.qml",
         "qml/Swatch.qml",
         "qml/TextBox.qml",
         "qml/ThemedSlider.qml",
