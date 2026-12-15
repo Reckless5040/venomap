@@ -191,11 +191,15 @@ pub(crate) fn lighting_ids_match(
     let Some((got_vid, got_pid)) = got else {
         return false;
     };
-    if !opensynapse_core::remap::allow_grab(got_vid, got_pid) {
+    let Some(got_spec) = opensynapse_core::devices::from_usb(got_vid, got_pid) else {
         return false;
-    }
+    };
+    // A device that comes on a cable and through a receiver is one device
+    // to OpenRazer, served under whichever id it took first, so any of the
+    // model's ids is the device asked for.
     match (want_vid, want_pid) {
-        (Some(want_vid), Some(want_pid)) => got_vid == want_vid && got_pid == want_pid,
+        (Some(want_vid), Some(want_pid)) => opensynapse_core::devices::from_usb(want_vid, want_pid)
+            .is_some_and(|want_spec| want_spec.model == got_spec.model),
         _ => true,
     }
 }
@@ -596,6 +600,11 @@ mod tests {
             Some(USB_VID_RAZER),
             Some(USB_PID_TARTARUS_V2)
         ));
+        assert!(!lighting_ids_match(
+            Some((USB_VID_RAZER, USB_PID_TARTARUS_V2)),
+            Some(USB_VID_RAZER),
+            Some(0x0001)
+        ));
         assert!(!sysfs_entry_matches("0003:1532:008F.0001", None, None));
         assert!(sysfs_entry_matches("0003:1532:022B.001B", None, None));
         assert!(sysfs_entry_matches("0003:1532:00D1.000F", None, None));
@@ -604,6 +613,28 @@ mod tests {
         assert!(only_naga
             .iter()
             .all(|name| !sysfs_entry_matches(name, None, None)));
+    }
+
+    #[test]
+    fn the_v3_pro_is_found_under_either_of_its_ids() {
+        use opensynapse_core::devices::naga::{
+            USB_PID_NAGA_V3_PRO_RECEIVER, USB_PID_NAGA_V3_PRO_WIRED,
+        };
+        let receiver = Some((USB_VID_RAZER, USB_PID_NAGA_V3_PRO_RECEIVER));
+        let wired = Some((USB_VID_RAZER, USB_PID_NAGA_V3_PRO_WIRED));
+        let want = (Some(USB_VID_RAZER), Some(USB_PID_NAGA_V3_PRO_WIRED));
+        assert!(lighting_ids_match(receiver, want.0, want.1));
+        assert!(lighting_ids_match(wired, want.0, want.1));
+        assert!(lighting_ids_match(
+            wired,
+            Some(USB_VID_RAZER),
+            Some(USB_PID_NAGA_V3_PRO_RECEIVER)
+        ));
+        assert!(!lighting_ids_match(
+            Some((USB_VID_RAZER, USB_PID_TARTARUS_V2)),
+            want.0,
+            want.1
+        ));
     }
 
     #[tokio::test]
