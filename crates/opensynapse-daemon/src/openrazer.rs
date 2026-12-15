@@ -354,9 +354,10 @@ fn grid_is_on_matrix(vid: Option<u16>, pid: Option<u16>) -> bool {
 }
 
 /// Lights a grid that OpenRazer drives as the device's lighting matrix.
-/// That matrix has no wave, no starlight and no brightness of its own on
-/// these mice, so wave shows as spectrum and starlight as a steady colour,
-/// and the brightness is left as it is.
+/// That matrix has no wave and no starlight on these mice, so wave shows as
+/// spectrum and starlight as a steady colour. Its brightness is the
+/// device's own `setBrightness`, as Polychromatic sets it. Both the effect
+/// and the brightness reach every LED, so the logo and wheel are lit after.
 fn apply_dbus_matrix_grid(
     conn: &zbus::blocking::Connection,
     path: &str,
@@ -374,7 +375,11 @@ fn apply_dbus_matrix_grid(
             effect,
             ..lighting.clone()
         },
-    )
+    )?;
+    if lighting.effect == LightingEffect::None {
+        return Ok(());
+    }
+    apply_dbus_brightness(conn, path, lighting)
 }
 
 fn apply_dbus_zone(
