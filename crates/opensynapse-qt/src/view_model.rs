@@ -176,7 +176,12 @@ fn switch_readout(action: Option<&Action>, profiles: &[ProfileRow]) -> Option<St
 }
 
 /// The preview colour on an effect card, as a QML colour (`#AARRGGBB`).
-pub fn effect_swatch_color(effect: LightingEffect, current: Option<[u8; 3]>) -> String {
+/// Lights off shows the window's `background`.
+pub fn effect_swatch_color(
+    effect: LightingEffect,
+    current: Option<[u8; 3]>,
+    background: crate::draw::canvas::Color,
+) -> String {
     let [r, g, b] = current.unwrap_or(theme::DEFAULT_LIGHT_COLOR);
     let argb = |[r, g, b]: [u8; 3], a: f32| {
         format!("#{:02x}{r:02x}{g:02x}{b:02x}", (a * 255.0).round() as u8)
@@ -188,11 +193,7 @@ pub fn effect_swatch_color(effect: LightingEffect, current: Option<[u8; 3]>) -> 
         LightingEffect::Starlight => argb(STARLIGHT_PREVIEW, 1.0),
         LightingEffect::Wave => argb(WAVE_PREVIEW, 1.0),
         LightingEffect::Spectrum => argb(SPECTRUM_PREVIEW, 1.0),
-        LightingEffect::None => {
-            let c = theme::COLOR_BACKGROUND;
-            let byte = |v: f32| (v * 255.0).round() as u8;
-            argb([byte(c.r), byte(c.g), byte(c.b)], 1.0)
-        }
+        LightingEffect::None => argb(background.rgb8(), 1.0),
     }
 }
 
@@ -246,6 +247,7 @@ pub fn scene(app: &App) -> draw::Scene {
         selected: app.selected_key,
         hovered: app.hovered_key,
         faded: app.keypad_faded(),
+        colors: app.colors,
     }
 }
 
@@ -328,7 +330,7 @@ fn sidebar(app: &App) -> Value {
             json!({
                 "id": profile.id,
                 "name": profile.name,
-                "color": hex(profile.color.unwrap_or(theme::SWATCH_FALLBACK_RGB)),
+                "color": hex(profile.color.unwrap_or(app.colors.text_faint.rgb8())),
                 "selected": selected,
                 "deletable": profile.can_delete,
                 "rename": selected,
@@ -426,7 +428,7 @@ fn lighting(app: &App) -> Value {
                 "id": id_of(effect),
                 "label": effect_name(*effect),
                 "selected": app.lighting.effect == *effect,
-                "preview": effect_swatch_color(*effect, app.lighting.color),
+                "preview": effect_swatch_color(*effect, app.lighting.color, app.colors.background),
             })
         })
         .collect();
@@ -591,6 +593,7 @@ pub fn view(app: &App) -> Value {
         theme::KEYPAD_HINT
     };
     json!({
+        "theme": app.colors.to_json(),
         "header": header(app),
         "banner": banner(app),
         "sidebar": sidebar(app),
@@ -642,6 +645,7 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "fixPermissions" => Message::FixPermissions,
         "quit" => Message::Quit,
         "startAtLogin" => Message::StartAtLoginToggle,
+        "systemPalette" => Message::SystemPalette(theme::SystemColors::from_json(arg)?),
         "closeRequested" => Message::CloseRequested,
         "selectDevice" => Message::SelectDevice(parse(arg)?),
         "selectTab" => Message::SelectTab(match arg.as_str()? {
@@ -783,15 +787,19 @@ mod tests {
 
     #[test]
     fn effect_previews_are_colours_qml_reads() {
+        let background = theme::Colors::default().background;
         assert_eq!(
-            effect_swatch_color(LightingEffect::Static, Some([255, 0, 16])),
+            effect_swatch_color(LightingEffect::Static, Some([255, 0, 16]), background),
             "#ffff0010"
         );
         assert_eq!(
-            effect_swatch_color(LightingEffect::Breath, Some([255, 0, 16])),
+            effect_swatch_color(LightingEffect::Breath, Some([255, 0, 16]), background),
             "#80ff0010"
         );
-        assert_eq!(effect_swatch_color(LightingEffect::None, None), "#ff17171c");
+        assert_eq!(
+            effect_swatch_color(LightingEffect::None, None, background),
+            "#ff17171c"
+        );
     }
 
     #[test]

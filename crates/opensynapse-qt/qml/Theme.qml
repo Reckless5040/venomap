@@ -1,32 +1,43 @@
 pragma Singleton
 import QtQuick
 
-// The design tokens, the same values as the iced window's theme/tokens.rs.
+// The design tokens. The colours come from Rust (theme/colors.rs), worked
+// out from the desktop's palette, so the window follows the KDE colour
+// scheme; Main.qml sets them. Until then everything is transparent, for the
+// moment before the first frame.
 QtObject {
+    property var colors: null
+
+    function pick(name) {
+        return colors ? colors[name] : "transparent"
+    }
+
     // Surfaces, back to front.
-    readonly property color background: "#17171c"
-    readonly property color surface: "#212127"
-    readonly property color raised: "#2c2c35"
-    readonly property color key: "#383843"
-    readonly property color keyHover: "#454552"
-    readonly property color keyUnbound: "#282830"
-    readonly property color keyPressed: "#2b2b34"
+    readonly property color background: pick("background")
+    readonly property color surface: pick("surface")
+    readonly property color raised: pick("raised")
+    readonly property color key: pick("key")
+    readonly property color keyHover: pick("keyHover")
+    readonly property color keyUnbound: pick("keyUnbound")
+    readonly property color keyPressed: pick("keyPressed")
 
     // Hairlines.
-    readonly property color line: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color lineStrong: Qt.rgba(1, 1, 1, 0.12)
-    readonly property color capEdge: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color line: pick("line")
+    readonly property color lineStrong: pick("lineStrong")
+    readonly property color capEdge: pick("capEdge")
 
-    // Text, brightest to faintest.
-    readonly property color text: "#e8e8ee"
-    readonly property color textDim: "#9b9baa"
-    readonly property color textFaint: "#6f6f80"
+    // Text, brightest to faintest, and text on the accent.
+    readonly property color text: pick("text")
+    readonly property color textDim: pick("textDim")
+    readonly property color textFaint: pick("textFaint")
+    readonly property color onAccent: pick("onAccent")
 
-    // Meaning.
-    readonly property color accent: "#288c6a"
-    readonly property color accentHover: "#33a07a"
-    readonly property color accentPressed: "#217458"
-    readonly property color accentSoft: Qt.rgba(0x28 / 255, 0x8c / 255, 0x6a / 255, 0.16)
+    // Meaning. The accent is the desktop's; a palette has no red or green,
+    // so danger and ok stay the window's own.
+    readonly property color accent: pick("accent")
+    readonly property color accentHover: pick("accentHover")
+    readonly property color accentPressed: pick("accentPressed")
+    readonly property color accentSoft: pick("accentSoft")
     readonly property color ok: "#3ad07f"
     readonly property color danger: "#e05a5a"
     readonly property color dangerSoft: Qt.rgba(0xe0 / 255, 0x5a / 255, 0x5a / 255, 0.16)
@@ -74,5 +85,5 @@ QtObject {
     // Keycap material: the shadow a resting cap casts, and how far it falls.
     readonly property real capShadowDrop: 1.5
     readonly property real capPressedDrop: 1.0
-    readonly property color capShadow: Qt.rgba(0, 0, 0, 0.22)
+    readonly property color capShadow: pick("capShadow")
 }

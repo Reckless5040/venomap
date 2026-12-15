@@ -162,8 +162,19 @@ impl Color {
         }
     }
 
-    /// The colour as CSS, which both a QML canvas and a QML `color`
-    /// property read.
+    /// The red, green and blue bytes, without the alpha.
+    pub fn rgb8(&self) -> [u8; 3] {
+        [self.r, self.g, self.b].map(channel_byte)
+    }
+
+    /// The colour as `#aarrggbb`, the form a QML `color` property reads.
+    pub fn argb_hex(&self) -> String {
+        let [r, g, b] = self.rgb8();
+        let a = channel_byte(self.a);
+        format!("#{a:02x}{r:02x}{g:02x}{b:02x}")
+    }
+
+    /// The colour as CSS, which a QML canvas reads.
     pub fn css(&self) -> String {
         let channel = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
         format!(
@@ -174,6 +185,10 @@ impl Color {
             self.a.clamp(0.0, 1.0)
         )
     }
+}
+
+fn channel_byte(value: f32) -> u8 {
+    (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
@@ -599,6 +614,19 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_gives_its_bytes_and_qml_hex() {
+        let color = Color {
+            r: 0x3d as f32 / 255.0,
+            g: 0xae as f32 / 255.0,
+            b: 0xe9 as f32 / 255.0,
+            a: 0.5,
+        };
+        assert_eq!(color.rgb8(), [0x3d, 0xae, 0xe9]);
+        assert_eq!(color.argb_hex(), "#803daee9");
+        assert_eq!(Color::WHITE.argb_hex(), "#ffffffff");
+    }
 
     #[test]
     fn translate_then_scale_maps_as_iced_does() {

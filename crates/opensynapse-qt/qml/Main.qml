@@ -41,6 +41,32 @@ ApplicationWindow {
     // Everything the screens show, worked out in Rust.
     readonly property var v: JSON.parse(backend.view)
 
+    // The desktop's palette, which on Plasma is the KDE colour scheme. Rust
+    // works the window's colours out from it, at start and each time the
+    // scheme changes, and the theme takes them from the view.
+    SystemPalette {
+        id: systemPalette
+        colorGroup: SystemPalette.Active
+        onPaletteChanged: window.sendPalette()
+    }
+
+    function sendPalette() {
+        backend.send("systemPalette", JSON.stringify({
+            "window": systemPalette.window.toString(),
+            "windowText": systemPalette.windowText.toString(),
+            "highlight": systemPalette.highlight.toString(),
+            "highlightedText": systemPalette.highlightedText.toString()
+        }))
+    }
+
+    Component.onCompleted: sendPalette()
+
+    Binding {
+        target: Theme
+        property: "colors"
+        value: window.v.theme
+    }
+
     // Closing goes through the same path as in the iced window: on Wayland
     // the window process exits, on X11 it hides to the tray.
     onClosing: (close) => {

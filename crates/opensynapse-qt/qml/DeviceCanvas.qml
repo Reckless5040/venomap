@@ -50,7 +50,7 @@ Item {
                     ctx.lineCap = op.cap
                     ctx.stroke()
                 } else if (op.t === "text") {
-                    ctx.font = op.size + "px sans-serif"
+                    ctx.font = op.size + "px \"" + Qt.application.font.family + "\", sans-serif"
                     ctx.fillStyle = op.c
                     ctx.textAlign = op.h
                     ctx.textBaseline = op.v

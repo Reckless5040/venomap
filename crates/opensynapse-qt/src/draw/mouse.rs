@@ -108,6 +108,8 @@ const SIDE_PLATE_ANCHOR: (f32, f32) = (761.0, 571.0);
 
 #[derive(Debug, Clone)]
 pub struct MouseDrawing {
+    /// The window's colours, from the desktop's palette.
+    pub colors: crate::theme::Colors,
     pub bindings: BTreeMap<KeyId, Action>,
     pub selected: Option<KeyId>,
     pub hovered: Option<KeyId>,
@@ -283,18 +285,18 @@ impl MouseDrawing {
         } else {
             FULL_OPACITY
         };
-        let body = with_opacity(theme::COLOR_SURFACE, opacity);
-        let recess = with_opacity(theme::COLOR_BACKGROUND, opacity);
-        let edge = with_opacity(theme::COLOR_LINE_STRONG, opacity);
-        let seam = with_opacity(theme::COLOR_LINE, opacity);
-        let wheel_fill = with_opacity(theme::COLOR_RAISED, opacity);
-        let bound_fill = with_opacity(theme::COLOR_KEY, opacity);
-        let unbound_fill = with_opacity(theme::COLOR_KEY_UNBOUND, opacity);
-        let hover_fill = with_opacity(theme::COLOR_KEY_HOVER, opacity);
-        let text_color = with_opacity(theme::COLOR_TEXT, opacity);
-        let faint = with_opacity(theme::COLOR_TEXT_FAINT, opacity);
-        let accent = with_opacity(theme::COLOR_ACCENT, opacity);
-        let light = with_opacity(theme::COLOR_ACCENT_SOFT, opacity);
+        let body = with_opacity(self.colors.surface, opacity);
+        let recess = with_opacity(self.colors.background, opacity);
+        let edge = with_opacity(self.colors.line_strong, opacity);
+        let seam = with_opacity(self.colors.line, opacity);
+        let wheel_fill = with_opacity(self.colors.raised, opacity);
+        let bound_fill = with_opacity(self.colors.key, opacity);
+        let unbound_fill = with_opacity(self.colors.key_unbound, opacity);
+        let hover_fill = with_opacity(self.colors.key_hover, opacity);
+        let text_color = with_opacity(self.colors.text, opacity);
+        let faint = with_opacity(self.colors.text_faint, opacity);
+        let accent = with_opacity(self.colors.accent, opacity);
+        let light = with_opacity(self.colors.accent_soft, opacity);
 
         let fill_for = |id: KeyId| {
             if self.hovered == Some(id) {

@@ -83,6 +83,9 @@ pub enum Message {
     StartAtLoginToggle,
     /// Starting at login is now on or off, as the desktop's entry says.
     StartAtLoginSet(bool),
+    /// The desktop's palette, at start and each time the colour scheme
+    /// changes.
+    SystemPalette(theme::SystemColors),
     DaemonStarting,
     DaemonFailed(String),
     DaemonConnected,
@@ -259,6 +262,8 @@ pub struct App {
     pub hidden: bool,
     pub tab: Tab,
     pub menu_open: bool,
+    /// The window's colours, worked out from the desktop's palette.
+    pub colors: theme::Colors,
     /// Whether OpenSynapse starts at login for this user.
     pub start_at_login: bool,
     pub hovered_key: Option<KeyId>,
@@ -325,6 +330,7 @@ impl Default for App {
             hidden: false,
             tab: Tab::default(),
             menu_open: false,
+            colors: theme::Colors::default(),
             start_at_login: false,
             hovered_key: None,
             lighting_saved: false,
@@ -717,6 +723,10 @@ impl App {
                 Task::none()
             }
             Message::StartAtLoginToggle => Task::SetStartAtLogin(!self.start_at_login),
+            Message::SystemPalette(system) => {
+                self.colors = theme::Colors::from_system(system);
+                Task::none()
+            }
             Message::StartAtLoginSet(on) => {
                 self.start_at_login = on;
                 Task::none()
@@ -2115,6 +2125,28 @@ mod tests {
         app.menu_open = true;
         let _ = app.update(Message::FixPermissions);
         assert!(!app.menu_open, "Fix permissions must dismiss the menu");
+    }
+
+    #[test]
+    fn the_desktop_palette_recolours_the_screens_and_the_drawing() {
+        let mut app = running_app();
+        let breeze_light = json!({
+            "window": "#eff0f1",
+            "windowText": "#232629",
+            "highlight": "#3daee9",
+            "highlightedText": "#ffffff",
+        });
+        let message = crate::view_model::intent("systemPalette", &breeze_light).unwrap();
+        assert_eq!(app.update(message), Task::none());
+        let view = crate::view_model::view(&app);
+        assert_eq!(view["theme"]["background"], "#ffeff0f1");
+        assert_eq!(view["theme"]["accent"], "#ff3daee9");
+        let scene = crate::view_model::scene(&app);
+        assert_eq!(scene.colors.accent.rgb8(), [0x3d, 0xae, 0xe9]);
+        assert!(
+            crate::view_model::intent("systemPalette", &json!({ "window": "#eff0f1" })).is_none(),
+            "a palette missing colours changes nothing"
+        );
     }
 
     #[test]

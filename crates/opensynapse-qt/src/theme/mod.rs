@@ -1,6 +1,8 @@
+mod colors;
 mod strings;
 mod tokens;
 
+pub use colors::*;
 pub use strings::*;
 pub use tokens::*;
 

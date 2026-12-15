@@ -35,6 +35,8 @@ pub struct Scene {
     pub selected: Option<KeyId>,
     pub hovered: Option<KeyId>,
     pub faded: bool,
+    /// The window's colours, from the desktop's palette.
+    pub colors: crate::theme::Colors,
 }
 
 /// The drawing for a canvas of `width` by `height`.
@@ -46,6 +48,7 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             bindings: scene.bindings.clone(),
             selected: scene.selected,
             faded: scene.faded,
+            colors: scene.colors,
             hovered: scene.hovered,
         }
         .draw(bounds),
@@ -54,6 +57,7 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             selected: scene.selected,
             hovered: scene.hovered,
             faded: scene.faded,
+            colors: scene.colors,
         }
         .draw(bounds),
         Kind::NagaV3Pro(plate) => naga_v3_pro::NagaV3ProDrawing {
@@ -62,6 +66,7 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             selected: scene.selected,
             hovered: scene.hovered,
             faded: scene.faded,
+            colors: scene.colors,
         }
         .draw(bounds),
         Kind::V2Pro(stick_mode) => v2_pro::V2ProDrawing {
@@ -70,6 +75,7 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             selected: scene.selected,
             hovered: scene.hovered,
             faded: scene.faded,
+            colors: scene.colors,
         }
         .draw(bounds),
     }

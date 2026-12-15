@@ -59,7 +59,7 @@ Item {
                                     radius: 6
                                     y: 2
                                     x: modelData.toggle ? parent.width - width - 2 : 2
-                                    color: "#ffffff"
+                                    color: Theme.onAccent
                                 }
                             }
                         }

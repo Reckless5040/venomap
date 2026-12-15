@@ -209,6 +209,8 @@ const FULL_OPACITY: f32 = 1.0;
 
 #[derive(Debug, Clone)]
 pub struct V2ProDrawing {
+    /// The window's colours, from the desktop's palette.
+    pub colors: crate::theme::Colors,
     /// How the profile reads the stick, which decides its direction keys.
     pub stick_mode: StickMode,
     pub bindings: BTreeMap<KeyId, Action>,
@@ -477,27 +479,24 @@ struct Palette {
 }
 
 impl Palette {
-    fn new(opacity: f32) -> Self {
+    fn new(colors: &crate::theme::Colors, opacity: f32) -> Self {
         let fade = |color| with_opacity(color, opacity);
         Self {
-            body: fade(theme::COLOR_SURFACE),
-            recess: fade(theme::COLOR_BACKGROUND),
-            raised: fade(theme::COLOR_RAISED),
-            edge: fade(theme::COLOR_LINE_STRONG),
-            seam: fade(theme::COLOR_LINE),
-            light: fade(theme::COLOR_ACCENT_SOFT),
-            bound: fade(theme::COLOR_KEY),
-            unbound: fade(theme::COLOR_KEY_UNBOUND),
-            hover: fade(theme::COLOR_KEY_HOVER),
-            text: fade(theme::COLOR_TEXT),
-            faint: fade(theme::COLOR_TEXT_FAINT),
-            cap_edge: fade(theme::COLOR_CAP_EDGE),
-            bevel: fade(Color {
-                a: theme::CAP_SHADOW_ALPHA,
-                ..Color::BLACK
-            }),
-            accent: fade(theme::COLOR_ACCENT),
-            accent_soft: fade(theme::COLOR_ACCENT_SOFT),
+            body: fade(colors.surface),
+            recess: fade(colors.background),
+            raised: fade(colors.raised),
+            edge: fade(colors.line_strong),
+            seam: fade(colors.line),
+            light: fade(colors.accent_soft),
+            bound: fade(colors.key),
+            unbound: fade(colors.key_unbound),
+            hover: fade(colors.key_hover),
+            text: fade(colors.text),
+            faint: fade(colors.text_faint),
+            cap_edge: fade(colors.cap_edge),
+            bevel: fade(colors.cap_shadow),
+            accent: fade(colors.accent),
+            accent_soft: fade(colors.accent_soft),
         }
     }
 }
@@ -862,7 +861,7 @@ impl V2ProDrawing {
         } else {
             FULL_OPACITY
         };
-        let palette = Palette::new(opacity);
+        let palette = Palette::new(&self.colors, opacity);
         let layout = Layout::new(bounds.size());
         let mut frame = Frame::new(bounds.size());
         self.draw_deck(&mut frame, layout, &palette);

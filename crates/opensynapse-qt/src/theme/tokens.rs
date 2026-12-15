@@ -1,61 +1,4 @@
-use crate::draw::canvas::Color;
-
-const CHANNEL_MAX: f32 = 255.0;
-
-pub const LINE_ALPHA: f32 = 0.07;
-pub const LINE_STRONG_ALPHA: f32 = 0.12;
-pub const ACCENT_SOFT_ALPHA: f32 = 0.16;
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color {
-        r: r as f32 / CHANNEL_MAX,
-        g: g as f32 / CHANNEL_MAX,
-        b: b as f32 / CHANNEL_MAX,
-        a: 1.0,
-    }
-}
-
-const fn rgba(r: u8, g: u8, b: u8, a: f32) -> Color {
-    Color {
-        r: r as f32 / CHANNEL_MAX,
-        g: g as f32 / CHANNEL_MAX,
-        b: b as f32 / CHANNEL_MAX,
-        a,
-    }
-}
-
-// Surfaces, back to front. Each step is wide enough to read as a separate
-// object without a border doing the work, which is what keeps the window
-// looking solid rather than wireframed.
-pub const COLOR_BACKGROUND: Color = rgb(0x17, 0x17, 0x1c);
-pub const COLOR_SURFACE: Color = rgb(0x21, 0x21, 0x27);
-pub const COLOR_RAISED: Color = rgb(0x2c, 0x2c, 0x35);
-pub const COLOR_KEY: Color = rgb(0x38, 0x38, 0x43);
-pub const COLOR_KEY_HOVER: Color = rgb(0x45, 0x45, 0x52);
-pub const COLOR_KEY_UNBOUND: Color = rgb(0x28, 0x28, 0x30);
-
-// Hairlines.
-pub const COLOR_LINE: Color = rgba(0xff, 0xff, 0xff, LINE_ALPHA);
-pub const COLOR_LINE_STRONG: Color = rgba(0xff, 0xff, 0xff, LINE_STRONG_ALPHA);
-
-// Text, brightest to faintest.
-pub const COLOR_TEXT: Color = rgb(0xe8, 0xe8, 0xee);
-/// The byte form of `COLOR_TEXT_FAINT`, for callers that build a `Color`
-/// from `[u8; 3]` at the point of use (the sidebar's profile-swatch
-/// fallback). Declared first so `COLOR_TEXT_FAINT` derives from it below:
-/// one source of truth for the colour, not two literals kept in sync by
-/// hand.
-pub const SWATCH_FALLBACK_RGB: [u8; 3] = [0x6f, 0x6f, 0x80];
-pub const COLOR_TEXT_FAINT: Color = rgb(
-    SWATCH_FALLBACK_RGB[0],
-    SWATCH_FALLBACK_RGB[1],
-    SWATCH_FALLBACK_RGB[2],
-);
-
-// Meaning.
-// The green of the icon.
-pub const COLOR_ACCENT: Color = rgb(0x28, 0x8c, 0x6a);
-pub const COLOR_ACCENT_SOFT: Color = rgba(0x28, 0x8c, 0x6a, ACCENT_SOFT_ALPHA);
+// The colours are worked out from the desktop's palette: see colors.rs.
 
 // Window and band sizes.
 
@@ -81,11 +24,6 @@ pub const BORDER_SELECTED: f32 = 2.0;
 /// directly above; an angled shadow would imply a light source the rest of the
 /// window does not have.
 pub const CAP_SHADOW_DROP: f32 = 1.5;
-pub const CAP_SHADOW_ALPHA: f32 = 0.22;
-/// The lit top edge of a cap, drawn as a hairline border one step brighter
-/// than the fill.
-pub const CAP_EDGE_ALPHA: f32 = 0.06;
-pub const COLOR_CAP_EDGE: Color = rgba(0xff, 0xff, 0xff, CAP_EDGE_ALPHA);
 
 // Behaviour values carried over unchanged from the old theme.rs.
 pub const DISCONNECTED_OPACITY: f32 = 0.40;

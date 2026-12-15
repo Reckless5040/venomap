@@ -1,5 +1,5 @@
 use crate::draw::canvas::{
-    self, alignment, Color, Frame, Op, Path, Pixels, Point, Rectangle, Size, Stroke, Text,
+    self, alignment, Frame, Op, Path, Pixels, Point, Rectangle, Size, Stroke, Text,
 };
 use crate::theme::{self, with_opacity};
 use opensynapse_core::labels::bind_label;
@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone)]
 pub struct Keypad {
+    /// The window's colours, from the desktop's palette.
+    pub colors: crate::theme::Colors,
     pub model: Option<DeviceModel>,
     pub bindings: BTreeMap<KeyId, Action>,
     pub selected: Option<KeyId>,
@@ -70,21 +72,15 @@ impl Keypad {
         } else {
             FULL_OPACITY
         };
-        let bound_fill = with_opacity(theme::COLOR_KEY, opacity);
-        let unbound_fill = with_opacity(theme::COLOR_KEY_UNBOUND, opacity);
-        let hover_fill = with_opacity(theme::COLOR_KEY_HOVER, opacity);
-        let text_color = with_opacity(theme::COLOR_TEXT, opacity);
-        let faint_color = with_opacity(theme::COLOR_TEXT_FAINT, opacity);
-        let edge_color = with_opacity(theme::COLOR_CAP_EDGE, opacity);
-        let bevel_color = with_opacity(
-            Color {
-                a: theme::CAP_SHADOW_ALPHA,
-                ..Color::BLACK
-            },
-            opacity,
-        );
-        let accent = with_opacity(theme::COLOR_ACCENT, opacity);
-        let accent_soft = with_opacity(theme::COLOR_ACCENT_SOFT, opacity);
+        let bound_fill = with_opacity(self.colors.key, opacity);
+        let unbound_fill = with_opacity(self.colors.key_unbound, opacity);
+        let hover_fill = with_opacity(self.colors.key_hover, opacity);
+        let text_color = with_opacity(self.colors.text, opacity);
+        let faint_color = with_opacity(self.colors.text_faint, opacity);
+        let edge_color = with_opacity(self.colors.cap_edge, opacity);
+        let bevel_color = with_opacity(self.colors.cap_shadow, opacity);
+        let accent = with_opacity(self.colors.accent, opacity);
+        let accent_soft = with_opacity(self.colors.accent_soft, opacity);
 
         // The empty middle of the thumb pad, drawn first so keys sit above it.
         if self.model != Some(DeviceModel::Pro) {

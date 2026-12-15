@@ -28,7 +28,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: "N"
-                    color: "#ffffff"
+                    color: Theme.onAccent
                     font.pixelSize: Theme.textBody
                 }
             }
