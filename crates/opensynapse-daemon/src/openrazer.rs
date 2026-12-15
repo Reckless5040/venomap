@@ -142,7 +142,20 @@ fn apply_via_dbus(
     vid: Option<u16>,
     pid: Option<u16>,
 ) -> Result<(), ErrorCode> {
-    let conn = session_connection().map_err(|_| ErrorCode::Lighting)?;
+    let conn = session_connection().map_err(|err| dbus_failed("session bus", err))?;
+    // Not found is not logged here: a keypad OpenRazer does not know is lit
+    // through its driver's files instead.
+    let path = find_dbus_device(&conn, vid, pid)?.ok_or(ErrorCode::Lighting)?;
+    apply_dbus_device(&conn, &path, lighting)
+}
+
+/// The object path of the OpenRazer device with these USB ids, or `None`
+/// while OpenRazer does not serve it.
+fn find_dbus_device(
+    conn: &zbus::blocking::Connection,
+    vid: Option<u16>,
+    pid: Option<u16>,
+) -> Result<Option<String>, ErrorCode> {
     let reply = conn
         .call_method(
             Some(OPENRAZER_BUS_NAME),
@@ -151,27 +164,26 @@ fn apply_via_dbus(
             "getDevices",
             &(),
         )
-        .map_err(|_| ErrorCode::Lighting)?;
+        .map_err(|err| dbus_failed("getDevices", err))?;
     let serials: Vec<String> = reply
         .body()
         .deserialize()
-        .map_err(|_| ErrorCode::Lighting)?;
-    let mut applied = false;
-    for serial in serials {
-        let path = format!("/org/razer/device/{serial}");
-        if !dbus_device_matches(&conn, &path, vid, pid) {
-            continue;
-        }
-        if apply_dbus_device(&conn, &path, lighting).is_ok() {
-            applied = true;
-            break;
-        }
-    }
-    if applied {
-        Ok(())
-    } else {
-        Err(ErrorCode::Lighting)
-    }
+        .map_err(|err| dbus_failed("getDevices", err))?;
+    Ok(serials
+        .into_iter()
+        .map(|serial| format!("/org/razer/device/{serial}"))
+        .find(|path| dbus_device_matches(conn, path, vid, pid)))
+}
+
+/// Logs a D-Bus call OpenRazer did not carry out, with its reason, and
+/// gives the error the lighting callers expect.
+fn dbus_failed(method: &str, err: impl std::fmt::Display) -> ErrorCode {
+    crate::log::write(&lighting_failure_line(method, &err.to_string()));
+    ErrorCode::Lighting
+}
+
+pub(crate) fn lighting_failure_line(method: &str, reason: &str) -> String {
+    format!("{} {method}: {reason}", crate::log::LIGHTING_ERROR_TOKEN)
 }
 
 fn dbus_device_matches(
@@ -293,7 +305,7 @@ fn apply_dbus_brightness(
         &(f64::from(lighting.brightness),),
     )
     .map(|_| ())
-    .map_err(|_| ErrorCode::Lighting)
+    .map_err(|err| dbus_failed("setBrightness", err))
 }
 
 /// Runs `f` on the OpenRazer device with these USB ids.
@@ -305,25 +317,17 @@ fn with_dbus_device(
     if !session_has_openrazer_blocking() {
         return Err(ErrorCode::Lighting);
     }
-    let conn = session_connection().map_err(|_| ErrorCode::Lighting)?;
-    let reply = conn
-        .call_method(
-            Some(OPENRAZER_BUS_NAME),
-            OPENRAZER_ROOT,
-            Some(DEVICES_INTERFACE),
+    let conn = session_connection().map_err(|err| dbus_failed("session bus", err))?;
+    let Some(path) = find_dbus_device(&conn, vid, pid)? else {
+        let wanted = match (vid, pid) {
+            (Some(vid), Some(pid)) => format!("{vid:04x}:{pid:04x}"),
+            _ => String::from("any supported id"),
+        };
+        return Err(dbus_failed(
             "getDevices",
-            &(),
-        )
-        .map_err(|_| ErrorCode::Lighting)?;
-    let serials: Vec<String> = reply
-        .body()
-        .deserialize()
-        .map_err(|_| ErrorCode::Lighting)?;
-    let path = serials
-        .into_iter()
-        .map(|serial| format!("/org/razer/device/{serial}"))
-        .find(|path| dbus_device_matches(&conn, path, vid, pid))
-        .ok_or(ErrorCode::Lighting)?;
+            format!("OpenRazer serves no device for {wanted}"),
+        ));
+    };
     f(&conn, &path)
 }
 
@@ -342,7 +346,7 @@ fn dbus_call<A: zbus::zvariant::DynamicType + serde::Serialize>(
         body,
     )
     .map(|_| ())
-    .map_err(|_| ErrorCode::Lighting)
+    .map_err(|err| dbus_failed(method, err))
 }
 
 /// Lights one zone of a mouse through OpenRazer's per-zone interfaces,
@@ -451,7 +455,7 @@ fn dbus_chroma<A: zbus::zvariant::DynamicType + serde::Serialize>(
         body,
     )
     .map(|_| ())
-    .map_err(|_| ErrorCode::Lighting)
+    .map_err(|err| dbus_failed(method, err))
 }
 
 fn apply_via_sysfs(
@@ -613,6 +617,14 @@ mod tests {
         assert!(only_naga
             .iter()
             .all(|name| !sysfs_entry_matches(name, None, None)));
+    }
+
+    #[test]
+    fn a_failed_call_is_logged_with_its_method_and_reason() {
+        assert_eq!(
+            lighting_failure_line("setLogoStatic", "timed out"),
+            "lighting_error setLogoStatic: timed out"
+        );
     }
 
     #[test]
