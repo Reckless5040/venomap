@@ -275,6 +275,28 @@ Rectangle {
                     }
                 }
 
+                // The scroll wheel's mode, on a device whose wheel has modes.
+                ColumnLayout {
+                    visible: inspector.i.scrollMode === true
+                    Layout.fillWidth: true
+                    spacing: Theme.spaceSm
+                    SectionLabel {
+                        text: "Scroll wheel"
+                    }
+                    CapButton {
+                        variant: "chip"
+                        text: "Scroll mode toggle"
+                        onClicked: inspector.backend.send("scrollModeToggle", "null")
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "Switches the wheel between tactile and free spin."
+                        color: Theme.textDim
+                        font.pixelSize: Theme.textSmall
+                    }
+                }
+
                 // The thumbstick: how it is read, and how far it is turned.
                 ColumnLayout {
                     visible: inspector.i.stick !== null && inspector.i.stick !== undefined

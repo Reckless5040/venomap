@@ -128,6 +128,7 @@ pub struct RemapEngine {
     held: BTreeMap<KeyId, Held>,
     profile_switch: Option<ProfileSwitch>,
     dpi_requests: Vec<DpiRequest>,
+    scroll_mode_toggles: u32,
     analog_x: i32,
     analog_y: i32,
     analog_left: bool,
@@ -187,6 +188,7 @@ impl RemapEngine {
             held: BTreeMap::new(),
             profile_switch: None,
             dpi_requests: Vec::new(),
+            scroll_mode_toggles: 0,
             analog_x: GAMEPAD_AXIS_CENTER,
             analog_y: GAMEPAD_AXIS_CENTER,
             analog_left: false,
@@ -315,6 +317,11 @@ impl RemapEngine {
     /// The DPI changes keys asked for since the last call, in order.
     pub fn take_dpi_requests(&mut self) -> Vec<DpiRequest> {
         std::mem::take(&mut self.dpi_requests)
+    }
+
+    /// How many scroll mode toggles keys asked for since the last call.
+    pub fn take_scroll_mode_toggles(&mut self) -> u32 {
+        std::mem::take(&mut self.scroll_mode_toggles)
     }
 
     pub fn pending_deadline_ms(&self) -> Option<u64> {
@@ -688,6 +695,7 @@ impl RemapEngine {
             Action::DpiDown => self.dpi_requests.push(DpiRequest::Down),
             Action::DpiCycle => self.dpi_requests.push(DpiRequest::Cycle),
             Action::DpiClutch { dpi } => self.dpi_requests.push(DpiRequest::ClutchOn(*dpi)),
+            Action::ScrollModeToggle => self.scroll_mode_toggles += 1,
             other => play_action_edge(other, KEY_DOWN, sink),
         }
     }
@@ -796,7 +804,8 @@ fn play_action_edge(action: &Action, value: i32, sink: &mut impl EventSink) {
         | Action::DpiUp
         | Action::DpiDown
         | Action::DpiCycle
-        | Action::DpiClutch { .. } => {}
+        | Action::DpiClutch { .. }
+        | Action::ScrollModeToggle => {}
     }
 }
 
@@ -1249,6 +1258,23 @@ mod tests {
                 value: 1,
             }]
         );
+    }
+
+    #[test]
+    fn scroll_mode_keys_are_recorded_for_the_daemon_and_send_nothing() {
+        let mut e = profile_with_bindings(
+            DeviceModel::NagaLeftHanded,
+            vec![(KeyId::NagaTopFront, Action::ScrollModeToggle)],
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(naga(183, 1), &mut s, &mut c);
+        e.handle(naga(183, 0), &mut s, &mut c);
+        e.handle(naga(183, 1), &mut s, &mut c);
+        e.handle(naga(183, 0), &mut s, &mut c);
+        assert_eq!(e.take_scroll_mode_toggles(), 2, "once per press");
+        assert_eq!(e.take_scroll_mode_toggles(), 0, "taken once");
+        assert!(s.0.is_empty(), "nothing is typed");
     }
 
     #[test]

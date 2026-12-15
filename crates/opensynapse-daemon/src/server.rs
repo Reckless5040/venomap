@@ -564,6 +564,7 @@ mod tests {
             lighting: RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
             active_id: None,
             device_present: true,

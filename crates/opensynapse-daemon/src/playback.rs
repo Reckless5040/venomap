@@ -1,4 +1,4 @@
-use crate::handler::{apply_dpi_requests, switch_profile, DaemonState};
+use crate::handler::{apply_dpi_requests, apply_scroll_mode_toggles, switch_profile, DaemonState};
 use crate::uinput_sink::UinputSink;
 use opensynapse_core::error::ErrorCode;
 use opensynapse_core::ipc::Method;
@@ -96,9 +96,11 @@ where
     engine.handle(ev, &mut emit, clock);
     let switch = engine.take_profile_switch();
     let dpi_requests = engine.take_dpi_requests();
+    let scroll_mode_toggles = engine.take_scroll_mode_toggles();
     let mut st = state.lock().expect("daemon state");
     restore_engine_if_current(&mut st, engine, epoch_at_take, epoch);
     apply_dpi_requests(&mut st, &dpi_requests);
+    apply_scroll_mode_toggles(&mut st, scroll_mode_toggles);
     let switch = switch?;
     // A successful switch replaced the engine's table, so any taker still in
     // flight must not restore its stale copy over it.
@@ -190,6 +192,7 @@ mod tests {
             lighting: RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
             active_id: None,
             device_present: true,

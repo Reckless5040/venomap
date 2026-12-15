@@ -460,6 +460,7 @@ fn inspector(app: &App) -> Value {
         .caps()
         .is_some_and(|caps| caps.dpi_max.is_some())
         .then(|| json!({ "clutch": app.clutch_text }));
+    let scroll_mode = app.caps().is_some_and(|caps| caps.scroll_mode);
     let stick = app.shows_stick_settings().then(|| {
         json!({
             "modes": STICK_CHOICES
@@ -502,6 +503,7 @@ fn inspector(app: &App) -> Value {
         "switchChoices": choices,
         "switchSelected": app.switch_target_choice().map(|choice| choice.id),
         "dpi": dpi,
+        "scrollMode": scroll_mode,
         "stick": stick,
         "macro": steps,
         "automation": automates_input(action.as_ref()),
@@ -650,12 +652,13 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "holdRepeat" => Message::HoldRepeat(arg.as_bool()?),
         "heldKey" => Message::KeyPick(HELD_KEYS.get(index(arg))?.1),
         "mouse" => Message::MousePick(MOUSE_TARGETS.get(index(arg))?.1.clone()),
-        "dpiAction" => Message::DpiActionPick(match arg.as_str()? {
+        "dpiAction" => Message::DeviceActionPick(match arg.as_str()? {
             "up" => Action::DpiUp,
             "down" => Action::DpiDown,
             "cycle" => Action::DpiCycle,
             _ => return None,
         }),
+        "scrollModeToggle" => Message::DeviceActionPick(Action::ScrollModeToggle),
         "clutch" => Message::ClutchTextChanged(text(arg)),
         "nextProfile" => Message::NextProfilePick,
         "switchTo" => {

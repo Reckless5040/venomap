@@ -817,6 +817,9 @@ pub enum Action {
     DpiClutch {
         dpi: u16,
     },
+    /// Switches the scroll wheel between tactile and free spin. Like a DPI
+    /// key, the engine only records it and the daemon sets the mode.
+    ScrollModeToggle,
 }
 
 impl Action {

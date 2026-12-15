@@ -31,6 +31,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
         poll_rates: &[125, 250, 500, 1000],
         zones: &[],
         grid_on_matrix: false,
+        scroll_mode: false,
     },
     default_profile: "pro-click-v2-default",
 };

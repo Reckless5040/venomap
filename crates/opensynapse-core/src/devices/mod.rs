@@ -80,6 +80,9 @@ pub struct Caps {
     /// lighting matrix (the Naga V2 and V3 Pro) rather than a "right side"
     /// zone of its own (the Naga Left-Handed).
     pub grid_on_matrix: bool,
+    /// Whether the scroll wheel switches between tactile and free spin
+    /// through OpenRazer.
+    pub scroll_mode: bool,
 }
 
 impl Caps {
@@ -89,6 +92,7 @@ impl Caps {
         poll_rates: &[],
         zones: &[],
         grid_on_matrix: false,
+        scroll_mode: false,
     };
 
     /// The zones in the order they must be lit. A grid on the lighting

@@ -290,6 +290,7 @@ pub fn bind_label(action: Option<&Action>) -> String {
         Some(Action::DpiDown) => String::from("DPI-"),
         Some(Action::DpiCycle) => String::from("DPI ↻"),
         Some(Action::DpiClutch { dpi }) => format!("Clutch {dpi}"),
+        Some(Action::ScrollModeToggle) => String::from("Scroll mode"),
     }
 }
 

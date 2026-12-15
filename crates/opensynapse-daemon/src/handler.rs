@@ -420,6 +420,18 @@ pub fn apply_dpi_requests<L: LightingClient>(
     }
 }
 
+/// Carries out the scroll mode keys pressed since the last call, on a device
+/// whose wheel has modes.
+pub fn apply_scroll_mode_toggles<L: LightingClient>(state: &mut DaemonState<L>, toggles: u32) {
+    if !state.slot.spec().caps.scroll_mode {
+        return;
+    }
+    for _ in 0..toggles {
+        let result = state.lighting.toggle_scroll_mode();
+        setting_soft(state, result);
+    }
+}
+
 fn apply_if_active<L: LightingClient>(
     state: &mut DaemonState<L>,
     profile: &Profile,
@@ -864,6 +876,7 @@ mod tests {
             lighting: RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
             active_id: None,
             device_present: true,
@@ -914,6 +927,19 @@ mod tests {
         .unwrap();
         assert_eq!(st.dpi.current(), Some(1800));
         assert_eq!(st.dpi.changed, Some((1800, 1)));
+    }
+
+    #[test]
+    fn scroll_mode_keys_reach_only_a_wheel_that_has_modes() {
+        let mut st = naga_state();
+        apply_scroll_mode_toggles(&mut st, 2);
+        assert_eq!(
+            st.lighting.scroll_mode_toggles, 0,
+            "the Left-Handed has none"
+        );
+        st.slot = DeviceModel::NagaV3Pro;
+        apply_scroll_mode_toggles(&mut st, 2);
+        assert_eq!(st.lighting.scroll_mode_toggles, 2);
     }
 
     #[test]

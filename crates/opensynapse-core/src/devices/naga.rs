@@ -49,6 +49,7 @@ pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
         poll_rates: &[125, 500, 1000],
         zones: &[Zone::Logo, Zone::Scroll, Zone::Grid],
         grid_on_matrix: false,
+        scroll_mode: false,
     },
     default_profile: "naga-default",
 };
@@ -84,6 +85,7 @@ pub const V3_PRO_SPEC: DeviceSpec = DeviceSpec {
         poll_rates: &[125, 500, 1000],
         zones: &[Zone::Logo, Zone::Scroll, Zone::Grid],
         grid_on_matrix: true,
+        scroll_mode: true,
     },
     default_profile: "naga-v3-pro-default",
 };

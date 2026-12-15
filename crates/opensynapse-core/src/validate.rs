@@ -267,7 +267,11 @@ fn validate_action(action: &Action) -> Result<(), ErrorCode> {
                 Err(ErrorCode::InvalidProfile)
             }
         }
-        Action::NextProfile | Action::DpiUp | Action::DpiDown | Action::DpiCycle => Ok(()),
+        Action::NextProfile
+        | Action::DpiUp
+        | Action::DpiDown
+        | Action::DpiCycle
+        | Action::ScrollModeToggle => Ok(()),
         Action::DpiClutch { dpi } => {
             if valid_dpi(*dpi) {
                 Ok(())

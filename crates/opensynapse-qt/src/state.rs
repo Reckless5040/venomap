@@ -165,8 +165,8 @@ pub enum Message {
     DpiAddStage,
     DpiRemoveStage(usize),
     PollRatePick(u16),
-    /// Binds the selected key to a DPI action.
-    DpiActionPick(Action),
+    /// Binds the selected key to a DPI or scroll mode action.
+    DeviceActionPick(Action),
     /// The clutch DPI box changed.
     ClutchTextChanged(String),
 }
@@ -475,7 +475,7 @@ impl App {
                 }
                 Task::none()
             }
-            Message::DpiActionPick(action) => {
+            Message::DeviceActionPick(action) => {
                 self.apply_action(action);
                 Task::none()
             }

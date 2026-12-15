@@ -18,6 +18,7 @@ const MISC_INTERFACE: &str = "razer.device.misc";
 const CHROMA_INTERFACE: &str = "razer.device.lighting.chroma";
 const BRIGHTNESS_INTERFACE: &str = "razer.device.lighting.brightness";
 const DPI_INTERFACE: &str = "razer.device.dpi";
+const SCROLL_INTERFACE: &str = "razer.device.scroll";
 const FALLBACK_RGB: [u8; 3] = [255, 255, 255];
 const EFFECT_SPEED: u8 = 2;
 /// How long to wait for OpenRazer to answer one call. A hung OpenRazer (one
@@ -95,6 +96,31 @@ impl LightingClient for OpenRazerClient {
         off_tokio(|| {
             with_dbus_device(vid, pid, |conn, path| {
                 dbus_call(conn, path, MISC_INTERFACE, "setPollRate", &(hz,))
+            })
+        })
+    }
+
+    /// Reads the wheel's mode from the device each time, so a change made
+    /// by the mouse's own button is toggled from, not undone.
+    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
+        let (vid, pid) = (self.vid, self.pid);
+        off_tokio(|| {
+            with_dbus_device(vid, pid, |conn, path| {
+                let reply = conn
+                    .call_method(
+                        Some(OPENRAZER_BUS_NAME),
+                        path,
+                        Some(SCROLL_INTERFACE),
+                        "getScrollMode",
+                        &(),
+                    )
+                    .map_err(|err| dbus_failed("getScrollMode", err))?;
+                let now: u8 = reply
+                    .body()
+                    .deserialize()
+                    .map_err(|err| dbus_failed("getScrollMode", err))?;
+                let next = toggled_scroll_mode(now);
+                dbus_call(conn, path, SCROLL_INTERFACE, "setScrollMode", &(next,))
             })
         })
     }
@@ -365,6 +391,18 @@ fn apply_dbus_brightness(
     .map_err(|err| dbus_failed("setBrightness", err))
 }
 
+/// OpenRazer's scroll modes: 0 tactile, 1 free spin, 2 precision tactile.
+/// Free spin goes back to tactile; either tactile mode goes to free spin.
+pub(crate) fn toggled_scroll_mode(now: u8) -> u8 {
+    const TACTILE: u8 = 0;
+    const FREE_SPIN: u8 = 1;
+    if now == FREE_SPIN {
+        TACTILE
+    } else {
+        FREE_SPIN
+    }
+}
+
 /// Runs `f` on the OpenRazer device with these USB ids.
 fn with_dbus_device(
     vid: Option<u16>,
@@ -596,6 +634,13 @@ pub fn sysfs_name_matches(name: &str, vid: u16, pid: u16) -> bool {
 mod tests {
     use super::*;
     use opensynapse_core::constants::{USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2};
+
+    #[test]
+    fn scroll_mode_toggles_between_tactile_and_free_spin() {
+        assert_eq!(toggled_scroll_mode(0), 1, "tactile to free spin");
+        assert_eq!(toggled_scroll_mode(1), 0, "free spin to tactile");
+        assert_eq!(toggled_scroll_mode(2), 1, "precision tactile to free spin");
+    }
 
     #[test]
     fn sysfs_name_matches_tartarus_ids() {

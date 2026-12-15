@@ -22,6 +22,11 @@ pub trait LightingClient {
         let _ = hz;
         Err(ErrorCode::Lighting)
     }
+
+    /// Switches the scroll wheel between tactile and free spin.
+    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
+        Err(ErrorCode::Lighting)
+    }
 }
 
 pub struct NullLighting;
@@ -29,6 +34,8 @@ pub struct NullLighting;
 pub struct RecordingLighting {
     pub available: bool,
     pub last: Option<Lighting>,
+    /// How many times the scroll mode was toggled while available.
+    pub scroll_mode_toggles: u32,
 }
 
 pub struct LightingChain<P, F> {
@@ -82,6 +89,10 @@ impl<P: LightingClient, F: LightingClient> LightingClient for LightingChain<P, F
 
     fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
         self.primary.set_poll_rate(hz)
+    }
+
+    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
+        self.primary.toggle_scroll_mode()
     }
 }
 
@@ -150,6 +161,12 @@ impl LightingClient for RecordingLighting {
     fn set_poll_rate(&mut self, _hz: u16) -> Result<(), ErrorCode> {
         self.set_dpi(0)
     }
+
+    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
+        self.set_dpi(0)?;
+        self.scroll_mode_toggles += 1;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -163,6 +180,7 @@ mod tests {
         let mut c = RecordingLighting {
             available: true,
             last: None,
+            scroll_mode_toggles: 0,
         };
         let l = Lighting {
             effect: LightingEffect::Static,
@@ -242,10 +260,12 @@ mod tests {
             RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
             RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
         );
         assert!(chain.available());
@@ -264,6 +284,7 @@ mod tests {
             RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
         );
         assert!(chain.available());
@@ -287,6 +308,7 @@ mod tests {
             RecordingLighting {
                 available: true,
                 last: None,
+                scroll_mode_toggles: 0,
             },
         );
         assert!(chain.available());
