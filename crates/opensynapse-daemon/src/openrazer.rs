@@ -175,6 +175,63 @@ fn find_dbus_device(
         .find(|path| dbus_device_matches(conn, path, vid, pid)))
 }
 
+/// The signal OpenRazer sends once it serves a new device.
+const DEVICE_ADDED_SIGNAL: &str = "device_added";
+const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
+const NAME_OWNER_CHANGED_SIGNAL: &str = "NameOwnerChanged";
+
+/// Calls `on_gained` each time OpenRazer may have started serving a device
+/// it did not serve before: when it adds one, and when OpenRazer itself
+/// starts. Blocks for as long as the session bus is up, so it runs on a
+/// thread of its own.
+pub fn watch_openrazer_devices(mut on_gained: impl FnMut()) -> zbus::Result<()> {
+    use zbus::message::Type;
+    let conn = zbus::blocking::Connection::session()?;
+    let added = zbus::MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(DEVICES_INTERFACE)?
+        .member(DEVICE_ADDED_SIGNAL)?
+        .build();
+    let owner = zbus::MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(DBUS_INTERFACE)?
+        .member(NAME_OWNER_CHANGED_SIGNAL)?
+        .arg(0, OPENRAZER_BUS_NAME)?
+        .build();
+    // Listening starts before the rules are added, so no signal falls
+    // between the two.
+    let messages = zbus::blocking::MessageIterator::from(&conn);
+    let proxy = zbus::blocking::fdo::DBusProxy::new(&conn)?;
+    proxy.add_match_rule(added)?;
+    proxy.add_match_rule(owner)?;
+    for msg in messages.flatten() {
+        if openrazer_gained_device(&msg) {
+            on_gained();
+        }
+    }
+    Ok(())
+}
+
+/// Whether a message means OpenRazer may serve a device it did not before:
+/// it added one, or it took its bus name, starting or restarting.
+pub(crate) fn openrazer_gained_device(msg: &zbus::message::Message) -> bool {
+    if msg.message_type() != zbus::message::Type::Signal {
+        return false;
+    }
+    let header = msg.header();
+    let (Some(interface), Some(member)) = (header.interface(), header.member()) else {
+        return false;
+    };
+    match (interface.as_str(), member.as_str()) {
+        (DEVICES_INTERFACE, DEVICE_ADDED_SIGNAL) => true,
+        (DBUS_INTERFACE, NAME_OWNER_CHANGED_SIGNAL) => msg
+            .body()
+            .deserialize::<(String, String, String)>()
+            .is_ok_and(|(name, _old, new)| name == OPENRAZER_BUS_NAME && !new.is_empty()),
+        _ => false,
+    }
+}
+
 /// Logs a D-Bus call OpenRazer did not carry out, with its reason, and
 /// gives the error the lighting callers expect.
 fn dbus_failed(method: &str, err: impl std::fmt::Display) -> ErrorCode {
@@ -617,6 +674,43 @@ mod tests {
         assert!(only_naga
             .iter()
             .all(|name| !sysfs_entry_matches(name, None, None)));
+    }
+
+    fn signal(
+        interface: &str,
+        member: &str,
+        body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+    ) -> zbus::message::Message {
+        zbus::message::Message::signal("/org/razer", interface, member)
+            .unwrap()
+            .build(body)
+            .unwrap()
+    }
+
+    #[test]
+    fn openrazer_adding_a_device_or_starting_up_counts_as_a_new_device() {
+        assert!(openrazer_gained_device(&signal(
+            DEVICES_INTERFACE,
+            DEVICE_ADDED_SIGNAL,
+            &()
+        )));
+        let owner = |name: &str, new: &str| {
+            signal(DBUS_INTERFACE, NAME_OWNER_CHANGED_SIGNAL, &(name, "", new))
+        };
+        assert!(openrazer_gained_device(&owner(OPENRAZER_BUS_NAME, ":1.42")));
+        assert!(
+            !openrazer_gained_device(&owner(OPENRAZER_BUS_NAME, "")),
+            "OpenRazer quitting"
+        );
+        assert!(
+            !openrazer_gained_device(&owner("org.kde.StatusNotifierWatcher", ":1.7")),
+            "another name"
+        );
+        assert!(!openrazer_gained_device(&signal(
+            DEVICES_INTERFACE,
+            "device_removed",
+            &()
+        )));
     }
 
     #[test]

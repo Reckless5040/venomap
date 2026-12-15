@@ -22,7 +22,7 @@ use opensynapse_daemon::device::{
 use opensynapse_daemon::extra_input::{
     evdev_interface_number, find_hid_paths, restore_normal_mode, ExtraInput,
 };
-use opensynapse_daemon::handler::{handle_request, DaemonState};
+use opensynapse_daemon::handler::{handle_request, reapply_device_settings, DaemonState};
 use opensynapse_daemon::perms::{probe_evdev_readable, probe_uinput};
 use opensynapse_daemon::playback::{
     commit_if_engine_replaced, remap_physical_event, tick_engine, EngineEpoch,
@@ -278,6 +278,18 @@ async fn run() -> Result<(), ErrorCode> {
         let model = slot.model;
         std::thread::spawn(move || {
             device_loop(model, device_state, device_sink, events, quit_flag, epoch);
+        });
+    }
+
+    {
+        let slots = Arc::clone(&slots);
+        std::thread::spawn(move || {
+            let watched = opensynapse_daemon::openrazer::watch_openrazer_devices(|| {
+                reapply_when_openrazer_gains_a_device(&slots)
+            });
+            if let Err(err) = watched {
+                log::write(&format!("openrazer watch: {err}"));
+            }
         });
     }
 
@@ -695,6 +707,29 @@ fn tick_remap(
 ) {
     let mut clock = SystemClock;
     tick_engine(state, sink, epoch, &mut clock);
+}
+
+/// OpenRazer serves a device some seconds after it appears, and anew after
+/// it moves between its cable and its receiver; settings sent before then
+/// were lost, so each connected device gets its profile's settings again.
+fn reapply_when_openrazer_gains_a_device(
+    slots: &[opensynapse_daemon::server::Slot<DaemonLighting>],
+) {
+    for slot in slots {
+        let mut st = slot.state.lock().expect("daemon state");
+        if !st.device_present {
+            continue;
+        }
+        if let Err(code) = reapply_device_settings(&mut st) {
+            log::write(&code.log_line(None));
+        }
+        st.openrazer_available = st.lighting.available();
+        emit_event(
+            &slot.events,
+            EventMethod::DeviceChanged,
+            device_event_params(&st),
+        );
+    }
 }
 
 /// Blocks until one of the pad's nodes has events to read, or `timeout`

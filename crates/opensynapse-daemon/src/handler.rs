@@ -353,6 +353,39 @@ fn apply_profile_performance<L: LightingClient>(state: &mut DaemonState<L>, prof
     }
 }
 
+/// Puts the active profile's lighting, polling rate and DPI back on the
+/// connected device. OpenRazer can take half a minute to start serving a
+/// device that was just plugged in or switched to its cable, and what was
+/// sent before then is lost; the daemon calls this when OpenRazer says it
+/// has a new device. The DPI stage the user is on is kept.
+pub fn reapply_device_settings<L: LightingClient>(
+    state: &mut DaemonState<L>,
+) -> Result<(), ErrorCode> {
+    if !state.device_present {
+        return Ok(());
+    }
+    let Some(id) = state.active_id.clone() else {
+        return Ok(());
+    };
+    let profile = load_user_copy(state, &id)?;
+    if !state.serves(&profile) {
+        return Ok(());
+    }
+    apply_profile_lighting(state, &profile)?;
+    let caps = state.slot.spec().caps;
+    if let Some(performance) = profile.performance.as_ref() {
+        if caps.poll_rates.contains(&performance.poll_hz) {
+            let result = state.lighting.set_poll_rate(performance.poll_hz);
+            setting_soft(state, result);
+        }
+    }
+    if let Some(dpi) = state.dpi.current() {
+        let result = state.lighting.set_dpi(dpi);
+        setting_soft(state, result);
+    }
+    Ok(())
+}
+
 /// Carries out the DPI keys pressed since the last call. Public because the
 /// device loop calls it: the remap engine only records the requests.
 pub fn apply_dpi_requests<L: LightingClient>(
@@ -996,6 +1029,33 @@ mod tests {
         .unwrap();
         let last = st.lighting.last.clone().expect("zones were lit");
         assert_ne!(last.color, Some([0, 0, 255]), "the grid went last");
+    }
+
+    #[test]
+    fn settings_go_back_on_when_openrazer_picks_the_device_up_late() {
+        let mut st = state();
+        st.slot = DeviceModel::NagaV3Pro;
+        st.model = Some(DeviceModel::NagaV3Pro);
+        st.engine = RemapEngine::new(DeviceModel::NagaV3Pro);
+        handle_request(
+            &mut st,
+            Method::ApplyProfile,
+            json!({ "id": "naga-v3-pro-default" }),
+            0,
+        )
+        .unwrap();
+        st.dpi.stage = 2;
+
+        st.lighting.last = None;
+        st.device_present = false;
+        reapply_device_settings(&mut st).unwrap();
+        assert_eq!(st.lighting.last, None, "nothing to light while unplugged");
+
+        st.device_present = true;
+        reapply_device_settings(&mut st).unwrap();
+        assert!(st.lighting.last.is_some(), "the zones were lit again");
+        assert_eq!(st.dpi.stage, 2, "the stage the user is on stays");
+        assert_eq!(st.dpi.current(), Some(3200));
     }
 
     #[test]
