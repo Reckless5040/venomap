@@ -4,8 +4,8 @@
  "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
 <policyconfig>
   <action id="com.venomap.fix-permissions">
-    <description>Fix Venomap keypad permissions</description>
-    <message>Authentication is required to let Venomap talk to your keypad.</message>
+    <description>Fix Venomap device permissions</description>
+    <message>Authentication is required to let Venomap talk to your Razer devices.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>

@@ -1,26 +1,21 @@
-Venomap is a Linux app for the Razer Tartarus V2, Tartarus Pro and Tartarus V2 Pro. It remaps the keypad with per-game profiles, the way Synapse does on Windows, and it drives the lighting through OpenRazer.
+Venomap is a Linux app for Razer keypads and mice. It remaps their keys and buttons with per-game profiles, the way Synapse does on Windows, and sets DPI, polling rate and lighting through OpenRazer.
 
-This is a test build. It works with a Tartarus V2 and a Tartarus V2 Pro on Wayland, and a contributor reports it working with a Tartarus Pro. It has not been through many distros. If something does not work, please say so, and say which pad and which distro you have. CONTRIBUTING.md lists the rest of what helps.
+This is the first release. It has been used on Fedora and has not been through other distros yet. If something does not work, please say so, and say which device and which distro you have. CONTRIBUTING.md lists the rest of what helps.
 
-## What changed in 0.2.3
+## Supported devices
 
-The Tartarus V2 keeps its remaps in driver mode and in normal device mode, so it no longer depends on OpenRazer to hold the pad in driver mode. Remaps also work on a V2 with no OpenRazer installed.
+- Tartarus V2, Tartarus Pro and Tartarus V2 Pro keypads
+- Naga Left-Handed Edition and Naga V3 Pro mice: thumb grid, wheel tilt and the extra buttons, DPI stages, polling rate and lighting
+- Pro Click V2 mouse: DPI stages, polling rate and lighting (its buttons are not remapped)
 
-A key you are holding when the profile changes comes back up as the key it went down as, and unplugging the pad lets go of every key.
-
-The daemon starts on the profile you left it on, including one you made yourself. It also shuts down cleanly when your session's service manager stops it.
-
-A profile file the app cannot read is skipped, and the other profiles still show in the list. The file stays where it is.
-
-Thanks to colincci for the report and the diagnosis (#9).
+Several devices can be connected at once, and each keeps its own active profile.
 
 ## What it does
 
-- 13 profiles, each built from that game's real default key bindings
-- on the Tartarus V2 Pro, a layout of each profile made for its keys and thumbstick
-- any key can send a key, a combo, a bare Shift or Ctrl, a mouse button, or a macro
-- a key can jump to another profile, or step to the next one
-- lighting through OpenRazer, falling back to OpenRGB
+- 13 keypad profiles built from each game's default key bindings, with a layout of each made for the Tartarus V2 Pro's keys and thumbstick
+- a default profile for each mouse, plus World of Warcraft for the Naga Left-Handed and World of Warcraft and Path of Exile 2 for the Naga V3 Pro
+- any key or button can send a key, a combo, a bare Shift or Ctrl, a mouse button, scrolling, a macro, a DPI change, or a profile switch
+- lighting through OpenRazer, falling back to OpenRGB for the keypads
 - a tray icon, so the remaps keep running with the window closed
 
 ## Install
@@ -29,15 +24,21 @@ Debian, Ubuntu, Mint, Pop!_OS:
 
     sudo apt install ./venomap_*_amd64.deb
 
-Fedora, openSUSE, RHEL:
+Fedora:
 
     sudo dnf install ./venomap-*.x86_64.rpm
 
+openSUSE:
+
+    sudo zypper install ./venomap-*.x86_64.rpm
+
+Both packages bring their own copy of Qt 6.8, used only by Venomap, so they work on distros whose Qt is older, such as Ubuntu 22.04 and 24.04 and Debian 12.
+
 Arch, CachyOS, Manjaro, EndeavourOS: build the package from `packaging/arch` with `makepkg -si`. The README has the steps.
 
-Then open the app, open the menu, and press "Fix permissions" once. That adds you to the `venomap` group, which is what lets the app open the keypad at all. Unplug the pad and plug it back in. If the app still cannot find it, sign out and back in.
+Then open the app, open the menu, and press "Fix permissions" once. That adds you to the `venomap` group, which is what lets the app open your devices at all. Unplug the device and plug it back in. If the app still cannot find it, sign out and back in.
 
-Lighting needs the OpenRazer daemon running. The remaps do not.
+Lighting, DPI and polling rate need the OpenRazer daemon running. The key remaps do not.
 
 ## One warning
 

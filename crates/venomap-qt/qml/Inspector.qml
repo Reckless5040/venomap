@@ -29,7 +29,7 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Click a key on the pad to change what it sends."
+            text: "Click a key or button to change what it sends."
             color: Theme.textFaint
             font.pixelSize: Theme.textBody
             wrapMode: Text.WordWrap

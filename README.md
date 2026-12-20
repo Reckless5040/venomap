@@ -192,7 +192,7 @@ The devices and `/dev/uinput` need the group `venomap`. The udev rule in `packag
 
 `venomap-fix-permissions` is a polkit helper. Its policy is in `packaging/polkit/com.venomap.fix-permissions.policy`. It creates the group, adds your user, and writes the udev rule if it is missing. The "Fix permissions" entry in the window's menu runs that helper through `pkexec` at `/usr/libexec/venomap-fix-permissions`.
 
-After a successful fix, unplug the Tartarus, wait a second, and plug it back in. If the app still cannot open the device, sign out and back in so the new group applies.
+After a successful fix, unplug the device, wait a second, and plug it back in. If the app still cannot open the device, sign out and back in so the new group applies.
 
 Login start files are in `packaging/`: a systemd user unit at `packaging/systemd/venomap-daemon.service`, and `packaging/autostart/venomap-daemon.desktop`. The window launcher is `packaging/desktop/venomap.desktop`.
 

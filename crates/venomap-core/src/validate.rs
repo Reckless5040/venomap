@@ -596,11 +596,11 @@ mod tests {
     fn error_sentences_match_spec() {
         assert_eq!(
             ErrorCode::Permission.user_message(),
-            "Venomap can’t talk to your keypad yet."
+            "Venomap can’t talk to your device yet."
         );
         assert_eq!(
             ErrorCode::Disconnect.user_message(),
-            "Tartarus disconnected."
+            "Your device disconnected."
         );
         assert_eq!(
             ErrorCode::Lighting.user_message(),
@@ -608,7 +608,7 @@ mod tests {
         );
         assert_eq!(
             ErrorCode::GrabConflict.user_message(),
-            "Something else is using the Tartarus. Quit that app and reopen Venomap."
+            "Something else is using your device. Quit that app and reopen Venomap."
         );
         assert_eq!(
             ErrorCode::InvalidProfile.user_message(),
@@ -616,7 +616,7 @@ mod tests {
         );
         assert_eq!(
             ErrorCode::UnknownKey.user_message(),
-            "That key isn’t on this keypad."
+            "That key isn’t on this device."
         );
         assert_eq!(
             ErrorCode::RecordBusy.user_message(),

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs after the deb is unpacked. The udev rule hands the keypad and uinput
+# Runs after the deb is unpacked. The udev rule hands the devices and uinput
 # to the group "venomap", so that group must exist before the rule can
 # do anything. Adding the user to it is the app's job: "Fix permissions" in
 # the window does that through pkexec.
@@ -12,7 +12,7 @@ case "$1" in
             udevadm control --reload-rules || true
             udevadm trigger --subsystem-match=input --subsystem-match=hidraw || true
         fi
-        echo "Venomap: open the app and press \"Fix permissions\" once, then unplug and replug the keypad."
+        echo "Venomap: open the app and press \"Fix permissions\" once, then unplug and replug your Razer device."
         ;;
 esac
 

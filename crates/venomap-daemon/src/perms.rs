@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(permission_error_from_probes(true, true), None);
         assert_eq!(
             ErrorCode::Permission.log_line(Some("EACCES")),
-            "permission Venomap can’t talk to your keypad yet. os=EACCES"
+            "permission Venomap can’t talk to your device yet. os=EACCES"
         );
     }
 }

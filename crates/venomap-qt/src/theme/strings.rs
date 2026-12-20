@@ -2,8 +2,9 @@
 pub const BANNER_STARTING: &str = "Starting…";
 pub const BANNER_COULD_NOT_START_PREFIX: &str = "Venomap couldn’t start.";
 pub const START_REASON_TRAY_DID_NOT_START: &str = "The tray didn’t start.";
-pub const BANNER_NO_DEVICE: &str = "No Tartarus found. Unplug it, wait a second, plug it back in.";
-pub const BANNER_UNPLUG_AFTER_FIX: &str = "Unplug the Tartarus, wait a second, plug it back in.";
+pub const BANNER_NO_DEVICE: &str = "No supported Razer device found. If one is plugged in, unplug it, wait a second and plug it back in.";
+pub const BANNER_UNPLUG_AFTER_FIX: &str =
+    "Unplug your Razer device, wait a second, plug it back in.";
 pub const BANNER_SIGN_OUT: &str = "Sign out and sign back in, then open Venomap again.";
 pub const BUTTON_FIX_PERMISSIONS: &str = "Fix permissions";
 pub const BUTTON_CANCEL: &str = "Cancel";
@@ -11,15 +12,15 @@ pub const BUTTON_QUIT: &str = "Quit";
 pub const MOUSE_LEFT: &str = "Left";
 pub const MOUSE_RIGHT: &str = "Right";
 pub const MOUSE_MIDDLE: &str = "Middle";
-pub const MOUSE_BACK: &str = "Back";
-pub const MOUSE_FORWARD: &str = "Forward";
+pub const MOUSE_BACK: &str = "Back (M4)";
+pub const MOUSE_FORWARD: &str = "Forward (M5)";
 pub const MOUSE_WHEEL_UP: &str = "Wheel+";
 pub const MOUSE_WHEEL_DOWN: &str = "Wheel-";
 pub const MOUSE_WHEEL_LEFT: &str = "Wheel←";
 pub const MOUSE_WHEEL_RIGHT: &str = "Wheel→";
 
 // New strings for the redesign.
-pub const MENU_FIX_DETAIL: &str = "Grant this app access to the keypad";
+pub const MENU_FIX_DETAIL: &str = "Grant this app access to your Razer devices";
 pub const MENU_QUIT_DETAIL: &str = "Stops remapping and closes the tray";
 pub const MENU_START_AT_LOGIN: &str = "Start at login";
 pub const MENU_START_AT_LOGIN_ON: &str = "On: remapping starts when you log in";
