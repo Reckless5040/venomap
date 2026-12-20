@@ -43,7 +43,7 @@ The pad is drawn in the window. Click a key to change what it sends. A key can s
 - the same key over and over while held
 - a jump to one profile, or a step to the next one, so the pad can switch its own profile
 
-To set a key, press "Record a key" and then press the key you want on your keyboard or on the pad. You can also type a combo into the box, or click one of the chips.
+To set a key, press "Record a key" and then press the key you want on your keyboard or on the pad. To record a wheel step, scroll any mouse with the pointer over the window. You can also type a combo into the box, or click one of the chips.
 
 Thirteen keypad profiles ship with the app. Default is Razer's own layout: the left of a keyboard, with 1 to 5 on the top row, Tab Q W E R under that, Caps A S D F on the rest row, Shift Z X C at the bottom, Space on the thumb key and the arrow keys on the thumb pad. Any game's own key settings work with it as is.
 
