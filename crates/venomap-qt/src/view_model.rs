@@ -705,6 +705,7 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "cancelNewProfile" => Message::CancelNewProfile,
         "record" => Message::Record,
         "stopRecord" => Message::StopRecord,
+        "recordScroll" => Message::RecordScroll(parse(arg)?),
         "clearBinding" => Message::ClearBinding,
         "comboChanged" => Message::ComboChanged(text(arg)),
         "comboFocus" => Message::ComboFocusChanged(arg.as_bool().unwrap_or(false)),

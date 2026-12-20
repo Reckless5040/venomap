@@ -144,6 +144,25 @@ ApplicationWindow {
                 event.accepted = true
             }
         }
+
+        // So is a turn of the wheel. A mouse's own wheel stays with the
+        // system, so only the window sees it. Clicks pass through.
+        MouseArea {
+            anchors.fill: parent
+            visible: window.v.recording === true
+            acceptedButtons: Qt.NoButton
+            onWheel: (wheel) => {
+                wheel.accepted = true
+                const way = wheel.inverted ? -1 : 1
+                const x = wheel.angleDelta.x * way
+                const y = wheel.angleDelta.y * way
+                if (x === 0 && y === 0)
+                    return
+                const scroll = Math.abs(y) >= Math.abs(x) ? (y > 0 ? "up" : "down")
+                                                          : (x > 0 ? "left" : "right")
+                backend.send("recordScroll", JSON.stringify(scroll))
+            }
+        }
     }
 
     onVChanged: if (v.recording && !recorder.activeFocus) recorder.forceActiveFocus()

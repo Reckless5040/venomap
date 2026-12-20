@@ -21,7 +21,7 @@ use venomap_core::paths::Paths;
 use venomap_core::store;
 use venomap_core::types::{
     Action, DeviceModel, Edge, KeyId, KeyToken, Lighting, LightingEffect, MacroKind, MacroStep,
-    Modifier, MouseTarget, Performance, Profile, SidePlate, StickMode, Zone,
+    Modifier, MouseTarget, Performance, Profile, ScrollDir, SidePlate, StickMode, Zone,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,6 +119,8 @@ pub enum Message {
     SelectKey(KeyId),
     Record,
     StopRecord,
+    /// The wheel was turned in the window while recording.
+    RecordScroll(ScrollDir),
     ClearBinding,
     ComboChanged(String),
     /// The combo box gained or lost focus.
@@ -598,6 +600,15 @@ impl App {
             Message::StopRecord => {
                 self.send(Method::StopRecord, json!({}));
                 self.recording = false;
+                Task::none()
+            }
+            Message::RecordScroll(scroll) => {
+                // One flick turns the wheel many notches; the first is it.
+                if self.recording {
+                    let target = MouseTarget::Scroll { scroll };
+                    self.send(Method::SubmitRecord, submit_record_mouse_params(&target));
+                    self.recording = false;
+                }
                 Task::none()
             }
             Message::ClearBinding => {
@@ -2106,6 +2117,25 @@ mod tests {
         let sent = drain(&mut rx);
         assert_eq!(sent[1].method, Method::StopRecord);
         assert_eq!(sent[1].params["device"], "v2", "the old device stops");
+    }
+
+    #[test]
+    fn the_first_notch_of_the_wheel_is_recorded_and_the_rest_do_nothing() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.active_profile_id = Some("default".into());
+        app.selected_key = Some(KeyId::Kp01);
+        let notch = || crate::view_model::intent("recordScroll", &json!("down")).unwrap();
+        let _ = app.update(notch());
+        assert!(drain(&mut rx).is_empty(), "not recording");
+        let _ = app.update(Message::Record);
+        let _ = app.update(notch());
+        let _ = app.update(notch());
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[1].method, Method::SubmitRecord);
+        assert_eq!(sent[1].params["scroll"], "down");
     }
 
     #[test]
