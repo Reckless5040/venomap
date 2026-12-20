@@ -1,4 +1,4 @@
-# Venomap
+# <img src="packaging/icons/venomap.svg" alt="" width="40" align="center"> Venomap
 
 **A Razer Synapse replacement for Linux: key remapping, profiles, macros, DPI and RGB lighting for Razer keypads and mice.**
 
