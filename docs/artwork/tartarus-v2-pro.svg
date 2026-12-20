@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="941" height="894" viewBox="-6 116 941 894">
+  <title>Razer Tartarus V2 Pro</title>
+  <desc>Top view with 27 numbered keys, three thumb buttons, stick and wrist rest.</desc>
+  <g id="deck" stroke-linejoin="round">
+    <path d="M14,124 L620,124 Q633,124 633,138 L633,470 L600,558 L584,600 L528,650 L482,690 L470,625 L128,625 L79,625 L40,606 L10,586 Q1,578 1,562 L1,138 Q1,124 14,124 Z" fill="#282828" stroke="#454545" stroke-width="2.4"/>
+    <path d="M34,145 L583,145 Q593,145 593,155 L593,448 L505,593 L34,593 Q24,593 24,583 L24,155 Q24,145 34,145 Z" fill="#1f1f1f" stroke="#393939" stroke-width="1.6"/>
+    <path d="M51,172 L560,172 L560,431 L537,478 L505,478 L432,555 L51,555 Z" fill="#191919" stroke="#353535" stroke-width="1.8"/>
+    <g id="profile-strip" fill="#353535">
+      <rect x="603" y="200" width="20" height="214" rx="10" fill="#1c1c1c" stroke="#393939"/>
+      <circle cx="613" cy="232" r="3"/>
+      <circle cx="613" cy="249" r="3"/>
+      <circle cx="613" cy="266" r="3"/>
+      <rect x="606" y="300" width="14" height="108" rx="7"/>
+    </g>
+  </g>
+  <g id="keys" fill="#999" font-family="DejaVu Sans, sans-serif" font-size="13">
+    <g id="key-01">
+      <rect x="60" y="181" width="115" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="67" y="198">01</text>
+    </g>
+    <g id="key-02">
+      <rect x="195" y="181" width="57" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="202" y="198">02</text>
+    </g>
+    <g id="key-03">
+      <rect x="272" y="181" width="56" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="279" y="198">03</text>
+    </g>
+    <g id="key-04">
+      <rect x="348" y="181" width="54" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="355" y="198">04</text>
+    </g>
+    <g id="key-05">
+      <rect x="422" y="181" width="56" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="429" y="198">05</text>
+    </g>
+    <g id="key-06">
+      <rect x="498" y="181" width="54" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="505" y="198">06</text>
+    </g>
+    <g id="key-07">
+      <rect x="60" y="259" width="115" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="67" y="276">07</text>
+    </g>
+    <g id="key-08">
+      <rect x="195" y="259" width="57" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="202" y="276">08</text>
+    </g>
+    <g id="key-09">
+      <rect x="272" y="259" width="56" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="279" y="276">09</text>
+    </g>
+    <g id="key-10">
+      <rect x="348" y="259" width="54" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="355" y="276">10</text>
+    </g>
+    <g id="key-11">
+      <rect x="422" y="259" width="56" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="429" y="276">11</text>
+    </g>
+    <g id="key-12">
+      <rect x="498" y="259" width="54" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="505" y="276">12</text>
+    </g>
+    <g id="key-13">
+      <rect x="60" y="334" width="115" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="67" y="351">13</text>
+    </g>
+    <g id="key-14">
+      <rect x="195" y="334" width="57" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="202" y="351">14</text>
+    </g>
+    <g id="key-15">
+      <rect x="272" y="334" width="56" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="279" y="351">15</text>
+    </g>
+    <g id="key-16">
+      <rect x="348" y="334" width="54" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="355" y="351">16</text>
+    </g>
+    <g id="key-17">
+      <rect x="422" y="334" width="56" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="429" y="351">17</text>
+    </g>
+    <g id="key-18">
+      <rect x="498" y="334" width="54" height="58" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="505" y="351">18</text>
+    </g>
+    <g id="key-19">
+      <rect x="60" y="409" width="115" height="60" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="67" y="426">19</text>
+    </g>
+    <g id="key-20">
+      <rect x="195" y="409" width="57" height="60" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="202" y="426">20</text>
+    </g>
+    <g id="key-21">
+      <rect x="272" y="409" width="56" height="60" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="279" y="426">21</text>
+    </g>
+    <g id="key-22">
+      <rect x="348" y="409" width="54" height="60" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="355" y="426">22</text>
+    </g>
+    <g id="key-23">
+      <path d="M428,409 L542,409 Q548,409 548,415 L548,430 L528,469 L428,469 Q422,469 422,463 L422,415 Q422,409 428,409 Z" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="429" y="426">23</text>
+    </g>
+    <g id="key-24">
+      <rect x="60" y="486" width="115" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="67" y="503">24</text>
+    </g>
+    <g id="key-25">
+      <rect x="195" y="486" width="57" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="202" y="503">25</text>
+    </g>
+    <g id="key-26">
+      <rect x="272" y="486" width="56" height="61" rx="6" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="279" y="503">26</text>
+    </g>
+    <g id="key-27">
+      <path d="M354,486 L474,486 Q488,486 477.1,494.0 L428.9,538.0 Q420,546 408,546 L354,546 Q348,546 348,540 L348,492 Q348,486 354,486 Z" fill="#383838" stroke="#454545" stroke-width="1.2"/>
+      <text x="355" y="503">27</text>
+    </g>
+  </g>
+  <g id="wrist-rest">
+    <path d="M132,600 C250,576 400,576 466,596 C478,630 478,665 477,700 C486,745 490,800 490,850 C488,905 466,955 429,980 C380,998 330,1000 260,999 C200,998 145,992 123,980 C95,955 75,920 70,870 C72,820 90,740 115,700 C120,670 126,640 132,600 Z" fill="#282828" stroke="#454545" stroke-width="2.4"/>
+    <path d="M108,730 C200,690 400,690 496,740" fill="none" stroke="#393939" stroke-width="1.5"/>
+    <rect x="487" y="740" width="12" height="60" rx="4" fill="#333"/>
+    <rect x="487" y="840" width="12" height="52" rx="4" fill="#333"/>
+  </g>
+  <g id="thumb-module" transform="translate(545 600) scale(.42) translate(-45 -66)">
+    <path d="M215,68 C380,100 600,150 760,200 L950,250 L960,470 C900,540 760,680 690,730 C640,770 560,785 470,780 C330,770 200,730 110,680 C60,650 45,600 60,520 L170,110 C180,80 195,66 215,68 Z" fill="#282828" stroke="#454545" stroke-width="5.7"/>
+    <g id="thumb-button-1" transform="translate(310 205)" stroke-width="3">
+      <ellipse rx="88" ry="86" fill="#303030" stroke="#454545"/>
+      <ellipse rx="79" ry="77" fill="#3c3c3c" stroke="#505050"/>
+    </g>
+    <g id="thumb-button-2" transform="translate(215 397)" stroke-width="3">
+      <ellipse rx="62" ry="62" fill="#303030" stroke="#454545"/>
+      <ellipse rx="53" ry="53" fill="#3c3c3c" stroke="#505050"/>
+    </g>
+    <g id="thumb-button-3" transform="translate(160 572)" stroke-width="3">
+      <ellipse rx="65" ry="63" fill="#303030" stroke="#454545"/>
+      <ellipse rx="56" ry="54" fill="#3c3c3c" stroke="#505050"/>
+    </g>
+    <g id="stick" stroke-width="3">
+      <ellipse cx="528" cy="478" rx="186" ry="192" fill="#191919" stroke="#393939"/>
+      <ellipse cx="545" cy="478" rx="160" ry="161" fill="#232323" stroke="#444"/>
+      <circle cx="548" cy="476" r="148" fill="#2c2c2c" stroke="#484848"/>
+      <circle cx="548" cy="476" r="134" fill="#303030" stroke="#414141"/>
+      <circle cx="565" cy="470" r="96" fill="#2a2a2a" stroke="#404040"/>
+      <circle cx="565" cy="470" r="18" fill="#707070"/>
+    </g>
+  </g>
+</svg>

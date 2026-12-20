@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="1140" viewBox="13 8 432 570">
+  <title>Razer Tartarus V2 Pro — top view</title>
+  <desc>Grayscale keypad with 27 keys, three side buttons, an angled thumbstick and adjustable wrist rest.</desc>
+  <g id="housing" stroke="#484848" stroke-width="1.2" stroke-linejoin="round">
+    <path fill="#292929" d="M32 17 H424 Q436 17 436 30 V241 Q436 248 433 255 L416 296 Q412 312 397 326 L337 372 Q326 380 317 372 L291 350 70 345 Q59 344 50 338 L27 322 Q22 319 22 311 V29 Q22 17 32 17Z"/>
+    <path fill="#343434" stroke="none" d="M26 21 Q28 18 34 18 H424 Q430 18 432 21 L407 34 38 35Z"/>
+    <path fill="#222" stroke="#393939" d="M23 311 L36 308 410 234 434 246 413 304 326 375 292 348 68 344 27 319Z"/>
+    <path fill="#202020" d="M46 30 H401 Q410 30 410 39 V229 Q410 236 403 241 L293 319 Q280 329 267 329 H70 Q61 329 54 324 L41 315 Q36 312 36 305 V40 Q36 30 46 30Z"/>
+    <path fill="#171717" stroke="#404040" d="M60 50 H387 Q391 50 391 54 V220 Q391 224 387 227 L295 296 Q290 300 283 300 H60 Q56 300 56 296 V54 Q56 50 60 50Z"/>
+    <g id="profile-strip" fill="#505050" stroke="none">
+      <rect x="417" y="67" width="14" height="137" rx="7" fill="#353535" stroke="#444"/>
+      <path fill="#191919" d="M418 129 L430 141 V193 Q430 203 424 203 Q418 202 418 193Z"/>
+      <ellipse cx="424" cy="88" rx="1.6" ry="2.4"/>
+      <ellipse cx="424" cy="99" rx="1.6" ry="2.4"/>
+      <ellipse cx="424" cy="110" rx="1.6" ry="2.4"/>
+    </g>
+  </g>
+  <g id="keys" font-family="DejaVu Sans, sans-serif" font-size="8" fill="#aaa">
+    <g id="key-01" transform="translate(98 76)">
+      <rect x="-39" y="-22" width="78" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-34" y="-19" width="68" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-30" y="-9">01</text>
+    </g>
+    <g id="key-02" transform="translate(166 76)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">02</text>
+    </g>
+    <g id="key-03" transform="translate(215 76)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">03</text>
+    </g>
+    <g id="key-04" transform="translate(264 76)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">04</text>
+    </g>
+    <g id="key-05" transform="translate(314 76)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">05</text>
+    </g>
+    <g id="key-06" transform="translate(363 76)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">06</text>
+    </g>
+    <g id="key-07" transform="translate(98 123)">
+      <rect x="-39" y="-22" width="78" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-34" y="-19" width="68" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-30" y="-9">07</text>
+    </g>
+    <g id="key-08" transform="translate(166 123)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">08</text>
+    </g>
+    <g id="key-09" transform="translate(215 123)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">09</text>
+    </g>
+    <g id="key-10" transform="translate(264 123)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">10</text>
+    </g>
+    <g id="key-11" transform="translate(314 123)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">11</text>
+    </g>
+    <g id="key-12" transform="translate(363 123)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">12</text>
+    </g>
+    <g id="key-13" transform="translate(98 172)">
+      <rect x="-39" y="-22" width="78" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-34" y="-19" width="68" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-30" y="-9">13</text>
+    </g>
+    <g id="key-14" transform="translate(166 172)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">14</text>
+    </g>
+    <g id="key-15" transform="translate(215 172)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">15</text>
+    </g>
+    <g id="key-16" transform="translate(264 172)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">16</text>
+    </g>
+    <g id="key-17" transform="translate(314 172)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">17</text>
+    </g>
+    <g id="key-18" transform="translate(363 172)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">18</text>
+    </g>
+    <g id="key-19" transform="translate(98 222)">
+      <rect x="-39" y="-22" width="78" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-34" y="-19" width="68" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-30" y="-9">19</text>
+    </g>
+    <g id="key-20" transform="translate(166 222)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">20</text>
+    </g>
+    <g id="key-21" transform="translate(215 222)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">21</text>
+    </g>
+    <g id="key-22" transform="translate(264 222)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">22</text>
+    </g>
+    <g id="key-23" transform="translate(314 222)">
+      <path d="M-17 -22 H69 Q73 -22 73 -18 V0 L41 22 H-17 Q-21 22 -21 18 V-18 Q-21 -22 -17 -22Z" fill="#252525" stroke="#363636"/>
+      <path d="M-12 -19 H62 Q65 -19 65 -16 V-2 L38 17 Q35 19 30 19 H-12 Q-15 19 -15 16 V-16 Q-15 -19 -12 -19Z" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">23</text>
+    </g>
+    <g id="key-24" transform="translate(98 271)">
+      <rect x="-39" y="-22" width="78" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-34" y="-19" width="68" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-30" y="-9">24</text>
+    </g>
+    <g id="key-25" transform="translate(166 271)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">25</text>
+    </g>
+    <g id="key-26" transform="translate(215 271)">
+      <rect x="-20.5" y="-22" width="41" height="44" rx="4" fill="#252525" stroke="#363636"/>
+      <rect x="-15.5" y="-19" width="31" height="38" rx="3" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">26</text>
+    </g>
+    <g id="key-27" transform="translate(264 271)">
+      <path d="M-17 -22 H71 Q76 -22 69 -16 L23 19 Q19 22 12 22 H-17 Q-21 22 -21 18 V-18 Q-21 -22 -17 -22Z" fill="#252525" stroke="#363636"/>
+      <path d="M-12 -19 H62 Q67 -19 62 -15 L20 16 Q16 19 10 19 H-12 Q-15 19 -15 16 V-16 Q-15 -19 -12 -19Z" fill="#393939" stroke="#484848" stroke-width=".8"/>
+      <text x="-11.5" y="-9">27</text>
+    </g>
+  </g>
+  <g id="thumb-panel" stroke-linejoin="round">
+    <path fill="#292929" stroke="#414141" d="M311 351 Q305 319 326 303 L405 243 433 253 415 300 Q410 316 397 326 L337 372 Q325 380 318 371Z"/>
+    <g id="thumb-button-1" transform="translate(332 312) rotate(-46)">
+      <ellipse rx="18" ry="11.05" fill="#191919" stroke="#454545"/>
+      <ellipse cx="-1" cy="2" rx="16" ry="10.03" fill="#383838" stroke="#505050"/>
+    </g>
+    <g id="thumb-button-2" transform="translate(332 341) rotate(-46)">
+      <ellipse rx="13" ry="7.8" fill="#191919" stroke="#454545"/>
+      <ellipse cx="-1" cy="2" rx="11" ry="7.08" fill="#383838" stroke="#505050"/>
+    </g>
+    <g id="thumb-button-3" transform="translate(334 362) rotate(-46)">
+      <ellipse rx="13" ry="7.8" fill="#191919" stroke="#454545"/>
+      <ellipse cx="-1" cy="2" rx="11" ry="7.08" fill="#383838" stroke="#505050"/>
+    </g>
+    <g id="thumbstick" transform="translate(378 306) rotate(-44)">
+      <ellipse rx="37" ry="23" fill="#181818" stroke="#505050" stroke-width="1.4"/>
+      <ellipse rx="32" ry="19" fill="#242424" stroke="#393939"/>
+      <ellipse rx="24" ry="14" fill="#303030" stroke="#444"/>
+      <path d="M-17 1 Q0 -15 17 1 L20 18 H-20Z" fill="#212121"/>
+      <ellipse cy="17" rx="22" ry="14" fill="#242424" stroke="#515151"/>
+      <ellipse cy="19" rx="19" ry="12" fill="#383838" stroke="#484848"/>
+      <ellipse cy="19" rx="15" ry="9" fill="#303030" stroke="#414141"/>
+    </g>
+  </g>
+  <g id="wrist-rest" stroke-linejoin="round">
+    <path fill="#202020" stroke="#444" d="M294 351 L309 365 310 396 320 402 318 502 293 504Z"/>
+    <g fill="#343434" stroke="#484848">
+      <rect x="310" y="409" width="10" height="36" rx="3"/>
+      <rect x="308" y="464" width="10" height="36" rx="3"/>
+    </g>
+    <path fill="#202020" stroke="#494949" stroke-width="1.4" d="M74 354 Q83 317 137 306 C212 289 288 290 301 338 Q313 411 311 482 Q311 496 302 514 L290 541 Q283 559 253 563 Q180 575 91 563 Q64 560 54 540 L40 507 Q32 489 39 466Z"/>
+    <path fill="#2a2a2a" stroke="#3d3d3d" d="M77 353 Q86 318 140 307 C212 291 286 292 298 339 Q309 407 307 481 Q307 491 299 510 L286 539 Q280 554 251 558 Q173 570 93 558 Q68 555 58 537 L44 505 Q36 487 43 465Z"/>
+    <path fill="none" stroke="#363636" d="M60 415 Q80 398 154 408 C217 417 265 389 301 392"/>
+  </g>
+</svg>

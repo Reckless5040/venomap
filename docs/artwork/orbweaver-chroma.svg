@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="1152" viewBox="131 167 288 384">
+  <title>Razer Orbweaver Chroma</title>
+  <desc>Top view of the twenty-key pad with adjustable thumb controls, palm rest and wrist pad.</desc>
+  <g stroke="#474747" stroke-width=".78" stroke-linejoin="round" fill="#282828">
+    <path id="chassis" d="M148 198 Q214 176 239 176 Q291 175 333 181 Q336 181 338 186 L345 199 Q350 235 342 325 L331 344 316 382 323 423 295 440 199 444 202 368 193 364 157 352 Q154 351 153 345 Q139 270 137 219 Z"/>
+    <path fill="#232323" d="M148 198 Q151 282 164 346 L201 358 Q249 353 298 359 L330 336 Q338 255 334 182 M164 346 L156 351 M330 336 L341 326"/>
+    <path id="key-well" fill="#191919" stroke="#393939" d="M151 213 L183 208 184 201 Q246 190 329 190 L329 327 232 330 201 334 201 343 168 347 Z"/>
+    <path id="wrist-rails" fill="#1d1d1d" d="M206 427 L193 453 Q247 475 316 456 L296 431 Z"/>
+    <path stroke="#363636" fill="#303030" d="M214 434 L204 455 230 461 232 439 M273 439 L274 462 304 456 290 439"/>
+    <g id="wrist-pad">
+      <path d="M165 429 Q166 423 171 427 L193 446 Q199 452 214 454 Q253 462 295 457 Q305 456 319 445 Q324 442 326 448 L333 483 Q334 489 330 494 L304 530 Q300 535 290 537 Q240 551 190 526 Q185 524 182 519 L155 478 Q151 472 154 464 Z"/>
+      <path fill="#2b2b2b" stroke="#393939" d="M159 452 L194 505 Q198 512 207 515 Q246 532 286 521 Q291 520 295 514 L328 466 332 486 Q332 490 328 495 L302 530 Q297 535 286 537 Q236 548 190 525 L184 520 155 476 Q152 471 155 464 Z"/>
+    </g>
+    <g id="palm-rest">
+      <path d="M181 376 Q182 373 201 359 Q239 353 296 359 L313 373 325 427 302 442 Q255 450 199 437 Q177 422 171 407 Z"/>
+      <path fill="none" stroke="#383838" d="M174 408 L184 377 202 361 Q252 356 295 361 L311 375 322 425"/>
+    </g>
+    <g id="thumb-module">
+      <path id="spacebar" fill="#393939" d="M351 401 L377 371 390 405 406 411 412 422 Q413 425 408 428 Q385 444 360 453 Q356 454 355 450 Z"/>
+      <path fill="none" d="M355 436 L385 390 M355 448 Q387 436 411 420"/>
+      <path d="M303 361 L345 330 354 251 375 259 389 317 388 356 Q386 370 375 382 L351 419 Q346 426 334 429 L321 350 311 368 Z"/>
+      <path fill="#202020" d="M328 365 Q328 358 336 353 L383 320 Q388 317 387 324 L386 355 Q386 365 376 379 L349 418 Q345 423 337 426 Z"/>
+      <path fill="none" stroke="#3a3a3a" d="M322 350 L348 331 357 253 M370 258 L384 317 344 345"/>
+      <path id="indicator-slots" stroke="#171717" stroke-width="2" stroke-linecap="round" d="M367 281 l5 -4 M370 294 l5 -4 M373 307 l5 -4"/>
+      <path id="thumb-key" fill="#404040" d="M335 375 Q331 365 340 358 L356 346 Q360 343 361 348 L362 354 Q362 358 358 361 L340 377 Q337 379 335 375 Z"/>
+      <path stroke="#555" fill="none" d="M337 373 Q335 366 343 360 L358 349"/>
+      <g id="direction-pad" transform="translate(357 380) rotate(38)">
+        <ellipse rx="14" ry="20" fill="#181818" stroke="#333"/>
+        <ellipse cy="1" rx="12" ry="17" fill="#303030"/>
+        <ellipse cx="3" cy="1" rx="10" ry="15" fill="#242424"/>
+        <ellipse cx="4" cy="1" rx="8.5" ry="13" fill="#373737"/>
+        <path fill="none" stroke="#555" d="M0 -8 Q5 -14 9 -7"/>
+      </g>
+    </g>
+  </g>
+  <g id="keys" font-family="DejaVu Sans, sans-serif" font-size="5.6" fill="#999">
+    <g id="key-01" transform="translate(170 226) rotate(-7)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">01</text>
+    </g>
+    <g id="key-02" transform="translate(202 216) rotate(-6)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">02</text>
+    </g>
+    <g id="key-03" transform="translate(238 211) rotate(-4)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">03</text>
+    </g>
+    <g id="key-04" transform="translate(273 209) rotate(-3)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">04</text>
+    </g>
+    <g id="key-05" transform="translate(310 207) rotate(0)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">05</text>
+    </g>
+    <g id="key-06" transform="translate(174 260) rotate(-6)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">06</text>
+    </g>
+    <g id="key-07" transform="translate(206 249) rotate(-6)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">07</text>
+    </g>
+    <g id="key-08" transform="translate(241 245) rotate(-4)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">08</text>
+    </g>
+    <g id="key-09" transform="translate(275 242) rotate(-3)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">09</text>
+    </g>
+    <g id="key-10" transform="translate(310 241) rotate(0)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">10</text>
+    </g>
+    <g id="key-11" transform="translate(178 293) rotate(-6)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">11</text>
+    </g>
+    <g id="key-12" transform="translate(210 281) rotate(-5)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">12</text>
+    </g>
+    <g id="key-13" transform="translate(244 278) rotate(-4)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">13</text>
+    </g>
+    <g id="key-14" transform="translate(276 275) rotate(-2)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">14</text>
+    </g>
+    <g id="key-15" transform="translate(310 275) rotate(0)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">15</text>
+    </g>
+    <g id="key-16" transform="translate(182 327) rotate(-6)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">16</text>
+    </g>
+    <g id="key-17" transform="translate(213 314) rotate(-5)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">17</text>
+    </g>
+    <g id="key-18" transform="translate(246 311) rotate(-3)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">18</text>
+    </g>
+    <g id="key-19" transform="translate(278 309) rotate(-2)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">19</text>
+    </g>
+    <g id="key-20" transform="translate(311 309) rotate(0)">
+      <rect x="-14.8" y="-15.2" width="29.6" height="30.4" rx="2.8" fill="#252525" stroke="#393939" stroke-width=".6"/>
+      <rect x="-13" y="-13.8" width="26" height="26.5" rx="2.4" fill="#393939" stroke="#454545" stroke-width=".5"/>
+      <text x="-10.5" y="-6.2">20</text>
+    </g>
+  </g>
+</svg>

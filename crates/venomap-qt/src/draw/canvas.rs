@@ -287,22 +287,20 @@ impl Builder {
 
     /// An ellipse, or part of one, as cubic curves no more than a quarter
     /// turn each (the usual approximation, off by well under a pixel at the
-    /// sizes drawn here). The drawings never rotate an ellipse.
+    /// sizes drawn here).
     pub fn ellipse(&mut self, arc: path::arc::Elliptical) {
         let (start, end) = (arc.start_angle.0, arc.end_angle.0);
         let sweep = end - start;
         let pieces = (sweep.abs() / std::f32::consts::FRAC_PI_2).ceil().max(1.0) as usize;
         let step = sweep / pieces as f32;
-        let at = |angle: f32| {
-            Point::new(
-                arc.center.x + arc.radii.x * angle.cos(),
-                arc.center.y + arc.radii.y * angle.sin(),
-            )
-        };
+        let (sin, cos) = arc.rotation.0.sin_cos();
+        let rotate = |x: f32, y: f32| Vector::new(x * cos - y * sin, x * sin + y * cos);
+        let at =
+            |angle: f32| arc.center + rotate(arc.radii.x * angle.cos(), arc.radii.y * angle.sin());
         // Derivative of the ellipse at an angle, scaled to a cubic handle.
         let handle = 4.0 / 3.0 * (step / 4.0).tan();
         let tangent = |angle: f32| {
-            Vector::new(
+            rotate(
                 -arc.radii.x * angle.sin() * handle,
                 arc.radii.y * angle.cos() * handle,
             )

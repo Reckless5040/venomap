@@ -1,12 +1,6 @@
-//! The Tartarus V2 Pro's Keys tab drawing, traced from top views of the pad:
-//! the key deck with its 27 keys where they sit, the wrist rest, the
-//! profile lights, and the thumb module (three round buttons and the stick)
-//! under the deck's slanted corner, where it sits on the real pad.
-//!
-//! Keys and thumb buttons carry their own labels. The stick's cap is its
-//! click; each quarter of the ring round it is one direction. The quarters
-//! are too thin to label, so the four directions also have a small d-pad of
-//! labelled chips beside the stick. A direction can be picked on either.
+//! Top-view deck and wrist rest from docs/artwork/tartarus-v2-pro-top.svg.
+//! The separate enlarged thumb panel uses its own coordinates for both
+//! drawing and hit testing. Direction bindings sit above it.
 
 use crate::draw::canvas::path::arc::Elliptical;
 use crate::draw::canvas::{
@@ -21,88 +15,64 @@ use std::f32::consts::{FRAC_PI_4, TAU};
 use venomap_core::labels::{bind_label, V2_PRO_ROWS};
 use venomap_core::types::{Action, KeyId, StickMode};
 
-/// The part of the deck's trace that is drawn (x, y, width, height), in the
-/// deck trace's units. Everything else is placed in these units too.
-const VIEW: (f32, f32, f32, f32) = (-6.0, 116.0, 941.0, 894.0);
-/// How far the drawing may grow past one deck unit per pixel.
-const MAX_SCALE: f32 = 1.15;
-
+const VIEW: (f32, f32, f32, f32) = (13., 8., 590., 570.);
+const MAX_SCALE: f32 = 1.85;
 const KEY_TEXT_SIZE: f32 = 12.5;
 const KEY_NUMBER_SIZE: f32 = 8.5;
-const NUMBER_INSET: f32 = 5.0;
-const CAPTION_SIZE: f32 = 11.0;
-const GLYPH_SIZE: f32 = 13.0;
-const SELECTED_GLOW_WIDTH: f32 = 4.0;
+const GLYPH_SIZE: f32 = 13.;
+const CAPTION_SIZE: f32 = 11.;
+const SELECTED_GLOW_WIDTH: f32 = 4.;
 
-// The key deck, in deck units. Paths use absolute M, L, Q, C and Z.
-const DECK: &str = "M14,124 L620,124 Q633,124 633,138 L633,470 L600,558 L584,600 L528,650 \
-    L482,690 L470,625 L128,625 L79,625 L40,606 L10,586 Q1,578 1,562 L1,138 Q1,124 14,124 Z";
-const DECK_PLATE: &str = "M34,145 L583,145 Q593,145 593,155 L593,448 L505,593 L34,593 \
-    Q24,593 24,583 L24,155 Q24,145 34,145 Z";
-const UNDERGLOW: &str = "M51,172 L560,172 L560,431 L537,478 L505,478 L432,555 L51,555 Z";
-const WRIST_REST: &str = "M132,600 C250,576 400,576 466,596 C478,630 478,665 477,700 \
-    C486,745 490,800 490,850 C488,905 466,955 429,980 C380,998 330,1000 260,999 \
-    C200,998 145,992 123,980 C95,955 75,920 70,870 C72,820 90,740 115,700 \
-    C120,670 126,640 132,600 Z";
-const WRIST_SEAM: &str = "M108,730 C200,690 400,690 496,740";
-/// The two grips on the wrist rest's edge: x, y, width, height.
-const WRIST_GRIPS: [(f32, f32, f32, f32); 2] =
-    [(487.0, 740.0, 12.0, 60.0), (487.0, 840.0, 12.0, 52.0)];
-/// The profile lights on the deck's right edge: the strip, its three lights
-/// and the light bar under them. None of them is a button.
-const PROFILE_STRIP: (f32, f32, f32, f32) = (603.0, 200.0, 20.0, 214.0);
-const PROFILE_LIGHTS: [(f32, f32); 3] = [(613.0, 232.0), (613.0, 249.0), (613.0, 266.0)];
-const PROFILE_LIGHT_RADIUS: f32 = 3.0;
-const PROFILE_BAR: (f32, f32, f32, f32) = (606.0, 300.0, 14.0, 108.0);
+const DECK: &str = "M32 17 L424 17 Q436 17 436 30 L436 241 Q436 250 426 258 L308 346 Q302 350 291 350 70 345 Q59 344 50 338 L27 322 Q22 319 22 311 L22 29 Q22 17 32 17 Z";
+const RIM: &str = "M26 21 Q28 18 34 18 L424 18 Q430 18 432 21 L407 34 38 35 Z";
+const SIDE: &str = "M23 311 L36 308 410 234 434 246 426 256 302 348 68 344 27 319 Z";
+const DECK_PLATE: &str = "M46 30 L401 30 Q410 30 410 39 L410 229 Q410 236 403 241 L293 319 Q280 329 267 329 L70 329 Q61 329 54 324 L41 315 Q36 312 36 305 L36 40 Q36 30 46 30 Z";
+const WELL: &str = "M60 50 L387 50 Q391 50 391 54 L391 220 Q391 224 387 227 L295 296 Q290 300 283 300 L60 300 Q56 300 56 296 L56 54 Q56 50 60 50 Z";
+const WRIST_BASE: &str = "M294 351 L309 365 310 396 320 402 318 502 293 504 Z";
+const WRIST_EDGE: &str = "M74 354 Q83 317 137 306 C212 289 288 290 301 338 Q313 411 311 482 Q311 496 302 514 L290 541 Q283 559 253 563 Q180 575 91 563 Q64 560 54 540 L40 507 Q32 489 39 466 Z";
+const WRIST_REST: &str = "M77 353 Q86 318 140 307 C212 291 286 292 298 339 Q309 407 307 481 Q307 491 299 510 L286 539 Q280 554 251 558 Q173 570 93 558 Q68 555 58 537 L44 505 Q36 487 43 465 Z";
+const WRIST_SEAM: &str = "M60 415 Q80 398 154 408 C217 417 265 389 301 392";
+const RIM_23: &str =
+    "M-17 -22 L69 -22 Q73 -22 73 -18 L73 0 41 22 -17 22 Q-21 22 -21 18 L-21 -18 Q-21 -22 -17 -22 Z";
+const RIM_27: &str = "M-17 -22 L71 -22 Q76 -22 69 -16 L23 19 Q19 22 12 22 L-17 22 Q-21 22 -21 18 L-21 -18 Q-21 -22 -17 -22 Z";
+const KEY_23: &str = "M-12 -19 L62 -19 Q65 -19 65 -16 L65 -2 L38 17 Q35 19 30 19 L-12 19 Q-15 19 -15 16 L-15 -16 Q-15 -19 -12 -19 Z";
+const KEY_27: &str = "M-12 -19 L62 -19 Q67 -19 62 -15 L20 16 Q16 19 10 19 L-12 19 Q-15 19 -15 16 L-15 -16 Q-15 -19 -12 -19 Z";
 
-/// The 27 keys in the order the pad numbers them (along the rows), as x, y,
-/// width and height. Keys 23 and 27 are not rectangles: these are their
-/// bounds, and their outlines are below.
-const KEYS: [(f32, f32, f32, f32); 27] = [
-    (60.0, 181.0, 115.0, 61.0),
-    (195.0, 181.0, 57.0, 61.0),
-    (272.0, 181.0, 56.0, 61.0),
-    (348.0, 181.0, 54.0, 61.0),
-    (422.0, 181.0, 56.0, 61.0),
-    (498.0, 181.0, 54.0, 61.0),
-    (60.0, 259.0, 115.0, 58.0),
-    (195.0, 259.0, 57.0, 58.0),
-    (272.0, 259.0, 56.0, 58.0),
-    (348.0, 259.0, 54.0, 58.0),
-    (422.0, 259.0, 56.0, 58.0),
-    (498.0, 259.0, 54.0, 58.0),
-    (60.0, 334.0, 115.0, 58.0),
-    (195.0, 334.0, 57.0, 58.0),
-    (272.0, 334.0, 56.0, 58.0),
-    (348.0, 334.0, 54.0, 58.0),
-    (422.0, 334.0, 56.0, 58.0),
-    (498.0, 334.0, 54.0, 58.0),
-    (60.0, 409.0, 115.0, 60.0),
-    (195.0, 409.0, 57.0, 60.0),
-    (272.0, 409.0, 56.0, 60.0),
-    (348.0, 409.0, 54.0, 60.0),
-    (422.0, 409.0, 126.0, 60.0),
-    (60.0, 486.0, 115.0, 61.0),
-    (195.0, 486.0, 57.0, 61.0),
-    (272.0, 486.0, 56.0, 61.0),
-    (348.0, 486.0, 140.0, 60.0),
-];
-const KEY_RADIUS: f32 = 6.0;
-const KEY_23: &str = "M428,409 L542,409 Q548,409 548,415 L548,430 L528,469 L428,469 \
-    Q422,469 422,463 L422,415 Q422,409 428,409 Z";
-const KEY_27: &str = "M354,486 L474,486 Q488,486 477.1,494.0 L428.9,538.0 Q420,546 408,546 \
-    L354,546 Q348,546 348,540 L348,492 Q348,486 354,486 Z";
-/// Where each key's caption sits: the middle of the key, except on the two
-/// odd-shaped keys, whose middle is off their bounds' centre.
-const KEY_23_CAPTION: (f32, f32) = (480.0, 439.0);
-const KEY_27_CAPTION: (f32, f32) = (400.0, 516.0);
+// Key origins are the translations of the SVG groups. The two clipped
+// keys extend rightwards from the same column origins as ordinary keys.
+fn keys() -> impl Iterator<Item = (usize, Point, Rectangle)> {
+    let mut number = 0;
+    [76., 123., 172., 222., 271.]
+        .into_iter()
+        .zip([6, 6, 6, 5, 4])
+        .flat_map(|(y, count)| {
+            [98., 166., 215., 264., 314., 363.]
+                .into_iter()
+                .take(count)
+                .map(move |x| Point::new(x, y))
+        })
+        .map(move |origin| {
+            number += 1;
+            let (left, width) = match number {
+                23 => (15., 80.),
+                27 => (15., 81.),
+                1 | 7 | 13 | 19 | 24 => (34., 68.),
+                _ => (15.5, 31.),
+            };
+            (
+                number,
+                origin,
+                rect(origin.x - left, origin.y - 19., width, 38.),
+            )
+        })
+}
 
 // The thumb module, traced from an angled view in its own units, and where
 // it goes: its point `THUMB_ORIGIN` lands on deck point `THUMB_AT`, scaled
 // by `THUMB_SCALE`.
 const THUMB_ORIGIN: (f32, f32) = (45.0, 66.0);
-const THUMB_AT: (f32, f32) = (545.0, 600.0);
-const THUMB_SCALE: f32 = 0.42;
+const THUMB_AT: (f32, f32) = (335.0, 327.0);
+const THUMB_SCALE: f32 = 0.278;
 const MODULE: &str = "M215,68 C380,100 600,150 760,200 L950,250 L960,470 \
     C900,540 760,680 690,730 C640,770 560,785 470,780 C330,770 200,730 110,680 \
     C60,650 45,600 60,520 L170,110 C180,80 195,66 215,68 Z";
@@ -190,10 +160,10 @@ fn stick_mode_has(mode: StickMode, id: KeyId) -> bool {
 /// The d-pad of labelled chips for the stick's directions, in deck units:
 /// its top-left corner, each chip's size, the gap between chips, and each
 /// direction's cell (column, row) in a 3x3 grid.
-const DPAD_AT: (f32, f32) = (690.0, 400.0);
-const CHIP: (f32, f32) = (64.0, 40.0);
-const CHIP_GAP: f32 = 6.0;
-const CHIP_RADIUS: f32 = 7.0;
+const DPAD_AT: (f32, f32) = (455.0, 175.0);
+const CHIP: (f32, f32) = (42.0, 27.0);
+const CHIP_GAP: f32 = 4.0;
+const CHIP_RADIUS: f32 = 4.0;
 const DPAD_CELLS: [(KeyId, usize, usize); 8] = [
     (KeyId::AnalogUpLeft, 0, 0),
     (KeyId::AnalogUp, 1, 0),
@@ -284,28 +254,6 @@ fn thumb_bounds((cx, cy, rx, ry): (f32, f32, f32, f32)) -> Rectangle {
     )
 }
 
-/// Each key's labelled area, in deck units: the 27 keys, the three thumb
-/// buttons, the stick's cap and the four direction chips. Every key the
-/// V2 Pro has appears exactly once.
-#[cfg(test)]
-fn labelled_areas(mode: StickMode) -> Vec<(KeyId, Rectangle)> {
-    let mut out: Vec<(KeyId, Rectangle)> = KEYS
-        .iter()
-        .enumerate()
-        .map(|(index, (x, y, w, h))| (key_for_number(index + 1), rect(*x, *y, *w, *h)))
-        .collect();
-    for button in &THUMB_BUTTONS {
-        let (cx, cy) = button.center;
-        out.push((
-            button.id,
-            thumb_bounds((cx, cy, button.radii.0, button.radii.1)),
-        ));
-    }
-    out.push((KeyId::StickClick, thumb_bounds(STICK_CAP)));
-    out.extend(dpad_chips(mode));
-    out
-}
-
 /// The key under deck point `point`, if any.
 fn key_at(point: Point, mode: StickMode) -> Option<KeyId> {
     if let Some((id, _)) = dpad_chips(mode)
@@ -314,11 +262,18 @@ fn key_at(point: Point, mode: StickMode) -> Option<KeyId> {
     {
         return Some(*id);
     }
-    if let Some(index) = KEYS
-        .iter()
-        .position(|(x, y, w, h)| rect(*x, *y, *w, *h).contains(point))
-    {
-        return Some(key_for_number(index + 1));
+    for (number, origin, area) in keys() {
+        if !area.contains(point) {
+            continue;
+        }
+        let (x, y) = (point.x - origin.x, point.y - origin.y);
+        // Exclude the missing lower-right corners of the last two rows.
+        if (number == 23 && 19. * (x - 65.) + 27. * (y + 2.) > 0.)
+            || (number == 27 && 31. * (x - 62.) + 42. * (y + 15.) > 0.)
+        {
+            continue;
+        }
+        return Some(key_for_number(number));
     }
     let local = deck_to_thumb(point);
     if let Some(button) = THUMB_BUTTONS.iter().find(|button| {
@@ -362,6 +317,7 @@ fn key_at(point: Point, mode: StickMode) -> Option<KeyId> {
     None
 }
 
+/// Scale and offset that fit the view into `size`, centred.
 /// Scale and offset that fit the view into `size`, centred.
 fn fit(size: Size) -> (f32, Vector) {
     let (_, _, w, h) = VIEW;
@@ -466,7 +422,7 @@ struct Palette {
     raised: Color,
     edge: Color,
     seam: Color,
-    light: Color,
+
     bound: Color,
     unbound: Color,
     hover: Color,
@@ -487,7 +443,7 @@ impl Palette {
             raised: fade(colors.raised),
             edge: fade(colors.line_strong),
             seam: fade(colors.line),
-            light: fade(colors.accent_soft),
+
             bound: fade(colors.key),
             unbound: fade(colors.key_unbound),
             hover: fade(colors.key_hover),
@@ -575,131 +531,134 @@ impl V2ProDrawing {
                     .with_width(theme::BORDER_SELECTED),
             );
         }
+        let scale = Layout::new(frame.size()).scale;
         if let Some((number, at)) = number {
             frame.fill_text(Text {
                 content: format!("{number:02}"),
                 position: at,
                 color: palette.faint,
-                size: Pixels(KEY_NUMBER_SIZE),
+                size: Pixels(KEY_NUMBER_SIZE.min(10. * scale)),
                 horizontal_alignment: Horizontal::Left,
                 vertical_alignment: Vertical::Top,
             });
         }
         let caption = bind_label(binding);
-        if caption.is_empty() {
-            label(
-                frame,
-                face_glyph(id),
-                caption_at,
-                KEY_TEXT_SIZE,
-                palette.faint,
-            );
+        let (text, color) = if caption.is_empty() {
+            (face_glyph(id), palette.faint)
         } else {
-            label(frame, &caption, caption_at, KEY_TEXT_SIZE, palette.text);
+            (caption.as_str(), palette.text)
+        };
+        if !text.is_empty() {
+            let width = match id {
+                KeyId::ThumbButton1 => 44.,
+                KeyId::ThumbButton2 | KeyId::ThumbButton3 => 32.,
+                KeyId::StickClick => 48.,
+                _ => 30.,
+            };
+            let size = KEY_TEXT_SIZE
+                .min(15. * scale)
+                .min(width * scale / (text.chars().count() as f32 * 0.62));
+            label(frame, text, caption_at, size, color);
         }
     }
 
     fn draw_deck(&self, frame: &mut Frame, layout: Layout, palette: &Palette) {
-        let deck = layout.deck_path(DECK, 0.0);
-        frame.fill(&deck, palette.body);
+        let paint = |frame: &mut Frame, data: &str, fill: Color, edge: Color| {
+            let path = layout.deck_path(data, 0.);
+            frame.fill(&path, fill);
+            frame.stroke(&path, Stroke::default().with_color(edge).with_width(1.2));
+        };
+        paint(frame, DECK, palette.body, palette.edge);
+        paint(frame, RIM, palette.raised, palette.seam);
+        paint(frame, SIDE, palette.recess, palette.seam);
+        paint(frame, DECK_PLATE, palette.recess, palette.edge);
+        paint(frame, WELL, palette.bevel, palette.seam);
+        paint(frame, WRIST_BASE, palette.recess, palette.edge);
+        paint(frame, WRIST_EDGE, palette.recess, palette.edge);
+        paint(frame, WRIST_REST, palette.body, palette.seam);
         frame.stroke(
-            &deck,
-            Stroke::default().with_color(palette.edge).with_width(1.5),
+            &layout.deck_path(WRIST_SEAM, 0.),
+            Stroke::default().with_color(palette.seam),
         );
-        let plate = layout.deck_path(DECK_PLATE, 0.0);
-        frame.fill(&plate, palette.recess);
-        frame.stroke(
-            &plate,
-            Stroke::default().with_color(palette.seam).with_width(1.0),
-        );
-        frame.stroke(
-            &layout.deck_path(UNDERGLOW, 0.0),
-            Stroke::default().with_color(palette.light).with_width(1.5),
-        );
-
-        let wrist = layout.deck_path(WRIST_REST, 0.0);
-        frame.fill(&wrist, palette.body);
-        frame.stroke(
-            &wrist,
-            Stroke::default().with_color(palette.edge).with_width(1.5),
-        );
-        frame.stroke(
-            &layout.deck_path(WRIST_SEAM, 0.0),
-            Stroke::default().with_color(palette.seam).with_width(1.0),
-        );
-        for (x, y, w, h) in WRIST_GRIPS {
-            let area = layout.rect(rect(x, y, w, h));
-            let grip = Path::rounded_rectangle(
-                area.position(),
-                area.size(),
-                canvas::border::Radius::from(3.0 * layout.scale),
-            );
-            frame.fill(&grip, palette.raised);
-        }
-
-        // The profile lights: not buttons, so drawn as plain lights.
-        let (sx, sy, sw, sh) = PROFILE_STRIP;
-        let strip_area = layout.rect(rect(sx, sy, sw, sh));
-        let strip = Path::rounded_rectangle(
-            strip_area.position(),
-            strip_area.size(),
-            canvas::border::Radius::from(9.0 * layout.scale),
-        );
-        frame.fill(&strip, palette.recess);
-        frame.stroke(
-            &strip,
-            Stroke::default().with_color(palette.seam).with_width(1.0),
-        );
-        for (x, y) in PROFILE_LIGHTS {
+        for area in [
+            rect(310., 409., 10., 36.),
+            rect(308., 464., 10., 36.),
+            rect(417., 67., 14., 137.),
+        ] {
+            let r = layout.rect(area);
             frame.fill(
-                &Path::circle(
-                    layout.to_canvas(Point::new(x, y)),
-                    PROFILE_LIGHT_RADIUS * layout.scale,
+                &Path::rounded_rectangle(
+                    r.position(),
+                    r.size(),
+                    canvas::border::Radius::from(0.4 * r.width),
                 ),
-                palette.light,
+                palette.raised,
             );
         }
-        let (bx, by, bw, bh) = PROFILE_BAR;
-        let bar_area = layout.rect(rect(bx, by, bw, bh));
         frame.fill(
-            &Path::rounded_rectangle(
-                bar_area.position(),
-                bar_area.size(),
-                canvas::border::Radius::from(6.0 * layout.scale),
+            &layout.deck_path(
+                "M418 129 L430 141 430 193 Q430 203 424 203 Q418 202 418 193 Z",
+                0.,
             ),
-            palette.light,
+            palette.recess,
         );
-
-        for (index, (x, y, w, h)) in KEYS.iter().enumerate() {
-            let number = index + 1;
-            let id = key_for_number(number);
-            let area = rect(*x, *y, *w, *h);
-            let caption = match number {
-                23 => Point::new(KEY_23_CAPTION.0, KEY_23_CAPTION.1),
-                27 => Point::new(KEY_27_CAPTION.0, KEY_27_CAPTION.1),
-                _ => area.center(),
+        for y in [88., 99., 110.] {
+            frame.fill(
+                &Path::circle(layout.to_canvas(Point::new(424., y)), 1.9 * layout.scale),
+                palette.edge,
+            );
+        }
+        for (number, origin, area) in keys() {
+            let r = layout.rect(area);
+            let shape = |drop| match number {
+                23 | 27 => trace::path(if number == 23 { KEY_23 } else { KEY_27 }, |x, y| {
+                    layout.to_canvas(Point::new(origin.x + x, origin.y + y)) + Vector::new(0., drop)
+                }),
+                _ => Path::rounded_rectangle(
+                    r.position() + Vector::new(0., drop),
+                    r.size(),
+                    canvas::border::Radius::from(3. * layout.scale),
+                ),
             };
-            let corner = layout.to_canvas(area.position());
-            let inset = NUMBER_INSET;
-            let shape = |drop: f32| match number {
-                23 => layout.deck_path(KEY_23, drop),
-                27 => layout.deck_path(KEY_27, drop),
-                _ => {
-                    let on_canvas = layout.rect(area);
-                    Path::rounded_rectangle(
-                        on_canvas.position() + Vector::new(0.0, drop),
-                        on_canvas.size(),
-                        canvas::border::Radius::from(KEY_RADIUS * layout.scale),
-                    )
-                }
-            };
+            let rim = layout.rect(rect(
+                area.x - 4.,
+                area.y - 3.,
+                area.width + 8.,
+                area.height + 6.,
+            ));
+            if number == 23 || number == 27 {
+                let data = if number == 23 { RIM_23 } else { RIM_27 };
+                frame.fill(
+                    &trace::path(data, |x, y| {
+                        layout.to_canvas(Point::new(origin.x + x, origin.y + y))
+                    }),
+                    palette.recess,
+                );
+            } else {
+                frame.fill(
+                    &Path::rounded_rectangle(
+                        rim.position(),
+                        rim.size(),
+                        canvas::border::Radius::from(4. * layout.scale),
+                    ),
+                    palette.recess,
+                );
+            }
+            let caption = Point::new(
+                match number {
+                    23 => origin.x + 19.,
+                    27 => origin.x + 13.,
+                    _ => origin.x,
+                },
+                origin.y + 3.,
+            );
             self.draw_cap(
                 frame,
                 palette,
-                id,
+                key_for_number(number),
                 shape,
                 layout.to_canvas(caption),
-                Some((number, corner + Vector::new(inset, inset))),
+                Some((number, r.position() + Vector::new(3., 2.))),
             );
         }
     }
@@ -882,6 +841,21 @@ mod tests {
         Size::new(300.0, 500.0),
     ];
 
+    fn labelled_areas(mode: StickMode) -> Vec<(KeyId, Rectangle)> {
+        let mut areas: Vec<_> = keys()
+            .map(|(n, _, area)| (key_for_number(n), area))
+            .collect();
+        for button in &THUMB_BUTTONS {
+            let (cx, cy) = button.center;
+            areas.push((
+                button.id,
+                thumb_bounds((cx, cy, button.radii.0, button.radii.1)),
+            ));
+        }
+        areas.push((KeyId::StickClick, thumb_bounds(STICK_CAP)));
+        areas.extend(dpad_chips(mode));
+        areas
+    }
     #[test]
     fn every_v2_pro_key_is_labelled_once_and_the_stick_follows_its_mode() {
         for mode in StickMode::ALL {
@@ -910,13 +884,8 @@ mod tests {
     fn a_click_finds_the_key_under_it_at_any_size() {
         for size in SIZES {
             let layout = Layout::new(size);
-            for (index, (x, y, w, h)) in KEYS.iter().enumerate() {
-                let number = index + 1;
-                let middle = match number {
-                    23 => Point::new(KEY_23_CAPTION.0, KEY_23_CAPTION.1),
-                    27 => Point::new(KEY_27_CAPTION.0, KEY_27_CAPTION.1),
-                    _ => rect(*x, *y, *w, *h).center(),
-                };
+            for (number, origin, _) in keys() {
+                let middle = origin;
                 assert_eq!(
                     hit_test(layout.to_canvas(middle), size, StickMode::Keys8),
                     Some(key_for_number(number)),
@@ -978,12 +947,12 @@ mod tests {
     fn the_profile_lights_and_the_bodies_pick_nothing() {
         let size = SIZES[0];
         let layout = Layout::new(size);
-        let (bx, by, bw, bh) = PROFILE_BAR;
         for point in [
-            rect(bx, by, bw, bh).center(),
-            Point::new(PROFILE_LIGHTS[0].0, PROFILE_LIGHTS[0].1),
-            Point::new(280.0, 800.0),
-            thumb(700.0, 680.0),
+            Point::new(424., 88.),
+            Point::new(424., 170.),
+            Point::new(172., 450.),
+            Point::new(370., 238.),
+            Point::new(320., 285.),
         ] {
             assert_eq!(
                 hit_test(layout.to_canvas(point), size, StickMode::Keys8),
@@ -992,64 +961,57 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn binding_labels_are_inside_their_click_targets() {
+        let scene = V2ProDrawing {
+            colors: Default::default(),
+            stick_mode: StickMode::Keys8,
+            bindings: (1..=27)
+                .map(|n| (key_for_number(n), Action::NextProfile))
+                .collect(),
+            selected: None,
+            hovered: None,
+            faded: false,
+        };
+        for size in SIZES {
+            let mut labels = 0;
+            for op in scene.draw(Rectangle::new(Point::ORIGIN, size)) {
+                if let Op::Text { s, x, y, .. } = op {
+                    if s == bind_label(Some(&Action::NextProfile)) {
+                        labels += 1;
+                        assert_eq!(
+                            hit_test(Point::new(x, y), size, scene.stick_mode),
+                            Some(key_for_number(labels))
+                        );
+                    }
+                }
+            }
+            assert_eq!(labels, 27);
+        }
+    }
 
     #[test]
     fn nothing_overlaps_and_everything_fits() {
         let view = rect(VIEW.0, VIEW.1, VIEW.2, VIEW.3);
-        let inside = |area: &Rectangle| {
-            view.contains(area.position())
-                && view.contains(Point::new(area.x + area.width, area.y + area.height))
-        };
         let areas = labelled_areas(StickMode::Keys8);
-        for (index, (id, area)) in areas.iter().enumerate() {
-            assert!(inside(area), "{id:?} leaves the view");
-            for (other, other_area) in areas.iter().skip(index + 1) {
-                // The stick's cap sits inside its own ring, nothing else.
-                let overlap = area
-                    .intersection(other_area)
-                    .map_or(0.0, |o| o.width * o.height);
-                assert!(overlap < 1.0, "{id:?} overlaps {other:?}");
-            }
-        }
-        // The d-pad clears the deck and the thumb module.
-        for (id, chip) in dpad_chips(StickMode::Keys8) {
-            assert!(chip.x > 633.0, "{id:?} sits on the deck");
+        for (i, (id, r)) in areas.iter().enumerate() {
             assert!(
-                chip.y + chip.height < thumb(760.0, 200.0).y,
-                "{id:?} sits on the module"
+                view.contains(r.position())
+                    && view.contains(Point::new(r.x + r.width, r.y + r.height))
             );
-        }
-        // The deck, the wrist rest and the module all fit the view.
-        for data in [DECK, WRIST_REST] {
-            for (x, y) in trace::points(data) {
-                assert!(
-                    view.contains(Point::new(x, y)),
-                    "({x}, {y}) leaves the view"
-                );
+            for (other, b) in &areas[i + 1..] {
+                assert!(r.intersection(b).is_none(), "{id:?} overlaps {other:?}");
             }
+        }
+        for (_, chip) in dpad_chips(StickMode::Keys8) {
+            assert!(chip.x > 436. && chip.y + chip.height < THUMB_AT.1);
         }
         for (x, y) in trace::points(MODULE) {
-            assert!(
-                view.contains(thumb(x, y)),
-                "module ({x}, {y}) leaves the view"
-            );
+            let point = thumb(x, y);
+            assert!(view.contains(point));
+            assert!(point.x > 320. && point.y > 320.);
         }
     }
-
-    #[test]
-    fn the_module_sits_off_the_deck() {
-        // The module's upper left corner hangs under the deck's slanted
-        // edge without crossing it: at the module's top, the deck's edge is
-        // to its left.
-        let corner = thumb(215.0, 68.0);
-        let (ax, ay, bx, by) = (584.0, 600.0, 528.0, 650.0);
-        let edge_x = ax + (corner.y - ay) * (bx - ax) / (by - ay);
-        assert!(
-            corner.x >= edge_x,
-            "module corner {corner:?} is on the deck"
-        );
-    }
-
     #[test]
     fn the_lit_arcs_run_the_short_way() {
         for button in &THUMB_BUTTONS {

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1152" viewBox="0 0 640 576">
+  <title>Razer Naga V3 Pro — 12-button side plate</title>
+  <desc>Top view with an enlarged left thumb panel, front toward the top.</desc>
+  <g id="mouse" transform="translate(280 15)" stroke="#484848" stroke-width="1.6" stroke-linejoin="round">
+    <path id="shell" fill="#282828" d="M128,1 C160,-1 200,4 240,22 C265,32 280,40 285,50 C289,62 290,85 294,96 C298,110 305,125 319,132 C332,140 340,150 342,170 L344,205 C344,240 342,270 340,288 C337,330 330,350 324,372 C316,410 300,440 286,468 C268,500 240,530 206,540 C180,548 140,548 112,540 C85,530 65,505 49,480 C35,456 22,430 15,396 L10,370 L10,110 C11,90 14,70 19,60 C24,46 34,36 56,24 C80,12 100,6 128,1 Z"/>
+    <path fill="#202020" d="M12 140 Q32 149 40 200 L42 365 Q39 389 15 396 L10 370Z"/>
+    <path fill="#232323" stroke="#393939" d="M296 113 Q341 145 342 174 C344 301 312 424 262 491 Q229 530 203 539 C271 473 292 304 296 113Z"/>
+    <path id="ring-finger-button" fill="#343434" d="M299 123 C319 137 339 146 340 177 L342 204 Q341 224 332 235 L298 259 Q304 190 299 123Z"/>
+    <path id="left-click" fill="#303030" d="M132,1 L134,1 L134,196 C100,200 72,201 42,196 C36,172 26,148 12,140 L10,110 C11,90 14,70 19,60 C24,46 34,36 56,24 C80,12 105,5 132,1 Z"/>
+    <path id="right-click" fill="#303030" d="M180,1 C205,3 240,18 268,31 C284,40 289,62 292,90 C295,120 297,155 298,192 C260,201 215,200 180,196 Z"/>
+    <g id="edge-buttons" fill="#3b3b3b">
+      <path id="dpi-up" d="M50 29 L49 81 14 84 Q18 48 50 29Z"/>
+      <path id="dpi-down" d="M13 89 L49 86 50 135 13 139 Q10 116 13 89Z"/>
+    </g>
+    <path id="spine" fill="#1c1c1c" d="M134,1 L180,1 L180,290 C180,298 175,302 168,302 L146,302 C139,302 134,298 134,290 Z"/>
+    <g id="wheel">
+      <rect x="137" y="64" width="40" height="122" rx="13" fill="#151515" stroke="#313131"/>
+      <rect x="141" y="72" width="32" height="106" rx="9" fill="#353535"/>
+      <path stroke="#555" stroke-width="2.6" stroke-linecap="round" d="M146 83h22 M146 90h22 M146 97h22 M146 104h22 M146 111h22 M146 118h22 M146 125h22 M146 132h22 M146 139h22 M146 146h22 M146 153h22 M146 160h22 M146 167h22"/>
+      <path id="tilt" fill="none" stroke="#808080" stroke-width="2.6" stroke-linecap="round" d="M124 115L118 123 124 131 M190 115L196 123 190 131"/>
+    </g>
+    <g fill="#393939">
+      <rect id="top-front" x="141" y="203" width="32" height="30" rx="6"/>
+      <rect id="top-back" x="141" y="243" width="32" height="32" rx="6"/>
+    </g>
+    <g id="plate-edge" fill="#323232" stroke="#494949" stroke-width="1.2">
+      <rect x="2" y="222" width="9" height="24" rx="3"/>
+      <rect x="9" y="212" width="13" height="30" rx="3"/>
+      <rect x="20" y="202" width="18" height="34" rx="3"/>
+      <rect x="2" y="262" width="9" height="24" rx="3"/>
+      <rect x="9" y="252" width="13" height="30" rx="3"/>
+      <rect x="20" y="242" width="18" height="34" rx="3"/>
+      <rect x="2" y="302" width="9" height="24" rx="3"/>
+      <rect x="9" y="292" width="13" height="30" rx="3"/>
+      <rect x="20" y="282" width="18" height="34" rx="3"/>
+      <rect x="2" y="342" width="9" height="24" rx="3"/>
+      <rect x="9" y="332" width="13" height="30" rx="3"/>
+      <rect x="20" y="322" width="18" height="34" rx="3"/>
+    </g>
+  </g>
+  <path id="leader" fill="none" stroke="#555" stroke-width="1.5" d="M231 248 L278 219 M231 368 L278 393"/>
+  <g id="thumb-panel" stroke-linejoin="round">
+    <path fill="#282828" stroke="#494949" stroke-width="1.8" d="M19 190 Q19 169 42 162 L183 118 Q207 112 219 137 Q243 198 242 298 Q241 383 224 445 Q218 460 191 463 L51 478 Q24 482 21 456 Q12 332 19 190Z"/>
+    <path fill="#1b1b1b" stroke="#363636" stroke-width="1.6" d="M32 196 Q32 181 47 178 L190 133 Q205 129 211 153 Q231 229 228 304 Q226 384 214 437 Q210 447 190 449 L47 464 Q34 466 34 451 Q24 313 32 196Z"/>
+    <g font-family="DejaVu Sans, sans-serif" font-size="12" fill="#aaa">
+      <g id="side-01" transform="translate(73 215) rotate(-12)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">01</text>
+      </g>
+      <g id="side-02" transform="translate(128 202) rotate(-12)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">02</text>
+      </g>
+      <g id="side-03" transform="translate(183 189) rotate(-12)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">03</text>
+      </g>
+      <g id="side-04" transform="translate(69 282) rotate(-11)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">04</text>
+      </g>
+      <g id="side-05" transform="translate(128 270) rotate(-11)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">05</text>
+      </g>
+      <g id="side-06" transform="translate(187 258) rotate(-11)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">06</text>
+      </g>
+      <g id="side-07" transform="translate(69 349) rotate(-10)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">07</text>
+      </g>
+      <g id="side-08" transform="translate(128 338) rotate(-10)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">08</text>
+      </g>
+      <g id="side-09" transform="translate(187 327) rotate(-10)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">09</text>
+      </g>
+      <g id="side-10" transform="translate(72 416) rotate(-8)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">10</text>
+      </g>
+      <g id="side-11" transform="translate(128 407) rotate(-8)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">11</text>
+      </g>
+      <g id="side-12" transform="translate(184 398) rotate(-8)">
+        <rect x="-28" y="-30" width="55" height="60" rx="7" fill="#242424" stroke="#434343"/>
+        <rect x="-25" y="-27" width="50" height="52" rx="5" fill="#393939" stroke="#505050"/>
+        <text x="-19" y="-10">12</text>
+      </g>
+    </g>
+  </g>
+</svg>
