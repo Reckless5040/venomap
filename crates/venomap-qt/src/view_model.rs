@@ -209,10 +209,18 @@ fn lighting_is_editable(app: &App) -> bool {
     app.phase == Phase::Running && app.openrazer
 }
 
-/// A row reads as selected when the user clicked it or when it is the
-/// profile the daemon has applied.
+/// The one row that reads as selected: the profile last clicked or applied,
+/// else the one the daemon's list marks active. Never two at once, even
+/// while the list is a reply behind.
 fn row_is_selected(app: &App, row: &ProfileRow) -> bool {
-    app.selected_profile_id.as_deref() == Some(row.id.as_str()) || row.is_active
+    match app
+        .selected_profile_id
+        .as_deref()
+        .or(app.active_profile_id.as_deref())
+    {
+        Some(id) => id == row.id,
+        None => row.is_active,
+    }
 }
 
 /// The devices to offer: every connected one, and the shown one even while
@@ -758,6 +766,55 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn row(id: &str, is_active: bool) -> crate::state::ProfileRow {
+        crate::state::ProfileRow {
+            id: id.into(),
+            name: id.into(),
+            is_active,
+            can_revert: false,
+            can_delete: false,
+            color: None,
+        }
+    }
+
+    fn highlighted(app: &App) -> Vec<String> {
+        sidebar(app)["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["selected"] == true)
+            .map(|r| r["id"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_profile_the_daemon_applies_moves_the_highlight() {
+        // WoW was clicked; then the daemon applied Path of Exile on its own
+        // (a profile key, or the mouse coming back on its cable). Both rows
+        // used to stay highlighted.
+        let mut app = App::default();
+        app.selected_profile_id = Some("wow".into());
+        app.active_profile_id = Some("wow".into());
+        app.profiles = vec![row("default", false), row("poe", false), row("wow", true)];
+        let _ = app.update(Message::IpcEvent {
+            method: venomap_core::ipc::EventMethod::ProfileApplied,
+            params: json!({ "id": "poe" }),
+        });
+        // The list is still a reply behind, marking WoW active.
+        assert_eq!(highlighted(&app), ["poe"]);
+        app.profiles = vec![row("default", false), row("poe", true), row("wow", false)];
+        assert_eq!(highlighted(&app), ["poe"]);
+    }
+
+    #[test]
+    fn a_click_highlights_only_the_clicked_row_before_the_reply() {
+        let mut app = App::default();
+        app.active_profile_id = Some("wow".into());
+        app.profiles = vec![row("default", false), row("wow", true)];
+        let _ = app.update(Message::SelectProfile("default".into()));
+        assert_eq!(highlighted(&app), ["default"]);
+    }
 
     #[test]
     fn every_mouse_target_sits_in_one_row() {

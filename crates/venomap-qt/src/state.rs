@@ -1292,7 +1292,11 @@ impl App {
             }
             EventMethod::ProfileApplied => {
                 if let Some(id) = params.get("id").and_then(Value::as_str) {
+                    // The daemon can switch profile without a click: on a
+                    // profile key, or when the device comes back. The
+                    // highlighted row follows it.
                     self.active_profile_id = Some(id.to_string());
+                    self.selected_profile_id = Some(id.to_string());
                     self.load_profile(id);
                 }
                 self.send(Method::ListProfiles, json!({}));
@@ -1335,6 +1339,7 @@ impl App {
             .and_then(Value::as_bool);
         if let Some(id) = result.get("active_profile_id").and_then(Value::as_str) {
             self.active_profile_id = Some(id.to_string());
+            self.selected_profile_id = Some(id.to_string());
             self.load_profile(id);
         }
         if let Some(degrees) = result
