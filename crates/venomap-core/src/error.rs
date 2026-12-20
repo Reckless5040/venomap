@@ -13,6 +13,8 @@ pub enum ErrorCode {
     NotFound,
     Io,
     AlreadyRunning,
+    /// A profile made for another device model.
+    WrongDevice,
 }
 
 impl ErrorCode {
@@ -28,6 +30,7 @@ impl ErrorCode {
             Self::NotFound => "not_found",
             Self::Io => "io",
             Self::AlreadyRunning => "already_running",
+            Self::WrongDevice => "wrong_device",
         }
     }
 
@@ -56,6 +59,7 @@ impl ErrorCode {
             Self::NotFound => "That profile isn’t installed.",
             Self::Io => "Venomap couldn’t save. Try again.",
             Self::AlreadyRunning => "already_running",
+            Self::WrongDevice => "That profile is for another device.",
         }
     }
 }

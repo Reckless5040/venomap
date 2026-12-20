@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 use venomap_core::constants::{RECORD_TIMEOUT_MAX_MS, RECORD_TIMEOUT_MS, USB_VID_RAZER};
 use venomap_core::error::ErrorCode;
+use venomap_core::exchange;
 use venomap_core::ipc::Method;
 use venomap_core::labels::profile_row_order;
 use venomap_core::lighting::LightingClient;
@@ -121,6 +122,8 @@ pub fn handle_request<L: LightingClient>(
         Method::SetPerformance => set_performance(state, &params),
         Method::SetZoneLighting => set_zone_lighting(state, &params),
         Method::SetLightingSync => set_lighting_sync(state, &params),
+        Method::ExportProfile => export_profile(state, &params),
+        Method::ImportProfile => import_profile(state, &params),
         // The server answers this one; a state alone cannot.
         Method::ListDevices => Err(ErrorCode::NotFound),
     }
@@ -767,6 +770,49 @@ fn create_profile<L: LightingClient>(
     activate(state, &id)
 }
 
+/// A profile as a file for this slot's device. A shipped profile is read as
+/// shipped unless the user has a copy: exporting copies nothing.
+fn export_profile<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    let id = require_string(params, "id")?;
+    let profile = match readable_user_profile(&state.paths, &id) {
+        Some(profile) => profile,
+        None if is_shipped(&id) => shipped_profile(&id)?,
+        None => return Err(ErrorCode::NotFound),
+    };
+    if !state.serves(&profile) {
+        return Err(ErrorCode::WrongDevice);
+    }
+    let file = exchange::export_profile(&profile, state.slot)?;
+    Ok(json!({ "file": file, "file_name": exchange::file_name(&id) }))
+}
+
+/// Adds the profile in an exported file as a new profile of the user's own
+/// and makes it live. The file must be for this slot's device. A blank name
+/// keeps the name it was exported with; the id is always a new one, so an
+/// import never replaces a profile already here.
+fn import_profile<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    let file = require_string(params, "file")?;
+    let profile = exchange::parse_import(&file, state.slot).map_err(|err| err.code())?;
+    let name = params
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or(&profile.name)
+        .to_owned();
+    let id = profile_id_for_name(&name, &taken_profile_ids(&state.paths)?);
+    let profile = exchange::into_imported(profile, id.clone(), &name);
+    profile.validate()?;
+    write_profile(&state.paths, &profile)?;
+    activate(state, &id)
+}
+
 /// Gives a profile a name of the user's own. Shipped profiles are allowed:
 /// a shipped name lives in the user's copy of it, so renaming one copies it
 /// first and counts as an edit, which means the copy stops following the
@@ -1199,6 +1245,80 @@ mod tests {
         assert_eq!(gone["device"]["model"], serde_json::Value::Null);
         assert_eq!(gone["device"]["vid"], serde_json::Value::Null);
         assert_eq!(gone["device"]["pid"], serde_json::Value::Null);
+    }
+
+    #[test]
+    fn a_profile_exported_from_a_device_imports_on_it_under_a_new_name() {
+        let mut st = state();
+        let out =
+            handle_request(&mut st, Method::ExportProfile, json!({"id": "dota-2"}), 0).unwrap();
+        assert_eq!(out["file_name"], "dota-2.venomap.json");
+        assert!(
+            !user_profile_exists(&st.paths, "dota-2"),
+            "exporting a shipped profile copies nothing"
+        );
+        let file = out["file"].as_str().unwrap().to_owned();
+        let v = handle_request(
+            &mut st,
+            Method::ImportProfile,
+            json!({"file": file, "name": "  My Dota  "}),
+            1,
+        )
+        .unwrap();
+        assert_eq!(v["id"], "my-dota");
+        assert_eq!(st.active_id.as_deref(), Some("my-dota"));
+        let saved = read_user_profile(&st.paths, "my-dota").unwrap();
+        assert_eq!(saved.name, "My Dota");
+        assert_eq!(saved.device_models, vec![DeviceModel::V2]);
+        assert_eq!(saved.game, GameId::Custom);
+        // Importing again never replaces the first one.
+        let again = handle_request(
+            &mut st,
+            Method::ImportProfile,
+            json!({"file": file, "name": ""}),
+            2,
+        )
+        .unwrap();
+        assert_ne!(again["id"], "dota-2");
+        assert_ne!(again["id"], "my-dota");
+        assert_eq!(
+            read_user_profile(&st.paths, again["id"].as_str().unwrap())
+                .unwrap()
+                .name,
+            "Dota 2",
+            "a blank name keeps the exported one"
+        );
+    }
+
+    #[test]
+    fn a_profile_for_another_device_is_neither_imported_nor_exported() {
+        let mut st = state();
+        let file = handle_request(&mut st, Method::ExportProfile, json!({"id": "dota-2"}), 0)
+            .unwrap()["file"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        st.slot = DeviceModel::NagaV3Pro;
+        st.active_id = None;
+        let before = custom_profile_ids(&st.paths).unwrap();
+        let err = handle_request(
+            &mut st,
+            Method::ImportProfile,
+            json!({"file": file, "name": "Nope"}),
+            1,
+        )
+        .unwrap_err();
+        assert_eq!(err, ErrorCode::WrongDevice);
+        assert_eq!(
+            custom_profile_ids(&st.paths).unwrap(),
+            before,
+            "nothing written"
+        );
+        assert_eq!(st.active_id, None, "nothing applied");
+        assert_eq!(
+            handle_request(&mut st, Method::ExportProfile, json!({"id": "dota-2"}), 2).unwrap_err(),
+            ErrorCode::WrongDevice
+        );
     }
 
     fn create(st: &mut DaemonState<RecordingLighting>, name: &str) -> String {

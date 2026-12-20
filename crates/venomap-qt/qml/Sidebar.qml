@@ -1,9 +1,11 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
-// The profile list: a row per profile, with Rename and Revert under the
-// selected one, and "+ New profile" at the bottom.
+// The profile list: a row per profile, with Rename, Export and Revert under
+// the selected one, and "+ New profile" and "Import" at the bottom.
 Rectangle {
     id: sidebar
     required property var v
@@ -13,6 +15,11 @@ Rectangle {
 
     // Lines "Rename" and "Revert to shipped" up under a row's name.
     readonly property real indent: Theme.swatchSize + Theme.spaceSm + Theme.spaceMd
+
+    // A file dialog's choice as a local path.
+    function localPath(url) {
+        return decodeURIComponent(url.toString().replace(/^file:\/\//, ""))
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -113,6 +120,18 @@ Rectangle {
                             onClicked: sidebar.backend.send("startRename", JSON.stringify(entry.modelData.id))
                         }
                         CapButton {
+                            visible: entry.modelData.renaming === null && entry.modelData.export
+                            variant: "accent"
+                            text: "Export…"
+                            hPad: sidebar.indent
+                            vPad: Theme.spaceXxs
+                            onClicked: {
+                                exportDialog.profileId = entry.modelData.id
+                                exportDialog.selectedFile = exportDialog.currentFolder + "/" + entry.modelData.exportFile
+                                exportDialog.open()
+                            }
+                        }
+                        CapButton {
                             visible: entry.modelData.renaming === null && entry.modelData.revert
                             variant: "accent"
                             text: "Revert to shipped"
@@ -125,15 +144,49 @@ Rectangle {
             }
         }
 
-        // "+ New profile", or the name box once pressed.
-        CapButton {
-            visible: sidebar.v.sidebar.newProfile === null
+        // "+ New profile" and "Import…", or a name box once either is used.
+        ColumnLayout {
+            visible: sidebar.v.sidebar.newProfile === null && sidebar.v.sidebar.importName === null
             Layout.fillWidth: true
-            variant: "accent"
-            text: "+ New profile"
-            fontSize: Theme.textBody
-            textAlign: Text.AlignLeft
-            onClicked: sidebar.backend.send("startNewProfile", "")
+            spacing: Theme.spaceXxs
+            CapButton {
+                Layout.fillWidth: true
+                variant: "accent"
+                text: "+ New profile"
+                fontSize: Theme.textBody
+                textAlign: Text.AlignLeft
+                onClicked: sidebar.backend.send("startNewProfile", "")
+            }
+            CapButton {
+                Layout.fillWidth: true
+                variant: "accent"
+                text: "Import profile…"
+                fontSize: Theme.textBody
+                textAlign: Text.AlignLeft
+                onClicked: importDialog.open()
+            }
+        }
+        RowLayout {
+            visible: sidebar.v.sidebar.importName !== null
+            Layout.fillWidth: true
+            spacing: Theme.spaceXxs
+            TextBox {
+                Layout.fillWidth: true
+                placeholderText: "Name the imported profile"
+                text: sidebar.v.sidebar.importName !== null ? sidebar.v.sidebar.importName : ""
+                onVisibleChanged: if (visible) { forceActiveFocus(); selectAll() }
+                onTextEdited: sidebar.backend.send("importNameChanged", JSON.stringify(text))
+                onAccepted: sidebar.backend.send("submitImport", "")
+                Keys.onEscapePressed: sidebar.backend.send("cancelImport", "")
+            }
+            CapButton {
+                variant: "danger"
+                text: "×"
+                fontSize: Theme.textBody
+                hPad: Theme.spaceSm
+                vPad: Theme.spaceXxs
+                onClicked: sidebar.backend.send("cancelImport", "")
+            }
         }
         RowLayout {
             visible: sidebar.v.sidebar.newProfile !== null
@@ -157,5 +210,28 @@ Rectangle {
                 onClicked: sidebar.backend.send("cancelNewProfile", "")
             }
         }
+    }
+
+    FileDialog {
+        id: importDialog
+        title: "Import a profile"
+        fileMode: FileDialog.OpenFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        nameFilters: ["Venomap profiles (*.json)", "All files (*)"]
+        onAccepted: sidebar.backend.send("importFile", JSON.stringify(sidebar.localPath(selectedFile)))
+    }
+
+    FileDialog {
+        id: exportDialog
+        property string profileId: ""
+        title: "Export the profile"
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        nameFilters: ["Venomap profiles (*.json)"]
+        defaultSuffix: "json"
+        onAccepted: sidebar.backend.send("exportProfile", JSON.stringify({
+            "id": profileId,
+            "path": sidebar.localPath(selectedFile)
+        }))
     }
 }

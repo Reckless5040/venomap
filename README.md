@@ -19,9 +19,9 @@ Venomap remaps each device with its own profiles, the way Razer Synapse does on 
 
 Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with Qt 6 and QML, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
 
-Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus), and adds the Naga support from OpenNaga. Adding another device is described in `docs/adding-a-device.md`.
+Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus). Adding another device is described in `docs/adding-a-device.md`.
 
-On its first start the daemon brings over profiles from OpenTartarus (`~/.config/opentartarus`) and OpenNaga (`~/.config/opennaga`), and which profile each device had active. The old folders are only read.
+Everything Venomap keeps is in `~/.config/venomap`: your profiles in `profiles/`, and which profile each device has active in `state.json`.
 
 ## What you need
 
@@ -135,7 +135,7 @@ Nobody has documented a ban for using a uinput remapper on Linux. Nobody can pro
 
 ## Install (Fedora)
 
-Build the RPM from this tree and install it. It replaces the `opentartarus` and `opennaga` packages if either is installed.
+Build the RPM from this tree and install it. It replaces the `opentartarus` package if that is installed, since both would grab the same keypad.
 
 ```
 packaging/rpm/build-rpm.sh

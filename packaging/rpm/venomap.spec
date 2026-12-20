@@ -19,9 +19,8 @@ Requires:       qt6-qtdeclarative
 Requires:       qt6-qtsvg
 # Driver mode, DPI and lighting go through OpenRazer.
 Recommends:     openrazer-daemon
-# Venomap replaces both: it drives the same devices.
+# OpenTartarus drives the same keypads, and both cannot hold them at once.
 Obsoletes:      opentartarus < 1:0
-Obsoletes:      opennaga < 1:0
 
 %description
 Venomap remaps Razer devices on Linux and sets their DPI, polling rate

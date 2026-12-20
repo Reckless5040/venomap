@@ -15,6 +15,7 @@ use crate::theme;
 use serde_json::{json, Value};
 use venomap_core::constants::{MAX_DPI_STAGES, STICK_ROTATION_MAX_DEG, STICK_ROTATION_STEP_DEG};
 use venomap_core::error::ErrorCode;
+use venomap_core::exchange;
 use venomap_core::labels::{bind_label, key_display_name_for, key_position_text_for};
 use venomap_core::types::{
     Action, DeviceModel, KeyToken, LightingEffect, MouseButton, MouseTarget, ScrollDir, SidePlate,
@@ -334,10 +335,16 @@ fn sidebar(app: &App) -> Value {
                 "rename": selected,
                 "revert": profile.is_active && profile.can_revert,
                 "renaming": renaming,
+                "export": selected,
+                "exportFile": exchange::file_name(&profile.id),
             })
         })
         .collect();
-    json!({ "rows": rows, "newProfile": app.new_profile_name })
+    json!({
+        "rows": rows,
+        "newProfile": app.new_profile_name,
+        "importName": app.import_draft.as_ref().map(|draft| draft.name.clone()),
+    })
 }
 
 fn tab_id(tab: Tab) -> &'static str {
@@ -658,6 +665,14 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "quit" => Message::Quit,
         "startAtLogin" => Message::StartAtLoginToggle,
         "lightingSync" => Message::LightingSyncToggle,
+        "importFile" => Message::ImportFile(arg.as_str()?.into()),
+        "importNameChanged" => Message::ImportNameChanged(parse(arg)?),
+        "submitImport" => Message::SubmitImport,
+        "cancelImport" => Message::CancelImport,
+        "exportProfile" => Message::ExportProfile {
+            id: arg.get("id")?.as_str()?.to_owned(),
+            path: arg.get("path")?.as_str()?.into(),
+        },
         "systemPalette" => Message::SystemPalette(theme::SystemColors::from_json(arg)?),
         "closeRequested" => Message::CloseRequested,
         "selectDevice" => Message::SelectDevice(parse(arg)?),

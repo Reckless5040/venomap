@@ -83,6 +83,11 @@ pub enum Method {
     /// Turns OpenRazer's effect sync on or off. While on, OpenRazer copies
     /// an effect set on one device to every other device it serves.
     SetLightingSync,
+    /// A profile as a file for this device, to save where the user picks.
+    ExportProfile,
+    /// Adds a profile from an exported file, under a name the user picks,
+    /// and makes it live. Refused unless the file is for this device.
+    ImportProfile,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

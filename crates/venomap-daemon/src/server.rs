@@ -413,7 +413,7 @@ fn after_request<L: LightingClient>(
         }
         // Creating activates the new profile. Deleting falls back to another
         // one, which the result names as the active id, not as `id`.
-        Some(Method::CreateProfile | Method::DeleteProfile) if ok => {
+        Some(Method::CreateProfile | Method::ImportProfile | Method::DeleteProfile) if ok => {
             let pointer = match method {
                 Some(Method::DeleteProfile) => "/result/active_id",
                 _ => "/result/id",

@@ -9,7 +9,6 @@ use tokio::sync::broadcast;
 use venomap_core::constants::USB_VID_RAZER;
 use venomap_core::devices::{self, NormalModeHint};
 use venomap_core::error::ErrorCode;
-use venomap_core::import::import_on_first_run;
 use venomap_core::ipc::{EventMethod, Method};
 use venomap_core::keymap::KeyMap;
 use venomap_core::keymap::{
@@ -171,19 +170,6 @@ async fn run() -> Result<(), ErrorCode> {
             return Err(code);
         }
     };
-
-    // The first run brings profiles over from OpenTartarus and OpenNaga.
-    if let Some(config_root) = paths.config_dir.parent() {
-        if let Some(report) = import_on_first_run(&paths, config_root) {
-            log::write(&format!(
-                "imported: copied {:?}, converted {:?}",
-                report.copied, report.converted
-            ));
-            for skipped in report.skipped {
-                log::write(&format!("import skipped {skipped}"));
-            }
-        }
-    }
 
     let mut uinput_ok = probe_uinput();
     let sink = if uinput_ok {

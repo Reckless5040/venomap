@@ -14,6 +14,7 @@ use venomap_core::constants::{
 use venomap_core::constants::{MAX_DPI_STAGES, MIN_DPI};
 use venomap_core::devices::{Caps, DeviceKind};
 use venomap_core::error::ErrorCode;
+use venomap_core::exchange;
 use venomap_core::ipc::{EventMethod, Method, WireError};
 use venomap_core::pack;
 use venomap_core::paths::Paths;
@@ -156,6 +157,18 @@ pub enum Message {
     /// Creates the profile from the typed name, as a copy of the selected one.
     SubmitNewProfile,
     CancelNewProfile,
+    /// A profile file the user picked to import onto the shown device.
+    ImportFile(std::path::PathBuf),
+    ImportNameChanged(String),
+    /// Imports the picked file under the typed name.
+    SubmitImport,
+    CancelImport,
+    /// Saves the profile with this id, as used on the shown device, to the
+    /// file the user picked.
+    ExportProfile {
+        id: String,
+        path: std::path::PathBuf,
+    },
     DeleteProfile(String),
     /// Binds the selected key to step to the next profile.
     NextProfilePick,
@@ -220,6 +233,13 @@ pub fn close_action(wayland: bool) -> CloseAction {
 
 pub fn session_is_wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
+}
+
+/// A profile file picked for import, and the name it will be imported as.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportDraft {
+    pub file: String,
+    pub name: String,
 }
 
 pub struct App {
@@ -295,6 +315,12 @@ pub struct App {
     /// `Some` while the inline name box at the bottom of the profile list is
     /// open; the text is what has been typed so far.
     pub new_profile_name: Option<String>,
+    /// A picked profile file that fits the shown device, waiting for the
+    /// user to name it. `None` when no import is under way.
+    pub import_draft: Option<ImportDraft>,
+    /// Where the profile being exported is to be saved, until the daemon
+    /// sends it.
+    pub pending_export: Option<std::path::PathBuf>,
     /// The profile being renamed and the name typed so far. `None` when no
     /// rename box is open.
     pub renaming_profile: Option<(String, String)>,
@@ -356,6 +382,8 @@ impl Default for App {
             lighting_in_flight: 0,
             performance_in_flight: 0,
             new_profile_name: None,
+            import_draft: None,
+            pending_export: None,
             renaming_profile: None,
             stick_mode: StickMode::default(),
             stick_rotation_deg: 0,
@@ -401,6 +429,9 @@ impl App {
                     _ => {}
                 }
                 if !ok {
+                    if method == Some(Method::ExportProfile) {
+                        self.pending_export = None;
+                    }
                     if let Some(err) = error {
                         self.apply_error(err.code, Some(err.message));
                     }
@@ -831,6 +862,59 @@ impl App {
                 self.new_profile_name = None;
                 Task::none()
             }
+            Message::ImportFile(path) => {
+                self.menu_open = false;
+                self.new_profile_name = None;
+                self.import_draft = None;
+                let Some(device) = self.shown_model() else {
+                    return Task::none();
+                };
+                // Checked here as well as by the daemon, so a file for
+                // another device is refused before the user names it.
+                match std::fs::read_to_string(&path) {
+                    Err(_) => self.last_error = Some(String::from(theme::IMPORT_UNREADABLE)),
+                    Ok(file) => match exchange::parse_import(&file, device) {
+                        Err(err) => self.last_error = Some(err.message()),
+                        Ok(profile) => {
+                            self.last_error = None;
+                            self.import_draft = Some(ImportDraft {
+                                file,
+                                name: profile.name,
+                            });
+                        }
+                    },
+                }
+                Task::none()
+            }
+            Message::ImportNameChanged(text) => {
+                if let Some(draft) = &mut self.import_draft {
+                    draft.name = text;
+                }
+                Task::none()
+            }
+            Message::SubmitImport => {
+                // Like a new profile, a blank name keeps the box open.
+                let Some(draft) = &self.import_draft else {
+                    return Task::none();
+                };
+                let name = draft.name.trim();
+                if name.is_empty() {
+                    return Task::none();
+                }
+                let params = json!({ "file": draft.file, "name": name });
+                self.import_draft = None;
+                self.send(Method::ImportProfile, params);
+                Task::none()
+            }
+            Message::CancelImport => {
+                self.import_draft = None;
+                Task::none()
+            }
+            Message::ExportProfile { id, path } => {
+                self.pending_export = Some(path);
+                self.send(Method::ExportProfile, json!({ "id": id }));
+                Task::none()
+            }
             Message::StartRenameProfile(id) => {
                 self.menu_open = false;
                 let current = self
@@ -1101,6 +1185,7 @@ impl App {
             Some(Method::ApplyProfile)
             | Some(Method::RevertProfile)
             | Some(Method::CreateProfile)
+            | Some(Method::ImportProfile)
             | Some(Method::SetBinding)
             | Some(Method::SetStickMode)
             | Some(Method::ClearBinding)
@@ -1130,6 +1215,14 @@ impl App {
             Some(Method::SetLightingSync) => {
                 if let Some(on) = result.get("sync").and_then(Value::as_bool) {
                     self.lighting_sync = Some(on);
+                }
+            }
+            Some(Method::ExportProfile) => {
+                let file = result.get("file").and_then(Value::as_str);
+                if let (Some(path), Some(file)) = (self.pending_export.take(), file) {
+                    if std::fs::write(&path, file).is_err() {
+                        self.last_error = Some(String::from(theme::EXPORT_UNWRITABLE));
+                    }
                 }
             }
             Some(Method::StartRecord) => {
@@ -1561,7 +1654,8 @@ impl App {
             | ErrorCode::UnknownKey
             | ErrorCode::RecordBusy
             | ErrorCode::NotFound
-            | ErrorCode::Io => {
+            | ErrorCode::Io
+            | ErrorCode::WrongDevice => {
                 self.last_error = Some(display);
             }
         }
@@ -1701,6 +1795,85 @@ mod tests {
     use crate::keys::{qt_key_token, KeyTarget};
     use std::path::Path;
     use venomap_core::ipc::EventMethod;
+
+    fn import_test_dir() -> std::path::PathBuf {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("venomap-ui-import-{n}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn exported(id: &str, device: DeviceModel) -> String {
+        exchange::export_profile(&pack::shipped_profile(id).unwrap(), device).unwrap()
+    }
+
+    #[test]
+    fn an_import_for_the_shown_device_asks_for_a_name_then_sends_it() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2);
+        let path = import_test_dir().join("dota.json");
+        std::fs::write(&path, exported("dota-2", DeviceModel::V2)).unwrap();
+        let _ = app.update(Message::ImportFile(path));
+        assert_eq!(app.import_draft.as_ref().unwrap().name, "Dota 2");
+        assert_eq!(
+            crate::view_model::view(&app)["sidebar"]["importName"],
+            "Dota 2"
+        );
+        let _ = app.update(Message::ImportNameChanged(String::from("   ")));
+        let _ = app.update(Message::SubmitImport);
+        assert!(
+            app.import_draft.is_some(),
+            "a blank name keeps the box open"
+        );
+        assert!(rx.try_recv().is_err());
+        let _ = app.update(Message::ImportNameChanged(String::from("Mine")));
+        let _ = app.update(Message::SubmitImport);
+        assert!(app.import_draft.is_none());
+        let sent = rx.try_recv().unwrap();
+        assert_eq!(sent.method, Method::ImportProfile);
+        assert_eq!(sent.params["name"], "Mine");
+        assert_eq!(sent.params["device"], "v2");
+    }
+
+    #[test]
+    fn an_import_for_another_device_is_refused_before_naming() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::NagaV3Pro);
+        let path = import_test_dir().join("dota.json");
+        std::fs::write(&path, exported("dota-2", DeviceModel::V2)).unwrap();
+        let _ = app.update(Message::ImportFile(path));
+        assert!(app.import_draft.is_none());
+        assert_eq!(
+            app.last_error.as_deref(),
+            Some("That profile is for the Tartarus V2.")
+        );
+        assert!(rx.try_recv().is_err(), "nothing sent");
+    }
+
+    #[test]
+    fn an_export_writes_what_the_daemon_sends_where_the_user_picked() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        let path = import_test_dir().join("out.json");
+        let _ = app.update(Message::ExportProfile {
+            id: String::from("dota-2"),
+            path: path.clone(),
+        });
+        let sent = rx.try_recv().unwrap();
+        assert_eq!(sent.method, Method::ExportProfile);
+        assert_eq!(sent.params["id"], "dota-2");
+        app.handle_result(Some(Method::ExportProfile), json!({ "file": "{}" }));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
+        assert!(app.pending_export.is_none());
+    }
 
     fn running_app() -> App {
         App {
