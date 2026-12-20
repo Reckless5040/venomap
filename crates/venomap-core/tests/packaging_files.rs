@@ -75,11 +75,16 @@ fn the_arch_package_installs_what_the_deb_does_at_the_crate_version() {
         .nth(1)
         .and_then(|rest| rest.split("[package.metadata.generate-rpm]").next())
         .expect("deb metadata");
+    // The deb's private Qt and its notices: Arch's own Qt is new enough.
+    const DEB_ONLY: [&str; 2] = ["usr/lib/venomap/qt/", "usr/share/doc/venomap/qt/"];
     let mut checked = 0;
     for line in deb.lines().filter(|l| l.trim_start().starts_with("[\"")) {
         let fields: Vec<&str> = line.split('"').collect();
         let source = fields[1];
         let dest_dir = fields[3];
+        if DEB_ONLY.iter().any(|dir| dest_dir.starts_with(dir)) {
+            continue;
+        }
         let name = source.rsplit('/').next().unwrap();
         let installed = format!("$pkgdir/{dest_dir}{name}");
         assert!(

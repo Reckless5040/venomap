@@ -10,6 +10,9 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  QT_VERSION: "6.8.3"
+
 jobs:
   test:
     # The same runner the release uses, so a green CI means a green release.
@@ -22,6 +25,22 @@ jobs:
           rustup update stable
           rustup default stable
           rustup component add clippy rustfmt
+
+      # The same Qt the release builds with: Ubuntu 22.04's own is too old.
+      - name: Install Qt ${{ env.QT_VERSION }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl-dev libegl-dev libdbus-1-dev libfontconfig1 \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-cursor0 libwayland-egl1
+          python3 -m pip install aqtinstall
+          python3 -m aqt install-qt -O "$HOME/Qt" linux desktop "$QT_VERSION" linux_gcc_64
+          qt="$HOME/Qt/$QT_VERSION/gcc_64"
+          echo "QT_DIR=$qt" >> "$GITHUB_ENV"
+          echo "QMAKE=$qt/bin/qmake" >> "$GITHUB_ENV"
+          # The test binaries load Qt from there.
+          echo "LD_LIBRARY_PATH=$qt/lib" >> "$GITHUB_ENV"
 
       # Only the downloaded crates are cached, never target/. A restored
       # target/ makes clippy skip crates it has already linted, which would

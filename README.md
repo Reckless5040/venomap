@@ -27,7 +27,7 @@ Everything Venomap keeps is in `~/.config/venomap`: your profiles in `profiles/`
 
 - Linux, on X11 or Wayland
 - A supported device (see the table above)
-- Rust and the Qt 6 development files, to build from this tree (on Fedora the `qt6-qtbase-devel` and `qt6-qtdeclarative-devel` packages)
+- Rust and the development files of Qt 6.5 or newer, to build from this tree (on Fedora the `qt6-qtbase-devel` and `qt6-qtdeclarative-devel` packages). The window does not work with Qt 6.4 or older, which is what Ubuntu 24.04 and Debian 12 have: there, use the `.deb` from the releases page, which brings its own Qt.
 - OpenRazer, if you want lighting, and on the mice for DPI, polling rate and (on the Naga) driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
 
 Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. Venomap uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in Venomap.
@@ -146,7 +146,11 @@ sudo dnf install rpmbuild/RPMS/x86_64/venomap-*.rpm
 
 The package installs the programs, the udev rule, the polkit policy and permissions helper, the menu entry, the login autostart entry and the icon. After installing, start Venomap from the menu or log out and back in.
 
-The upstream deb, rpm and Arch recipes from OpenTartarus are still in `packaging/` but have not been tried with Venomap.
+## Install (other distros)
+
+The releases page has a `.deb` for Debian, Ubuntu, Linux Mint and Pop!_OS, and an `.rpm` for Fedora and openSUSE, built by `.github/workflows/release.yml`. Both carry their own Qt 6.8 in `/usr/lib/venomap/qt`, because the window needs Qt 6.5 or newer and Ubuntu 24.04, Ubuntu 22.04 and Debian 12 ship older ones. That Qt is used only by Venomap; the rest of the system keeps its own. Its license notice is in `packaging/licenses/QT-NOTICE.txt`. They have been installed and opened on Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora and openSUSE Tumbleweed, in containers rather than on real desktops.
+
+`packaging/arch/PKGBUILD` builds an Arch package with Arch's own Qt (from `packaging/arch`, run `makepkg -si`). It has not been tried yet.
 
 ## How to build and run
 
@@ -213,7 +217,7 @@ The last line is optional. Most desktops pick the file up on the next login.
   - `venomap-daemon`: tray process, device grab, remap playback, lighting
   - `venomap-qt`: the window, in Qt 6 and QML (its program is `venomap-ui`)
   - `venomap-fix-permissions`: polkit helper that installs the udev rule
-- `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the RPM spec, and the upstream deb and Arch recipes
+- `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the RPM spec, the Arch recipe, the deb install script, and `bundle-qt.sh`, which gathers the Qt the release packages carry
 - `docs/adding-a-device.md`: how to add a device
 - `tools/capture.py`: records what a device's buttons send
 

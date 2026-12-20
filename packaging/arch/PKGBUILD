@@ -3,15 +3,12 @@
 pkgname=venomap
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Razer Tartarus V2, Pro and V2 Pro keypad profiles and remaps for Linux"
+pkgdesc="Profiles, remaps, DPI and lighting for Razer keypads and mice"
 arch=('x86_64')
-url="https://github.com/PikkonMG/opentartarus"
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'udev' 'polkit' 'libxkbcommon' 'wayland')
+depends=('gcc-libs' 'glibc' 'udev' 'polkit' 'qt6-base' 'qt6-declarative' 'qt6-svg')
 makedepends=('cargo')
-optdepends=('openrazer-daemon: keypad lighting'
-            'libx11: the window on an X11 session'
-            'libxcursor: the window on an X11 session')
+optdepends=('openrazer-daemon: lighting, DPI, polling rate and mouse driver mode')
 install=venomap.install
 options=('!lto' '!debug')
 

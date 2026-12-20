@@ -13,7 +13,6 @@ rust-version = "1.75"
 license = "MIT"
 version = "0.1.0"
 authors = ["platypus", "PikkonMG (OpenTartarus)"]
-repository = "https://github.com/PikkonMG/opentartarus"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

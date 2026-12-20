@@ -1,0 +1,27 @@
+Qt in the Venomap .deb and .rpm packages
+========================================
+
+The .deb and .rpm packages published on Venomap's releases page carry their
+own copy of Qt, in /usr/lib/venomap/qt, so the window runs on distros whose
+Qt is older than 6.5. Packages built from packaging/rpm/venomap.spec or
+packaging/arch/PKGBUILD use the distro's Qt instead and contain none of this.
+
+The copy is the unmodified Qt 6.8.3 from The Qt Company's official binary
+release, as installed by aqtinstall: parts of qtbase, qtdeclarative, qtsvg
+and qtwayland, plus the ICU libraries that Qt ships with.
+
+Qt is Copyright (C) The Qt Company Ltd. and other contributors. It is used
+here under the GNU Lesser General Public License version 3 (LGPL-3.0-only),
+whose text is in LGPL-3.0.txt beside this file. The LGPL adds to the GNU
+General Public License version 3, whose text is in GPL-3.0.txt.
+
+The source code of this exact Qt release is available from The Qt Company:
+
+    https://download.qt.io/official_releases/qt/6.8/6.8.3/submodules/
+
+Venomap links to Qt dynamically. You can replace the libraries in
+/usr/lib/venomap/qt/lib with your own build of Qt 6.8 and the window will
+use them.
+
+ICU is Copyright (C) Unicode, Inc. and others, and is used under the
+Unicode License (https://www.unicode.org/copyright.html).

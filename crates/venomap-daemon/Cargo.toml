@@ -5,8 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-repository.workspace = true
-description = "Razer Tartarus keypad profiles and remaps for Linux"
+description = "Profiles, remaps, DPI and lighting for Razer keypads and mice"
 
 [dependencies]
 venomap-core = { path = "../venomap-core" }
@@ -22,17 +21,61 @@ png = "0.17"
 
 # The daemon crate carries the package recipes because it is the process a
 # user must have. Both recipes expect `cargo build --release --workspace` to
-# have run first: they pack the three binaries plus the files in packaging/.
+# have run with VENOMAP_BUNDLED_QT=/usr/lib/venomap/qt, and then
+# `packaging/bundle-qt.sh <qt> target/release/qt-bundle target/release/venomap-ui`:
+# they pack the three binaries, that private Qt, and the files in packaging/.
+# The private Qt is what lets the window run on distros whose Qt is older
+# than 6.5, such as Ubuntu 24.04 and Debian 12.
 [package.metadata.deb]
 name = "venomap"
-maintainer = "PikkonMG <pikkons@gmail.com>"
+maintainer = "platypus"
 section = "utils"
 priority = "optional"
-depends = "$auto, udev, policykit-1"
-extended-description = """Per-game profiles and key remaps for the Razer \
-Tartarus V2, Tartarus Pro and Tartarus V2 Pro, with lighting through OpenRazer. A tray daemon \
-grabs the keypad and plays the remaps; a window edits the profiles."""
+# What the binaries and the private Qt load from the system, worked out with
+# dpkg-shlibdeps on Ubuntu 22.04. Spelled out because $auto would look for
+# the private Qt libraries among the distro's packages.
+depends = """libc6 (>= 2.35), \
+libstdc++6 (>= 10.2), \
+libgcc-s1 (>= 4.2), \
+libglib2.0-0 (>= 2.26.0), \
+zlib1g (>= 1:1.2.3.4), \
+libzstd1 (>= 1.4.0), \
+libdbus-1-3 (>= 1.9.14), \
+libgssapi-krb5-2 (>= 1.17), \
+libfontconfig1 (>= 2.12.6), \
+libfreetype6 (>= 2.9.1), \
+libegl1, \
+libgl1, \
+libx11-6, \
+libx11-xcb1 (>= 2:1.7.5), \
+libxcb1 (>= 1.8), \
+libxcb-cursor0 (>= 0.0.99), \
+libxcb-glx0, \
+libxcb-icccm4 (>= 0.4.1), \
+libxcb-image0 (>= 0.2.1), \
+libxcb-keysyms1 (>= 0.4.0), \
+libxcb-randr0 (>= 1.12), \
+libxcb-render0, \
+libxcb-render-util0, \
+libxcb-shape0, \
+libxcb-shm0 (>= 1.10), \
+libxcb-sync1, \
+libxcb-xfixes0, \
+libxcb-xkb1, \
+libxkbcommon0 (>= 0.5.0), \
+libxkbcommon-x11-0 (>= 0.5.0), \
+libwayland-client0 (>= 1.20.0), \
+libwayland-cursor0 (>= 1.8.1), \
+libwayland-egl1 (>= 1.15.0), \
+udev, \
+pkexec | policykit-1"""
+extended-description = """Per-game profiles, key remaps, DPI and lighting for the Razer \
+Tartarus V2, Tartarus Pro and Tartarus V2 Pro keypads and the Naga Left-Handed, Naga V3 Pro \
+and Pro Click V2 mice, with DPI and lighting through OpenRazer. A tray daemon grabs the \
+devices and plays the remaps; a window edits the profiles."""
 maintainer-scripts = "../../packaging/debian"
+# Debian's copyright file: both MIT notices, Venomap's and OpenTartarus's.
+license-file = ["../../LICENSE", "0"]
 conf-files = ["/etc/xdg/autostart/venomap-daemon.desktop"]
 assets = [
   ["target/release/venomap-daemon", "usr/bin/", "755"],
@@ -45,13 +88,18 @@ assets = [
   ["../../packaging/systemd/venomap-daemon.service", "usr/lib/systemd/user/", "644"],
   ["../../packaging/icons/venomap.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
   ["../../README.md", "usr/share/doc/venomap/", "644"],
+  ["target/release/qt-bundle/lib/*", "usr/lib/venomap/qt/lib/", "644"],
+  ["target/release/qt-bundle/plugins/**/*", "usr/lib/venomap/qt/plugins/", "644"],
+  ["target/release/qt-bundle/qml/**/*", "usr/lib/venomap/qt/qml/", "644"],
+  ["../../packaging/licenses/QT-NOTICE.txt", "usr/share/doc/venomap/qt/", "644"],
+  ["../../packaging/licenses/LGPL-3.0.txt", "usr/share/doc/venomap/qt/", "644"],
+  ["../../packaging/licenses/GPL-3.0.txt", "usr/share/doc/venomap/qt/", "644"],
 ]
 
 [package.metadata.generate-rpm]
 name = "venomap"
-summary = "Razer Tartarus keypad profiles and remaps for Linux"
+summary = "Profiles, remaps, DPI and lighting for Razer keypads and mice"
 license = "MIT"
-url = "https://github.com/PikkonMG/opentartarus"
 post_install_script = """
 getent group venomap >/dev/null || groupadd --system venomap
 if command -v udevadm >/dev/null 2>&1; then
@@ -70,8 +118,52 @@ assets = [
   { source = "packaging/systemd/venomap-daemon.service", dest = "/usr/lib/systemd/user/venomap-daemon.service", mode = "644" },
   { source = "packaging/icons/venomap.svg", dest = "/usr/share/icons/hicolor/scalable/apps/venomap.svg", mode = "644" },
   { source = "README.md", dest = "/usr/share/doc/venomap/README.md", mode = "644", doc = true },
+  { source = "LICENSE", dest = "/usr/share/licenses/venomap/LICENSE", mode = "644", doc = true },
+  { source = "target/release/qt-bundle/lib/*", dest = "/usr/lib/venomap/qt/lib/", mode = "644" },
+  { source = "target/release/qt-bundle/plugins/**/*", dest = "/usr/lib/venomap/qt/plugins/", mode = "644" },
+  { source = "target/release/qt-bundle/qml/**/*", dest = "/usr/lib/venomap/qt/qml/", mode = "644" },
+  { source = "packaging/licenses/QT-NOTICE.txt", dest = "/usr/share/licenses/venomap/qt/QT-NOTICE.txt", mode = "644", doc = true },
+  { source = "packaging/licenses/LGPL-3.0.txt", dest = "/usr/share/licenses/venomap/qt/LGPL-3.0.txt", mode = "644", doc = true },
+  { source = "packaging/licenses/GPL-3.0.txt", dest = "/usr/share/licenses/venomap/qt/GPL-3.0.txt", mode = "644", doc = true },
 ]
+
+# Found by soname, which every rpm distro provides under the same name,
+# rather than by package names, which differ between Fedora and openSUSE.
+# Worked out automatically, the requirements would include the private Qt.
+auto-req = "no"
 
 [package.metadata.generate-rpm.requires]
 udev = "*"
 polkit = "*"
+"libEGL.so.1()(64bit)" = "*"
+"libGL.so.1()(64bit)" = "*"
+"libX11-xcb.so.1()(64bit)" = "*"
+"libX11.so.6()(64bit)" = "*"
+"libdbus-1.so.3()(64bit)" = "*"
+"libfontconfig.so.1()(64bit)" = "*"
+"libfreetype.so.6()(64bit)" = "*"
+"libglib-2.0.so.0()(64bit)" = "*"
+"libgssapi_krb5.so.2()(64bit)" = "*"
+"libgthread-2.0.so.0()(64bit)" = "*"
+"libstdc++.so.6()(64bit)" = "*"
+"libwayland-client.so.0()(64bit)" = "*"
+"libwayland-cursor.so.0()(64bit)" = "*"
+"libwayland-egl.so.1()(64bit)" = "*"
+"libxcb-cursor.so.0()(64bit)" = "*"
+"libxcb-glx.so.0()(64bit)" = "*"
+"libxcb-icccm.so.4()(64bit)" = "*"
+"libxcb-image.so.0()(64bit)" = "*"
+"libxcb-keysyms.so.1()(64bit)" = "*"
+"libxcb-randr.so.0()(64bit)" = "*"
+"libxcb-render-util.so.0()(64bit)" = "*"
+"libxcb-render.so.0()(64bit)" = "*"
+"libxcb-shape.so.0()(64bit)" = "*"
+"libxcb-shm.so.0()(64bit)" = "*"
+"libxcb-sync.so.1()(64bit)" = "*"
+"libxcb-xfixes.so.0()(64bit)" = "*"
+"libxcb-xkb.so.1()(64bit)" = "*"
+"libxcb.so.1()(64bit)" = "*"
+"libxkbcommon-x11.so.0()(64bit)" = "*"
+"libxkbcommon.so.0()(64bit)" = "*"
+"libz.so.1()(64bit)" = "*"
+"libzstd.so.1()(64bit)" = "*"

@@ -8,10 +8,14 @@ on:
       tag:
         description: "Release tag. Must be v plus the version in Cargo.toml."
         required: true
-        default: "v0.2.3"
+        default: "v0.1.0"
 
 permissions:
   contents: write
+
+env:
+  # The Qt the packages carry in /usr/lib/venomap/qt. See packaging/bundle-qt.sh.
+  QT_VERSION: "6.8.3"
 
 jobs:
   release:
@@ -37,11 +41,34 @@ jobs:
           sudo apt-get install -y rpm
           cargo install cargo-deb cargo-generate-rpm
 
+      # Qt's official build, not Ubuntu's 6.2: the window needs 6.5 or newer.
+      # Ubuntu's packages supply what that Qt loads from the system.
+      - name: Install Qt ${{ env.QT_VERSION }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl-dev libegl-dev libdbus-1-dev libfontconfig1 \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-cursor0 libwayland-egl1
+          python3 -m pip install aqtinstall
+          python3 -m aqt install-qt -O "$HOME/Qt" linux desktop "$QT_VERSION" linux_gcc_64
+          qt="$HOME/Qt/$QT_VERSION/gcc_64"
+          echo "QT_DIR=$qt" >> "$GITHUB_ENV"
+          echo "QMAKE=$qt/bin/qmake" >> "$GITHUB_ENV"
+          # The test binaries load Qt from there.
+          echo "LD_LIBRARY_PATH=$qt/lib" >> "$GITHUB_ENV"
+
       - name: Test
         run: cargo test --workspace
 
       - name: Build
+        env:
+          # Points venomap-ui at the Qt the packages install.
+          VENOMAP_BUNDLED_QT: /usr/lib/venomap/qt
         run: cargo build --release --workspace
+
+      - name: Bundle Qt
+        run: sh packaging/bundle-qt.sh "$QT_DIR" target/release/qt-bundle target/release/venomap-ui
 
       - name: Package deb
         run: cargo deb -p venomap-daemon --no-build -o target/packages/
