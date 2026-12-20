@@ -52,6 +52,10 @@ pub mod qobject {
         #[qinvokable]
         fn grab_steps(self: &Backend) -> QString;
 
+        /// The app's icon, as a URL an `Image` can show.
+        #[qinvokable]
+        fn logo(self: &Backend) -> QString;
+
         /// What the window itself must do: `quit`, `hide` or `show`.
         #[qsignal]
         fn window_command(self: Pin<&mut Backend>, command: QString);
@@ -186,5 +190,54 @@ impl qobject::Backend {
 
     fn grab_steps(&self) -> QString {
         QString::from(&std::env::var(GRAB_STEPS_ENV).unwrap_or_default())
+    }
+
+    fn logo(&self) -> QString {
+        QString::from(&svg_data_url(LOGO_SVG))
+    }
+}
+
+/// The icon the package installs, built in, so the window shows it before
+/// the package is installed too.
+const LOGO_SVG: &str = include_str!("../../../packaging/icons/venomap.svg");
+
+/// `svg` as a `data:` URL, every byte that is not plainly safe in a URL
+/// percent-encoded.
+fn svg_data_url(svg: &str) -> String {
+    let mut out = String::from("data:image/svg+xml;charset=utf-8,");
+    for byte in svg.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.~:/=;,()'".contains(&byte) {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_logo_url_decodes_back_to_the_icon() {
+        let url = svg_data_url(LOGO_SVG);
+        let body = url
+            .strip_prefix("data:image/svg+xml;charset=utf-8,")
+            .unwrap();
+        let mut bytes = Vec::new();
+        let mut rest = body.as_bytes();
+        while let Some((&b, tail)) = rest.split_first() {
+            if b == b'%' {
+                let hex = std::str::from_utf8(&tail[..2]).unwrap();
+                bytes.push(u8::from_str_radix(hex, 16).unwrap());
+                rest = &tail[2..];
+            } else {
+                assert!(!b"#<>\" \n".contains(&b), "unescaped {}", b as char);
+                bytes.push(b);
+                rest = tail;
+            }
+        }
+        assert_eq!(String::from_utf8(bytes).unwrap(), LOGO_SVG);
     }
 }

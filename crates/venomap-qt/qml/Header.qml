@@ -20,17 +20,12 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spaceMd
 
-            Rectangle {
-                width: Theme.logoSize
-                height: Theme.logoSize
-                radius: Theme.radiusControl
-                color: Theme.accent
-                Text {
-                    anchors.centerIn: parent
-                    text: "N"
-                    color: Theme.onAccent
-                    font.pixelSize: Theme.textBody
-                }
+            Image {
+                Layout.preferredWidth: Theme.logoSize
+                Layout.preferredHeight: Theme.logoSize
+                // Drawn at twice its size, so it stays sharp on a scaled screen.
+                sourceSize: Qt.size(2 * Theme.logoSize, 2 * Theme.logoSize)
+                source: header.backend.logo()
             }
             Text {
                 text: "Venomap"

@@ -41,8 +41,8 @@ fn the_icon_assets_ship_and_are_not_empty() {
     let svg_text = std::fs::read_to_string(&svg).expect("the SVG icon must ship");
     assert!(svg_text.contains("<svg"), "the SVG must be an SVG");
     assert!(
-        svg_text.contains("64"),
-        "the SVG must declare its 64 unit box"
+        svg_text.contains("viewBox="),
+        "the SVG must declare its box, so it scales to any size"
     );
 
     let png_bytes = std::fs::read(&png).expect("the PNG icon must ship");
