@@ -889,50 +889,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "opensynapse-core"
-version = "0.1.0"
-dependencies = [
- "directories",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "opensynapse-daemon"
-version = "0.1.0"
-dependencies = [
- "evdev",
- "ksni",
- "libc",
- "opensynapse-core",
- "png",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
- "zbus",
-]
-
-[[package]]
-name = "opensynapse-fix-permissions"
-version = "0.1.0"
-
-[[package]]
-name = "opensynapse-qt"
-version = "0.1.0"
-dependencies = [
- "cxx",
- "cxx-qt",
- "cxx-qt-build",
- "cxx-qt-lib",
- "opensynapse-core",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1466,6 +1422,50 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "venomap-core"
+version = "0.1.0"
+dependencies = [
+ "directories",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "venomap-daemon"
+version = "0.1.0"
+dependencies = [
+ "evdev",
+ "ksni",
+ "libc",
+ "png",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+ "venomap-core",
+ "zbus",
+]
+
+[[package]]
+name = "venomap-fix-permissions"
+version = "0.1.0"
+
+[[package]]
+name = "venomap-qt"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "serde",
+ "serde_json",
+ "tokio",
+ "venomap-core",
 ]
 
 [[package]]

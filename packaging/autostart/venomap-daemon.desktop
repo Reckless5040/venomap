@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Venomap
+Exec=venomap-daemon
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

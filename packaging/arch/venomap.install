@@ -1,0 +1,13 @@
+# The udev rule hands the keypad and uinput to the group "venomap", so
+# the group must exist before the rule can do anything.
+post_install() {
+  getent group venomap >/dev/null || groupadd --system venomap
+  udevadm control --reload-rules || true
+  udevadm trigger --subsystem-match=input --subsystem-match=hidraw --subsystem-match=misc || true
+  echo "Venomap: add yourself to the venomap group, or press \"Fix permissions\""
+  echo "in the app once. Then log out and back in, and replug the keypad."
+}
+
+post_upgrade() {
+  post_install
+}

@@ -1,4 +1,4 @@
-# OpenSynapse
+# Venomap
 
 **A Razer Synapse replacement for Linux: key remapping, profiles, macros, DPI and RGB lighting for Razer keypads and mice.**
 
@@ -13,13 +13,13 @@ Supported devices:
 | Pro Click V2 | `1532:00d0` wired, `1532:00d1` receiver | mouse: DPI, polling rate and lighting; buttons not remapped |
 | Naga V3 Pro (2-, 6- and 12-button side plates) | `1532:00e7` wired, `1532:00e8` receiver | mouse: swappable side plate (12, 6 or 2 buttons), wheel tilt, two buttons behind the wheel and two on the left click's edge, DPI, polling rate, lighting |
 
-![The OpenSynapse window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
+![The Venomap window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
 
-OpenSynapse remaps each device with its own profiles, the way Razer Synapse does on Windows, and sets lighting, DPI and polling rate through OpenRazer. Several devices can be connected at once: each keeps its own active profile, and the window switches between them from the header. If OpenRazer is not running, lighting falls back to OpenRGB for the keypads. With neither, remaps still work and the lighting controls stay off.
+Venomap remaps each device with its own profiles, the way Razer Synapse does on Windows, and sets lighting, DPI and polling rate through OpenRazer. Several devices can be connected at once: each keeps its own active profile, and the window switches between them from the header. If OpenRazer is not running, lighting falls back to OpenRGB for the keypads. With neither, remaps still work and the lighting controls stay off.
 
 Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with Qt 6 and QML, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
 
-OpenSynapse is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus), and adds the Naga support from OpenNaga. Adding another device is described in `docs/adding-a-device.md`.
+Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus), and adds the Naga support from OpenNaga. Adding another device is described in `docs/adding-a-device.md`.
 
 On its first start the daemon brings over profiles from OpenTartarus (`~/.config/opentartarus`) and OpenNaga (`~/.config/opennaga`), and which profile each device had active. The old folders are only read.
 
@@ -30,7 +30,7 @@ On its first start the daemon brings over profiles from OpenTartarus (`~/.config
 - Rust and the Qt 6 development files, to build from this tree (on Fedora the `qt6-qtbase-devel` and `qt6-qtdeclarative-devel` packages)
 - OpenRazer, if you want lighting, and on the mice for DPI, polling rate and (on the Naga) driver mode. Keys work without it. Released OpenRazer does not know the Tartarus V2 Pro yet, so on that pad the lighting needs an OpenRazer build with V2 Pro support.
 
-Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. OpenSynapse uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in OpenSynapse.
+Polychromatic and RazerGenie are frontends for `openrazer-daemon`, not a second driver. You can keep them open. Venomap uses the same daemon on the session bus name `org.razer`, and the same `razerkbd` sysfs nodes. Remaps stay in Venomap.
 
 ## What it does
 
@@ -57,7 +57,7 @@ Any profile can be renamed, shipped ones included: select it and press "Rename".
 
 The tray menu lists every profile under "Profiles", your own as well as the shipped ones, under the names you gave them.
 
-The first time you apply a shipped profile the app copies it into `~/.config/opensynapse/profiles/`. Edits go to that copy. A copy you have never edited follows the app: when a new version ships a better layout for that game, your copy is replaced with it. The moment you change one key, the copy becomes yours and the app stops touching it. "Revert to shipped" throws your changes away and puts it back under the app's care.
+The first time you apply a shipped profile the app copies it into `~/.config/venomap/profiles/`. Edits go to that copy. A copy you have never edited follows the app: when a new version ships a better layout for that game, your copy is replaced with it. The moment you change one key, the copy becomes yours and the app stops touching it. "Revert to shipped" throws your changes away and puts it back under the app's care.
 
 ## Tartarus V2
 
@@ -65,9 +65,9 @@ The V2 has 20 keys in rows of 5, 5, 5 and 4, a thumb key under them, a scroll wh
 
 On its own the pad sends the left of a keyboard: 1 to 5 on the top row, Tab Q W E R under that, Caps A S D F on the rest row, Shift Z X C at the bottom, and Space on the thumb key. The wheel steps and its click use their own slots. With nothing bound, the mode button next to the wheel still sends the left Alt the pad sends.
 
-The thumb pad sends the four arrow keys, so OpenSynapse binds it as four directions: north, east, south and west. The pad sends no diagonal of its own. Push a corner and it holds two directions at once, so a profile that binds all four gets the diagonal without a binding for it. This was recorded from a real V2 (`1532:022b`, hardware revision `0200`) with nothing else grabbing the pad.
+The thumb pad sends the four arrow keys, so Venomap binds it as four directions: north, east, south and west. The pad sends no diagonal of its own. Push a corner and it holds two directions at once, so a profile that binds all four gets the diagonal without a binding for it. This was recorded from a real V2 (`1532:022b`, hardware revision `0200`) with nothing else grabbing the pad.
 
-Another remapper that grabs keyboards, such as keyd or input-remapper, takes the V2's key nodes for itself. OpenSynapse then sees no presses from the pad. Stop the other remapper, or leave the keypad out of its configuration.
+Another remapper that grabs keyboards, such as keyd or input-remapper, takes the V2's key nodes for itself. Venomap then sees no presses from the pad. Stop the other remapper, or leave the keypad out of its configuration.
 
 ## Tartarus Pro
 
@@ -75,7 +75,7 @@ The Pro has 20 keys in rows of 5, 5, 5 and 4, a thumb space key under them, a sc
 
 On its own the pad sends the left of a keyboard: 1 to 5 on the top row, Tab Q W E R under that, Caps A S D F on the rest row, Shift Z X C at the bottom, and Space on the thumb key. Each of those keys uses the same key slot as the V2 key in the same place, so a profile made on a V2 works on it unchanged. The wheel steps and its click, and the mode button next to the wheel, use their own slots too; with nothing bound, the mode button still sends the left Alt the pad sends.
 
-The stick shows up as the four arrow keys. OpenSynapse binds them as the stick's four directions, the same slots the V2's thumb pad and the V2 Pro's thumbstick use, so every shipped profile's movement bindings work on it as they are. A corner push holds two directions at once. The stick has no press of its own, and it has no analog depth to read, so the analog stick modes the V2 Pro offers are not offered for the Pro.
+The stick shows up as the four arrow keys. Venomap binds them as the stick's four directions, the same slots the V2's thumb pad and the V2 Pro's thumbstick use, so every shipped profile's movement bindings work on it as they are. A corner push holds two directions at once. The stick has no press of its own, and it has no analog depth to read, so the analog stick modes the V2 Pro offers are not offered for the Pro.
 
 ## Tartarus V2 Pro
 
@@ -83,31 +83,31 @@ The V2 Pro has 27 keys in rows of 6, 6, 6, 5 and 4, a thumbstick that clicks, an
 
 On its own the pad sends the left of a keyboard: `` ` `` 1 2 3 4 5, Tab Q W E R T, Caps A S D F G, Shift Z X C V, and Ctrl B I Space. Each of those keys uses the same key slot as the V2 key that sends the same thing, so a profile made on a V2 still works on it. The seven keys the V2 does not have (`` ` ``, T, G, V, Ctrl, B, I) keep sending what the pad sends until you bind them. The shipped profiles go further and carry a layout of their own for the V2 Pro, described under the profiles above.
 
-The thumbstick shows up in Linux as a game controller. While the active profile binds no stick direction and no stick click, OpenSynapse leaves the controller alone and games see the stick as usual. Bind any of them and OpenSynapse takes the stick over: a direction presses its key once the stick is pushed 40% of the way, and lets go below 30%. Every shipped profile binds the stick on the V2 Pro except Path of Exile, which you play with the mouse. Synapse on Windows can set the stick to act as the left stick, the right stick or a D-pad, separately for each of the pad's onboard profiles. OpenSynapse reads all three the same way, so a layout keeps working when you switch profiles on the pad.
+The thumbstick shows up in Linux as a game controller. While the active profile binds no stick direction and no stick click, Venomap leaves the controller alone and games see the stick as usual. Bind any of them and Venomap takes the stick over: a direction presses its key once the stick is pushed 40% of the way, and lets go below 30%. Every shipped profile binds the stick on the V2 Pro except Path of Exile, which you play with the mouse. Synapse on Windows can set the stick to act as the left stick, the right stick or a D-pad, separately for each of the pad's onboard profiles. Venomap reads all three the same way, so a layout keeps working when you switch profiles on the pad.
 
 Select a stick key in the window to set how the stick works. Each profile picks one of four modes:
 
 - **Keys, 8 directions** (the default): each direction presses its key, and a diagonal holds two.
 - **Keys, 4 directions**: only the direction pushed furthest presses its key, like a D-pad.
-- **Analog: left stick** or **Analog: right stick**: games see the stick on a virtual controller called "OpenSynapse Controller", with its full range. Bound directions are ignored in these modes, and an unbound stick click becomes the controller's stick click.
+- **Analog: left stick** or **Analog: right stick**: games see the stick on a virtual controller called "Venomap Controller", with its full range. Bound directions are ignored in these modes, and an unbound stick click becomes the controller's stick click.
 
 The rotation slider turns the stick in 15° steps, from −180° to 180°. It holds for every profile, so it suits a pad that sits turned on the desk or a hand that pushes the stick at an angle. If pushing the stick away from you moves right, try −90°.
 
-The three thumb buttons are drawn as T1, T2 and T3 left of the stick, and each one can be bound. In normal mode the pad sends B, M and C for them, the same codes two face keys send, so OpenSynapse puts the pad in OpenRazer's driver mode while the daemon holds it. In driver mode the face keys keep working and each thumb button reports a code of its own on the pad's interface 1 (see `docs/v2pro-extra-buttons.md`). An unbound thumb button still sends its letter. Quitting the daemon puts the pad back in normal mode. This needs OpenRazer's `razerkbd` bound to the pad, for its `device_mode` node; without it the thumb buttons stay unbindable and everything else works as before.
+The three thumb buttons are drawn as T1, T2 and T3 left of the stick, and each one can be bound. In normal mode the pad sends B, M and C for them, the same codes two face keys send, so Venomap puts the pad in OpenRazer's driver mode while the daemon holds it. In driver mode the face keys keep working and each thumb button reports a code of its own on the pad's interface 1 (see `docs/v2pro-extra-buttons.md`). An unbound thumb button still sends its letter. Quitting the daemon puts the pad back in normal mode. This needs OpenRazer's `razerkbd` bound to the pad, for its `device_mode` node; without it the thumb buttons stay unbindable and everything else works as before.
 
 ## Naga Left-Handed
 
-The Naga Left-Handed Edition is drawn from above, with the thumb grid on the right where a left thumb rests. Click a button to change what it sends. The two clicks and the wheel are not remapped: they share an input node with pointer motion, which OpenSynapse leaves alone.
+The Naga Left-Handed Edition is drawn from above, with the thumb grid on the right where a left thumb rests. Click a button to change what it sends. The two clicks and the wheel are not remapped: they share an input node with pointer motion, which Venomap leaves alone.
 
 Remappable buttons: the 12 grid buttons, wheel tilt left and right, the two buttons behind the wheel, and the underside button. Unbound, the grid types `1` to `=`, the buttons behind the wheel send F13 and F14, the underside button sends Left, and the tilt sends nothing. The shipped Default profile scrolls sideways with the tilt and steps the DPI with the buttons behind the wheel.
 
-On its own the mouse plays the keymap stored in its memory, where some buttons send nothing at all. While the daemon holds it, OpenSynapse puts it in OpenRazer's driver mode, so every button reports on its own, and puts it back in normal mode on exit. The tilt is read from the mouse's raw HID report, because the kernel's mouse driver drops it.
+On its own the mouse plays the keymap stored in its memory, where some buttons send nothing at all. While the daemon holds it, Venomap puts it in OpenRazer's driver mode, so every button reports on its own, and puts it back in normal mode on exit. The tilt is read from the mouse's raw HID report, because the kernel's mouse driver drops it.
 
 The Performance tab sets up to five DPI stages, the stage a profile starts on, and the polling rate. In the button inspector, DPI up and down step through the stages, DPI cycle wraps round them, and a clutch holds a lower DPI while its button is down. The Lighting tab sets the logo, scroll wheel and thumb grid each on their own.
 
 ## Pro Click V2
 
-The Pro Click V2 gets a Performance tab and a Lighting tab, and no Keys tab. OpenSynapse sets its DPI stages, the stage a profile starts on, its polling rate and its lighting through OpenRazer, and holds none of its input: the pointer, the clicks and the side buttons go straight to the desktop. The side buttons report on the same input node as pointer motion, which OpenSynapse leaves alone, so they are not remapped.
+The Pro Click V2 gets a Performance tab and a Lighting tab, and no Keys tab. Venomap sets its DPI stages, the stage a profile starts on, its polling rate and its lighting through OpenRazer, and holds none of its input: the pointer, the clicks and the side buttons go straight to the desktop. The side buttons report on the same input node as pointer motion, which Venomap leaves alone, so they are not remapped.
 
 The mouse works wired and through its USB receiver, with one set of profiles for both. Bluetooth is not handled. The mouse is lit as one zone.
 
@@ -117,13 +117,13 @@ The Naga V3 Pro is handled with any of its side plates. Like the Naga Left-Hande
 
 The default profile gives the buttons back what they did on their own where it can: the tilt scrolls sideways and the edge buttons step DPI up and down. The buttons behind the wheel cycle DPI and step to the next profile; rebind them as you like. An unbound button sends what driver mode gives it (F13, F14, keypad `/`, F18).
 
-The tilt also arrives as F15 and F16 on the pointer's own input node, which OpenSynapse never holds, so applications see those two keys as well as whatever the tilt is bound to. The grid's lighting goes through OpenRazer's whole-device effects, which have no wave, starlight or brightness on this mouse: wave shows as spectrum and starlight as a steady colour.
+The tilt also arrives as F15 and F16 on the pointer's own input node, which Venomap never holds, so applications see those two keys as well as whatever the tilt is bound to. The grid's lighting goes through OpenRazer's whole-device effects, which have no wave, starlight or brightness on this mouse: wave shows as spectrum and starlight as a steady colour.
 
 All three side plates work. The mouse reports a swap, and the Keys tab then draws the plate that is on; it says nothing at other times, so after a fresh start the Keys tab offers a side plate picker to set it. The 6-button plate's buttons are the 12-button plate's 1 to 6, numbered round the ring, and share their bindings. The 2-button plate's buttons send the mouse's own Back and Forward on the pointer's node, so they stay Back and Forward and are not remapped.
 
 ## Game rules
 
-OpenSynapse is an input remapper, the same kind of tool as keyd or input-remapper. It grabs the keypad and re-emits presses through a virtual keyboard and mouse named "OpenSynapse Keyboard" and "OpenSynapse Mouse". It never reads or touches a game process, and it never pretends to be a different device. Every shipped profile sends exactly one action for one press, and a test enforces that.
+Venomap is an input remapper, the same kind of tool as keyd or input-remapper. It grabs the keypad and re-emits presses through a virtual keyboard and mouse named "Venomap Keyboard" and "Venomap Mouse". It never reads or touches a game process, and it never pretends to be a different device. Every shipped profile sends exactly one action for one press, and a test enforces that.
 
 That matters because most publishers allow rebinding but ban "one press, many actions". Blizzard applies a one action per keypress rule to World of Warcraft, Diablo IV and Overwatch 2, and counts software key repeat as a violation. Grinding Gear Games allows one server action per input in Path of Exile. ArenaNet's Guild Wars 2 policy is one key for one function. ZeniMax bans all macros in The Elder Scrolls Online. Valve bans hardware and software input automation on its Counter-Strike 2 servers, and FACEIT and ESEA have their own rules. Minecraft servers set their own rules; Hypixel bans auto-clickers at any speed.
 
@@ -139,34 +139,34 @@ Build the RPM from this tree and install it. It replaces the `opentartarus` and 
 
 ```
 packaging/rpm/build-rpm.sh
-sudo dnf install rpmbuild/RPMS/x86_64/opensynapse-*.rpm
+sudo dnf install rpmbuild/RPMS/x86_64/venomap-*.rpm
 ```
 
-The package installs the programs, the udev rule, the polkit policy and permissions helper, the menu entry, the login autostart entry and the icon. After installing, start OpenSynapse from the menu or log out and back in.
+The package installs the programs, the udev rule, the polkit policy and permissions helper, the menu entry, the login autostart entry and the icon. After installing, start Venomap from the menu or log out and back in.
 
-The upstream deb, rpm and Arch recipes from OpenTartarus are still in `packaging/` but have not been tried with OpenSynapse.
+The upstream deb, rpm and Arch recipes from OpenTartarus are still in `packaging/` but have not been tried with Venomap.
 
 ## How to build and run
 
 Start the daemon. It owns the tray icon.
 
 ```
-cargo run -p opensynapse-daemon
+cargo run -p venomap-daemon
 ```
 
 Then open the window:
 
 ```
-cargo run -p opensynapse-qt
+cargo run -p venomap-qt
 ```
 
-The window connects to `$XDG_RUNTIME_DIR/opensynapse/daemon.sock`. If nothing is listening there it starts the daemon itself. It looks next to its own binary, then in Cargo's `CARGO_BIN_EXE_opensynapse_daemon`, `CARGO_TARGET_DIR`, `target/debug` and `target/release`. Build the daemon crate at least once so that binary exists. Neither name is on PATH until you install them.
+The window connects to `$XDG_RUNTIME_DIR/venomap/daemon.sock`. If nothing is listening there it starts the daemon itself. It looks next to its own binary, then in Cargo's `CARGO_BIN_EXE_venomap_daemon`, `CARGO_TARGET_DIR`, `target/debug` and `target/release`. Build the daemon crate at least once so that binary exists. Neither name is on PATH until you install them.
 
 If the window cannot start the daemon, the red banner names the missing program, the permission error, or the socket path. That message is not about OpenRazer. Lighting messages only appear once the window is talking to the daemon.
 
 The window uses your desktop's own title bar and borders: move, resize, minimize, maximize and close it as any other window. On Wayland closing the window exits the window process. On X11 closing hides the window to the tray. The daemon runs on in both cases.
 
-The daemon writes its log to `~/.local/state/opensynapse/opensynapse.log`, or under `$XDG_STATE_HOME` if that is set.
+The daemon writes its log to `~/.local/state/venomap/venomap.log`, or under `$XDG_STATE_HOME` if that is set.
 
 ## How to test
 
@@ -177,18 +177,18 @@ cargo test --workspace
 The check that talks to a real Tartarus V2 through OpenRazer sysfs is skipped unless you set:
 
 ```
-OPENSYNAPSE_HW_TEST=1
+VENOMAP_HW_TEST=1
 ```
 
 ## First-run permissions
 
-The devices and `/dev/uinput` need the group `opensynapse`. The udev rule in `packaging/udev/70-opensynapse.rules` assigns that group to the input and hidraw nodes of every supported device and to uinput. It also tags them for the logged-in user, so the pad works right after installing, before a new group takes effect at your next login.
+The devices and `/dev/uinput` need the group `venomap`. The udev rule in `packaging/udev/70-venomap.rules` assigns that group to the input and hidraw nodes of every supported device and to uinput. It also tags them for the logged-in user, so the pad works right after installing, before a new group takes effect at your next login.
 
-`opensynapse-fix-permissions` is a polkit helper. Its policy is in `packaging/polkit/com.opensynapse.fix-permissions.policy`. It creates the group, adds your user, and writes the udev rule if it is missing. The "Fix permissions" entry in the window's menu runs that helper through `pkexec` at `/usr/libexec/opensynapse-fix-permissions`.
+`venomap-fix-permissions` is a polkit helper. Its policy is in `packaging/polkit/com.venomap.fix-permissions.policy`. It creates the group, adds your user, and writes the udev rule if it is missing. The "Fix permissions" entry in the window's menu runs that helper through `pkexec` at `/usr/libexec/venomap-fix-permissions`.
 
 After a successful fix, unplug the Tartarus, wait a second, and plug it back in. If the app still cannot open the device, sign out and back in so the new group applies.
 
-Login start files are in `packaging/`: a systemd user unit at `packaging/systemd/opensynapse-daemon.service`, and `packaging/autostart/opensynapse-daemon.desktop`. The window launcher is `packaging/desktop/opensynapse.desktop`.
+Login start files are in `packaging/`: a systemd user unit at `packaging/systemd/venomap-daemon.service`, and `packaging/autostart/venomap-daemon.desktop`. The window launcher is `packaging/desktop/venomap.desktop`.
 
 Only one daemon ever runs. It takes an exclusive lock on `daemon.lock`, beside its socket in the runtime directory, before it touches anything else. A second one finds the lock held, writes `already_running` to the log and stops with a success code, so having both login start files in place costs nothing and a service manager does not try again.
 
@@ -199,7 +199,7 @@ The tray icon and the window icon are built into the binaries. No install step i
 To give the desktop menu the same icon, copy the SVG into your own icon directory and refresh the cache:
 
     mkdir -p ~/.local/share/icons/hicolor/scalable/apps
-    cp packaging/icons/opensynapse.svg ~/.local/share/icons/hicolor/scalable/apps/
+    cp packaging/icons/venomap.svg ~/.local/share/icons/hicolor/scalable/apps/
     gtk-update-icon-cache -f -t ~/.local/share/icons/hicolor
 
 The last line is optional. Most desktops pick the file up on the next login.
@@ -207,17 +207,17 @@ The last line is optional. Most desktops pick the file up on the next login.
 ## Layout
 
 - `crates/`
-  - `opensynapse-core`: profile format, remap engine, IPC types, and the shipped layouts in `profiles/`
-  - `opensynapse-daemon`: tray process, device grab, remap playback, lighting
-  - `opensynapse-qt`: the window, in Qt 6 and QML (its program is `opensynapse-ui`)
-  - `opensynapse-fix-permissions`: polkit helper that installs the udev rule
+  - `venomap-core`: profile format, remap engine, IPC types, and the shipped layouts in `profiles/`
+  - `venomap-daemon`: tray process, device grab, remap playback, lighting
+  - `venomap-qt`: the window, in Qt 6 and QML (its program is `venomap-ui`)
+  - `venomap-fix-permissions`: polkit helper that installs the udev rule
 - `packaging/`: udev rule, systemd user unit, polkit policy, desktop entry, login autostart, icons, the RPM spec, and the upstream deb and Arch recipes
 - `docs/adding-a-device.md`: how to add a device
 - `tools/capture.py`: records what a device's buttons send
 
 ## If you searched for this
 
-People look for this tool under many names. Every one of these describes OpenSynapse:
+People look for this tool under many names. Every one of these describes Venomap:
 
 - Razer Synapse for Linux, Razer Synapse alternative, Synapse replacement
 - Razer Tartarus V2 Linux, Tartarus Pro Linux, Tartarus V2 Pro Linux, Razer keypad Linux

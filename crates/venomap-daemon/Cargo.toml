@@ -1,0 +1,77 @@
+[package]
+name = "venomap-daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Razer Tartarus keypad profiles and remaps for Linux"
+
+[dependencies]
+venomap-core = { path = "../venomap-core" }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+evdev = { version = "0.13", features = ["tokio"] }
+libc = "0.2"
+ksni = { version = "0.3", features = ["tokio"] }
+zbus = { version = "5", features = ["tokio"] }
+png = "0.17"
+
+# The daemon crate carries the package recipes because it is the process a
+# user must have. Both recipes expect `cargo build --release --workspace` to
+# have run first: they pack the three binaries plus the files in packaging/.
+[package.metadata.deb]
+name = "venomap"
+maintainer = "PikkonMG <pikkons@gmail.com>"
+section = "utils"
+priority = "optional"
+depends = "$auto, udev, policykit-1"
+extended-description = """Per-game profiles and key remaps for the Razer \
+Tartarus V2, Tartarus Pro and Tartarus V2 Pro, with lighting through OpenRazer. A tray daemon \
+grabs the keypad and plays the remaps; a window edits the profiles."""
+maintainer-scripts = "../../packaging/debian"
+conf-files = ["/etc/xdg/autostart/venomap-daemon.desktop"]
+assets = [
+  ["target/release/venomap-daemon", "usr/bin/", "755"],
+  ["target/release/venomap-ui", "usr/bin/", "755"],
+  ["target/release/venomap-fix-permissions", "usr/libexec/", "755"],
+  ["../../packaging/udev/70-venomap.rules", "usr/lib/udev/rules.d/", "644"],
+  ["../../packaging/polkit/com.venomap.fix-permissions.policy", "usr/share/polkit-1/actions/", "644"],
+  ["../../packaging/desktop/venomap.desktop", "usr/share/applications/", "644"],
+  ["../../packaging/autostart/venomap-daemon.desktop", "etc/xdg/autostart/", "644"],
+  ["../../packaging/systemd/venomap-daemon.service", "usr/lib/systemd/user/", "644"],
+  ["../../packaging/icons/venomap.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+  ["../../README.md", "usr/share/doc/venomap/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "venomap"
+summary = "Razer Tartarus keypad profiles and remaps for Linux"
+license = "MIT"
+url = "https://github.com/PikkonMG/opentartarus"
+post_install_script = """
+getent group venomap >/dev/null || groupadd --system venomap
+if command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload-rules || true
+  udevadm trigger --subsystem-match=input --subsystem-match=hidraw || true
+fi
+"""
+assets = [
+  { source = "target/release/venomap-daemon", dest = "/usr/bin/venomap-daemon", mode = "755" },
+  { source = "target/release/venomap-ui", dest = "/usr/bin/venomap-ui", mode = "755" },
+  { source = "target/release/venomap-fix-permissions", dest = "/usr/libexec/venomap-fix-permissions", mode = "755" },
+  { source = "packaging/udev/70-venomap.rules", dest = "/usr/lib/udev/rules.d/70-venomap.rules", mode = "644" },
+  { source = "packaging/polkit/com.venomap.fix-permissions.policy", dest = "/usr/share/polkit-1/actions/com.venomap.fix-permissions.policy", mode = "644" },
+  { source = "packaging/desktop/venomap.desktop", dest = "/usr/share/applications/venomap.desktop", mode = "644" },
+  { source = "packaging/autostart/venomap-daemon.desktop", dest = "/etc/xdg/autostart/venomap-daemon.desktop", mode = "644", config = true },
+  { source = "packaging/systemd/venomap-daemon.service", dest = "/usr/lib/systemd/user/venomap-daemon.service", mode = "644" },
+  { source = "packaging/icons/venomap.svg", dest = "/usr/share/icons/hicolor/scalable/apps/venomap.svg", mode = "644" },
+  { source = "README.md", dest = "/usr/share/doc/venomap/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+udev = "*"
+polkit = "*"

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=OpenSynapse
-Comment=Profiles, remaps, DPI and lighting for Razer keypads and mice
-Exec=opensynapse-ui
-Icon=opensynapse
-Categories=Game;Utility;

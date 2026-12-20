@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=OpenSynapse
-Exec=opensynapse-daemon
-X-GNOME-Autostart-enabled=true
-NoDisplay=true

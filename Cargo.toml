@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/opensynapse-core",
-  "crates/opensynapse-daemon",
-  "crates/opensynapse-qt",
-  "crates/opensynapse-fix-permissions",
+  "crates/venomap-core",
+  "crates/venomap-daemon",
+  "crates/venomap-qt",
+  "crates/venomap-fix-permissions",
 ]
 
 [workspace.package]

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Venomap
+Comment=Profiles, remaps, DPI and lighting for Razer keypads and mice
+Exec=venomap-ui
+Icon=venomap
+Categories=Game;Utility;

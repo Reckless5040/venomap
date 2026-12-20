@@ -1,4 +1,4 @@
-OpenSynapse is a Linux app for the Razer Tartarus V2, Tartarus Pro and Tartarus V2 Pro. It remaps the keypad with per-game profiles, the way Synapse does on Windows, and it drives the lighting through OpenRazer.
+Venomap is a Linux app for the Razer Tartarus V2, Tartarus Pro and Tartarus V2 Pro. It remaps the keypad with per-game profiles, the way Synapse does on Windows, and it drives the lighting through OpenRazer.
 
 This is a test build. It works with a Tartarus V2 and a Tartarus V2 Pro on Wayland, and a contributor reports it working with a Tartarus Pro. It has not been through many distros. If something does not work, please say so, and say which pad and which distro you have. CONTRIBUTING.md lists the rest of what helps.
 
@@ -27,15 +27,15 @@ Thanks to colincci for the report and the diagnosis (#9).
 
 Debian, Ubuntu, Mint, Pop!_OS:
 
-    sudo apt install ./opensynapse_*_amd64.deb
+    sudo apt install ./venomap_*_amd64.deb
 
 Fedora, openSUSE, RHEL:
 
-    sudo dnf install ./opensynapse-*.x86_64.rpm
+    sudo dnf install ./venomap-*.x86_64.rpm
 
 Arch, CachyOS, Manjaro, EndeavourOS: build the package from `packaging/arch` with `makepkg -si`. The README has the steps.
 
-Then open the app, open the menu, and press "Fix permissions" once. That adds you to the `opensynapse` group, which is what lets the app open the keypad at all. Unplug the pad and plug it back in. If the app still cannot find it, sign out and back in.
+Then open the app, open the menu, and press "Fix permissions" once. That adds you to the `venomap` group, which is what lets the app open the keypad at all. Unplug the pad and plug it back in. If the app still cannot find it, sign out and back in.
 
 Lighting needs the OpenRazer daemon running. The remaps do not.
 

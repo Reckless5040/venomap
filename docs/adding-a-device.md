@@ -1,6 +1,6 @@
 # Adding a device
 
-Every device OpenSynapse supports is described once, in `crates/opensynapse-core/src/devices/`. The daemon, the validator and the window read that description; none of them names a model. The Naga Left-Handed (`devices/naga.rs`) is the worked example for a mouse, the Tartarus keypads (`devices/tartarus.rs`) for keypads.
+Every device Venomap supports is described once, in `crates/venomap-core/src/devices/`. The daemon, the validator and the window read that description; none of them names a model. The Naga Left-Handed (`devices/naga.rs`) is the worked example for a mouse, the Tartarus keypads (`devices/tartarus.rs`) for keypads.
 
 ## 1. Record what the buttons send
 
@@ -45,16 +45,16 @@ Fill in a `DeviceSpec` and add it to `REGISTRY` in `devices/mod.rs`:
 
 ## 5. Default profile
 
-Add `crates/opensynapse-core/profiles/<id>.json` with `device_models` naming only the new model. List its id in `pack::DEVICE_DEFAULT_IDS` and `pack::shipped_json`.
+Add `crates/venomap-core/profiles/<id>.json` with `device_models` naming only the new model. List its id in `pack::DEVICE_DEFAULT_IDS` and `pack::shipped_json`.
 
 ## 6. Window
 
-A keypad is drawn by `crates/opensynapse-qt/src/draw/keypad.rs`, a mouse by `mouse.rs` and the Tartarus V2 Pro by `v2_pro.rs` beside it. Add the device's layout there: where each key sits, and what an unbound key shows.
+A keypad is drawn by `crates/venomap-qt/src/draw/keypad.rs`, a mouse by `mouse.rs` and the Tartarus V2 Pro by `v2_pro.rs` beside it. Add the device's layout there: where each key sits, and what an unbound key shows.
 
 ## 7. udev
 
-Add `input` and `hidraw` lines for the USB id to `packaging/udev/70-opensynapse.rules`, with the `opensynapse` group and the `uaccess` tag.
+Add `input` and `hidraw` lines for the USB id to `packaging/udev/70-venomap.rules`, with the `venomap` group and the `uaccess` tag.
 
 ## 8. Check
 
-`cargo test --workspace` checks that every spec has a unique id, that each key map only sends keys its device has, and that the drawing shows every key once. Then run the daemon from the build tree, press every button, and check what comes out with `evtest` on "OpenSynapse Keyboard".
+`cargo test --workspace` checks that every spec has a unique id, that each key map only sends keys its device has, and that the drawing shows every key once. Then run the daemon from the build tree, press every button, and check what comes out with `evtest` on "Venomap Keyboard".

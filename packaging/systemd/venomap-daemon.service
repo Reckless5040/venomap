@@ -1,0 +1,10 @@
+[Unit]
+Description=Venomap remap daemon
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/venomap-daemon
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
