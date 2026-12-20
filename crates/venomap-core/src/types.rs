@@ -930,6 +930,8 @@ pub enum GameId {
     WorldOfWarcraft,
     FinalFantasyXiv,
     PathOfExile,
+    #[serde(rename = "path-of-exile-2")]
+    PathOfExile2,
     #[serde(rename = "overwatch-2")]
     Overwatch2,
     Valorant,

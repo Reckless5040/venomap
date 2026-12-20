@@ -1,0 +1,27 @@
+{
+  "id": "naga-v3-pro-path-of-exile-2",
+  "name": "Path of Exile 2",
+  "game": "path-of-exile-2",
+  "device_models": ["naga-v3-pro"],
+  "bindings": {
+    "naga_grid_01": { "type": "key", "key": "q", "modifiers": [] },
+    "naga_grid_02": { "type": "key", "key": "w", "modifiers": [] },
+    "naga_grid_03": { "type": "key", "key": "e", "modifiers": [] },
+    "naga_grid_04": { "type": "key", "key": "4", "modifiers": ["ctrl"] },
+    "naga_grid_05": { "type": "key", "key": "f", "modifiers": [] },
+    "naga_grid_06": { "type": "key", "key": "t", "modifiers": [] },
+    "naga_tilt_left": { "type": "mouse", "scroll": "left" },
+    "naga_tilt_right": { "type": "mouse", "scroll": "right" },
+    "naga_top_front": { "type": "scroll_mode_toggle" },
+    "naga_top_back": { "type": "next_profile" },
+    "naga_edge_front": { "type": "dpi_up" },
+    "naga_edge_back": { "type": "dpi_down" }
+  },
+  "lighting": { "effect": "spectrum", "brightness": 100 },
+  "performance": { "dpi_stages": [800, 1600, 3200], "active_stage": 1, "poll_hz": 1000 },
+  "zones": {
+    "logo": { "effect": "none", "brightness": 100, "color": [162, 89, 255] },
+    "scroll": { "effect": "none", "brightness": 100, "color": [224, 90, 90] },
+    "grid": { "effect": "none", "brightness": 100 }
+  }
+}

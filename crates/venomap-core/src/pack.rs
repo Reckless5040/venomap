@@ -25,10 +25,21 @@ pub const DEVICE_DEFAULT_IDS: [&str; 3] = [
     "naga-v3-pro-default",
 ];
 
+/// Game profiles for the mice. Like the rest of the pack, they can be
+/// reverted but not deleted.
+pub const DEVICE_GAME_IDS: [&str; 3] = [
+    "naga-world-of-warcraft",
+    "naga-v3-pro-world-of-warcraft",
+    "naga-v3-pro-path-of-exile-2",
+];
+
 /// Every shipped profile: the Tartarus pack in pack order, then the other
-/// devices' defaults.
+/// devices' defaults, then their game profiles.
 pub fn all_shipped_ids() -> impl Iterator<Item = &'static str> {
-    SHIPPED_IDS.into_iter().chain(DEVICE_DEFAULT_IDS)
+    SHIPPED_IDS
+        .into_iter()
+        .chain(DEVICE_DEFAULT_IDS)
+        .chain(DEVICE_GAME_IDS)
 }
 
 pub fn shipped_json(id: &str) -> Option<&'static str> {
@@ -36,6 +47,13 @@ pub fn shipped_json(id: &str) -> Option<&'static str> {
         "naga-default" => Some(include_str!("../profiles/naga-default.json")),
         "pro-click-v2-default" => Some(include_str!("../profiles/pro-click-v2-default.json")),
         "naga-v3-pro-default" => Some(include_str!("../profiles/naga-v3-pro-default.json")),
+        "naga-world-of-warcraft" => Some(include_str!("../profiles/naga-world-of-warcraft.json")),
+        "naga-v3-pro-world-of-warcraft" => Some(include_str!(
+            "../profiles/naga-v3-pro-world-of-warcraft.json"
+        )),
+        "naga-v3-pro-path-of-exile-2" => {
+            Some(include_str!("../profiles/naga-v3-pro-path-of-exile-2.json"))
+        }
         "default" => Some(include_str!("../profiles/default.json")),
         "dota-2" => Some(include_str!("../profiles/dota-2.json")),
         "world-of-warcraft" => Some(include_str!("../profiles/world-of-warcraft.json")),
@@ -150,6 +168,32 @@ mod tests {
             p.validate().unwrap();
             assert_eq!(p.id, id);
         }
+    }
+
+    #[test]
+    fn every_mouse_profile_validates_and_is_for_its_mouse_only() {
+        let expected = [
+            ("naga-default", DeviceModel::NagaLeftHanded),
+            ("pro-click-v2-default", DeviceModel::ProClickV2),
+            ("naga-v3-pro-default", DeviceModel::NagaV3Pro),
+            ("naga-world-of-warcraft", DeviceModel::NagaLeftHanded),
+            ("naga-v3-pro-world-of-warcraft", DeviceModel::NagaV3Pro),
+            ("naga-v3-pro-path-of-exile-2", DeviceModel::NagaV3Pro),
+        ];
+        let ids: Vec<_> = DEVICE_DEFAULT_IDS
+            .into_iter()
+            .chain(DEVICE_GAME_IDS)
+            .collect();
+        assert_eq!(ids, expected.map(|(id, _)| id));
+        for (id, model) in expected {
+            let p = shipped_profile(id).unwrap();
+            assert_eq!(p.id, id);
+            assert_eq!(p.device_models, vec![model], "{id}");
+        }
+        assert_eq!(
+            shipped_profile("naga-v3-pro-path-of-exile-2").unwrap().game,
+            GameId::PathOfExile2
+        );
     }
 
     // Razer's own layout: the left of a keyboard, arrows on the thumb pad.

@@ -1,0 +1,19 @@
+{
+  "id": "naga-world-of-warcraft",
+  "name": "World of Warcraft",
+  "game": "world-of-warcraft",
+  "device_models": ["naga-left-handed"],
+  "bindings": {
+    "naga_tilt_left": { "type": "mouse", "scroll": "left" },
+    "naga_tilt_right": { "type": "mouse", "scroll": "right" },
+    "naga_top_front": { "type": "dpi_up" },
+    "naga_top_back": { "type": "dpi_down" }
+  },
+  "lighting": { "effect": "spectrum", "brightness": 75, "color": [0, 255, 0] },
+  "performance": { "dpi_stages": [800, 1800, 3200], "active_stage": 1, "poll_hz": 1000 },
+  "zones": {
+    "logo": { "effect": "spectrum", "brightness": 75, "color": [0, 255, 0] },
+    "scroll": { "effect": "spectrum", "brightness": 75, "color": [0, 255, 0] },
+    "grid": { "effect": "spectrum", "brightness": 75, "color": [0, 255, 0] }
+  }
+}

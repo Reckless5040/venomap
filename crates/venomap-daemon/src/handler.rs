@@ -980,7 +980,7 @@ mod tests {
             .iter()
             .map(|row| row["id"].as_str().unwrap())
             .collect();
-        assert_eq!(ids, vec!["naga-default"]);
+        assert_eq!(ids, vec!["naga-default", "naga-world-of-warcraft"]);
         assert_eq!(
             handle_request(&mut st, Method::ApplyProfile, json!({ "id": "dota-2" }), 0),
             Err(ErrorCode::InvalidProfile),

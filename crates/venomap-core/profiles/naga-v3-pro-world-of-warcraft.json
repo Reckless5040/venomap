@@ -1,0 +1,27 @@
+{
+  "id": "naga-v3-pro-world-of-warcraft",
+  "name": "World of Warcraft",
+  "game": "world-of-warcraft",
+  "device_models": ["naga-v3-pro"],
+  "bindings": {
+    "naga_grid_01": { "type": "key", "key": "1", "modifiers": ["ctrl"] },
+    "naga_grid_02": { "type": "key", "key": "2", "modifiers": ["ctrl"] },
+    "naga_grid_03": { "type": "key", "key": "3", "modifiers": ["ctrl"] },
+    "naga_grid_04": { "type": "key", "key": "4", "modifiers": ["ctrl"] },
+    "naga_grid_05": { "type": "key", "key": "5", "modifiers": ["ctrl"] },
+    "naga_grid_06": { "type": "key", "key": "6", "modifiers": ["ctrl"] },
+    "naga_tilt_left": { "type": "mouse", "button": "back" },
+    "naga_tilt_right": { "type": "mouse", "button": "forward" },
+    "naga_top_front": { "type": "scroll_mode_toggle" },
+    "naga_top_back": { "type": "next_profile" },
+    "naga_edge_front": { "type": "dpi_up" },
+    "naga_edge_back": { "type": "dpi_down" }
+  },
+  "lighting": { "effect": "spectrum", "brightness": 100 },
+  "performance": { "dpi_stages": [800, 1600, 2400], "active_stage": 1, "poll_hz": 1000 },
+  "zones": {
+    "logo": { "effect": "none", "brightness": 94, "color": [138, 0, 179] },
+    "scroll": { "effect": "none", "brightness": 100, "color": [232, 0, 0] },
+    "grid": { "effect": "none", "brightness": 100, "color": [0, 178, 82] }
+  }
+}
