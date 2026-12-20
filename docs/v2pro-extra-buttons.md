@@ -1,8 +1,8 @@
 # Tartarus V2 Pro thumb buttons
 
 Recorded on 2026-11-27 from a real V2 Pro (`1532:02eb`), with OpenRazer's
-`razerkbd` (PR #2980 build) bound, using `tools/v2pro_capture.py`. The raw
-logs are in `docs/v2pro-captures/`.
+`razerkbd` (PR #2980 build) bound, using the script that became
+`tools/capture.py`. The raw logs are not in this repository.
 
 The pad has no onboard profile or lighting button. Thumbs 2 and 3 handle
 onboard profile and keymap switching, and lighting is done in software.

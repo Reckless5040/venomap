@@ -42,6 +42,8 @@ secrets/
 
 # Logs
 *.log
+# Device captures are documentation: docs/adding-a-device.md asks for them.
+!docs/captures/*.log
 
 # Agent / local notebooks (do not commit)
 MEMORY.md

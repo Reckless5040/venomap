@@ -1,0 +1,1180 @@
+# listening evdev /dev/input/event258 if01
+# listening evdev /dev/input/event259 if02
+# listening evdev /dev/input/event30 if00
+# listening hidraw /dev/hidraw17 if00
+# listening hidraw /dev/hidraw18 if01
+# listening hidraw /dev/hidraw20 if02
+# listening hidraw /dev/hidraw22 if03
+   8.459 if01 hidraw 05 02 0c 80 0c 80 00 00 00 00 00 00 00 00 00 00
+   9.425 if01 hidraw 05 02 06 40 06 40 00 00 00 00 00 00 00 00 00 00
+  11.137 if00 event30 REL REL_HWHEEL -1
+  11.137 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.157 if00 event30 REL REL_HWHEEL -1
+  11.157 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.177 if00 event30 REL REL_HWHEEL -1
+  11.177 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.197 if00 event30 REL REL_HWHEEL -1
+  11.197 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.217 if00 event30 REL REL_HWHEEL -1
+  11.217 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.237 if00 event30 REL REL_HWHEEL -1
+  11.237 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.257 if00 event30 REL REL_HWHEEL -1
+  11.257 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.277 if00 event30 REL REL_HWHEEL -1
+  11.277 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.297 if00 event30 REL REL_HWHEEL -1
+  11.297 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.317 if00 event30 REL REL_HWHEEL -1
+  11.317 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.337 if00 event30 REL REL_HWHEEL -1
+  11.337 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.357 if00 event30 REL REL_HWHEEL -1
+  11.357 if00 event30 REL REL_HWHEEL_HI_RES -120
+  11.377 if00 event30 REL REL_HWHEEL -1
+  11.377 if00 event30 REL REL_HWHEEL_HI_RES -120
+  12.052 if00 event30 REL REL_HWHEEL 1
+  12.052 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.072 if00 event30 REL REL_HWHEEL 1
+  12.072 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.092 if00 event30 REL REL_HWHEEL 1
+  12.092 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.112 if00 event30 REL REL_HWHEEL 1
+  12.112 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.132 if00 event30 REL REL_HWHEEL 1
+  12.132 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.153 if00 event30 REL REL_HWHEEL 1
+  12.153 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.172 if00 event30 REL REL_HWHEEL 1
+  12.172 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.192 if00 event30 REL REL_HWHEEL 1
+  12.192 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.212 if00 event30 REL REL_HWHEEL 1
+  12.212 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.232 if00 event30 REL REL_HWHEEL 1
+  12.232 if00 event30 REL REL_HWHEEL_HI_RES 120
+  12.736 if00 hidraw 04 00 00 00 00 00 00 00
+  12.736 if00 event30 MSC 0x4 589827
+  12.736 if00 event30 KEY 0x112 1
+  12.743 if00 hidraw 04 00 00 00 ff ff 00 00
+  12.925 if00 event30 MSC 0x4 589827
+  12.925 if00 event30 KEY 0x112 0
+  14.942 if01 hidraw 05 39 01 00 00 00 00 00 00 00 00 00 00 00 00 00
+  17.053 if02 hidraw 00 00 1e 00 00 00 00 00
+  17.053 if02 event259 MSC 0x4 458782
+  17.053 if02 event259 KEY 0x2 1
+  17.289 if02 hidraw 00 00 00 00 00 00 00 00
+  17.289 if02 event259 MSC 0x4 458782
+  17.289 if02 event259 KEY 0x2 0
+  17.596 if02 hidraw 00 00 1f 00 00 00 00 00
+  17.596 if02 event259 MSC 0x4 458783
+  17.596 if02 event259 KEY 0x3 1
+  17.740 if02 hidraw 00 00 00 00 00 00 00 00
+  17.740 if02 event259 MSC 0x4 458783
+  17.740 if02 event259 KEY 0x3 0
+  18.656 if02 hidraw 00 00 20 00 00 00 00 00
+  18.656 if02 event259 MSC 0x4 458784
+  18.656 if02 event259 KEY 0x4 1
+  18.784 if02 hidraw 00 00 00 00 00 00 00 00
+  18.784 if02 event259 MSC 0x4 458784
+  18.784 if02 event259 KEY 0x4 0
+  19.347 if02 event259 MSC 0x4 458785
+  19.347 if02 event259 KEY 0x5 1
+  19.347 if02 hidraw 00 00 21 00 00 00 00 00
+  19.476 if02 event259 MSC 0x4 458785
+  19.476 if02 event259 KEY 0x5 0
+  19.476 if02 hidraw 00 00 00 00 00 00 00 00
+  19.824 if02 hidraw 00 00 22 00 00 00 00 00
+  19.824 if02 event259 MSC 0x4 458786
+  19.824 if02 event259 KEY 0x6 1
+  19.996 if02 hidraw 00 00 00 00 00 00 00 00
+  19.996 if02 event259 MSC 0x4 458786
+  19.996 if02 event259 KEY 0x6 0
+  20.191 if02 event259 MSC 0x4 458787
+  20.191 if02 event259 KEY 0x7 1
+  20.191 if02 hidraw 00 00 23 00 00 00 00 00
+  20.328 if02 hidraw 00 00 00 00 00 00 00 00
+  20.328 if02 event259 MSC 0x4 458787
+  20.328 if02 event259 KEY 0x7 0
+  20.865 if02 hidraw 00 00 24 00 00 00 00 00
+  20.865 if02 event259 MSC 0x4 458788
+  20.865 if02 event259 KEY 0x8 1
+  20.962 if02 event259 MSC 0x4 458788
+  20.962 if02 event259 KEY 0x8 0
+  20.962 if02 hidraw 00 00 00 00 00 00 00 00
+  21.141 if02 hidraw 00 00 25 00 00 00 00 00
+  21.141 if02 event259 MSC 0x4 458789
+  21.141 if02 event259 KEY 0x9 1
+  21.258 if02 event259 MSC 0x4 458789
+  21.258 if02 event259 KEY 0x9 0
+  21.258 if02 hidraw 00 00 00 00 00 00 00 00
+  21.448 if02 hidraw 00 00 26 00 00 00 00 00
+  21.448 if02 event259 MSC 0x4 458790
+  21.448 if02 event259 KEY 0xa 1
+  21.549 if02 event259 MSC 0x4 458790
+  21.549 if02 event259 KEY 0xa 0
+  21.549 if02 hidraw 00 00 00 00 00 00 00 00
+  21.997 if02 hidraw 00 00 27 00 00 00 00 00
+  21.997 if02 event259 MSC 0x4 458791
+  21.997 if02 event259 KEY 0xb 1
+  22.116 if02 hidraw 00 00 00 00 00 00 00 00
+  22.116 if02 event259 MSC 0x4 458791
+  22.116 if02 event259 KEY 0xb 0
+  22.393 if02 hidraw 00 00 2d 00 00 00 00 00
+  22.393 if02 event259 MSC 0x4 458797
+  22.393 if02 event259 KEY 0xc 1
+  22.507 if02 hidraw 00 00 00 00 00 00 00 00
+  22.507 if02 event259 MSC 0x4 458797
+  22.507 if02 event259 KEY 0xc 0
+  22.901 if02 hidraw 00 00 2e 00 00 00 00 00
+  22.901 if02 event259 MSC 0x4 458798
+  22.901 if02 event259 KEY 0xd 1
+  23.114 if02 event259 MSC 0x4 458798
+  23.114 if02 event259 KEY 0xd 0
+  23.114 if02 hidraw 00 00 00 00 00 00 00 00
+  37.560 if00 event30 REL REL_WHEEL -1
+  37.560 if00 event30 REL REL_WHEEL_HI_RES -120
+  38.272 if00 event30 REL REL_WHEEL -1
+  38.272 if00 event30 REL REL_WHEEL_HI_RES -120
+  45.601 if00 hidraw 01 00 00 00 00 00 00 00
+  45.601 if00 event30 MSC 0x4 589825
+  45.601 if00 event30 KEY 0x110 1
+  45.605 if00 hidraw 01 00 00 00 01 00 00 00
+  45.607 if00 hidraw 01 00 00 00 00 00 01 00
+  45.629 if00 hidraw 01 00 00 00 01 00 00 00
+  45.692 if00 event30 MSC 0x4 589825
+  45.692 if00 event30 KEY 0x110 0
+  47.114 if00 hidraw 01 00 00 00 00 00 00 00
+  47.114 if00 event30 MSC 0x4 589825
+  47.114 if00 event30 KEY 0x110 1
+  47.139 if00 hidraw 01 00 00 00 01 00 00 00
+  47.153 if00 hidraw 01 00 00 00 01 00 00 00
+  47.168 if00 hidraw 01 00 00 00 00 00 01 00
+  47.195 if00 event30 MSC 0x4 589825
+  47.195 if00 event30 KEY 0x110 0
+  47.295 if00 event30 REL REL_WHEEL -1
+  47.295 if00 event30 REL REL_WHEEL_HI_RES -120
+  47.936 if00 event30 REL REL_WHEEL -1
+  47.936 if00 event30 REL REL_WHEEL_HI_RES -120
+  48.020 if00 event30 REL REL_WHEEL -1
+  48.020 if00 event30 REL REL_WHEEL_HI_RES -120
+  48.090 if00 event30 REL REL_WHEEL -1
+  48.090 if00 event30 REL REL_WHEEL_HI_RES -120
+  48.645 if00 hidraw 01 00 00 00 00 00 00 00
+  48.645 if00 event30 MSC 0x4 589825
+  48.645 if00 event30 KEY 0x110 1
+  48.717 if00 event30 MSC 0x4 589825
+  48.717 if00 event30 KEY 0x110 0
+  49.204 if00 hidraw 01 00 00 00 00 00 00 00
+  49.204 if00 event30 MSC 0x4 589825
+  49.204 if00 event30 KEY 0x110 1
+  49.236 if00 hidraw 01 00 00 00 01 00 00 00
+  49.283 if00 event30 MSC 0x4 589825
+  49.283 if00 event30 KEY 0x110 0
+  51.814 if00 event30 REL REL_WHEEL 1
+  51.814 if00 event30 REL REL_WHEEL_HI_RES 120
+  53.145 if00 event30 REL REL_WHEEL -1
+  53.145 if00 event30 REL REL_WHEEL_HI_RES -120
+  56.982 if00 event30 REL REL_WHEEL -1
+  56.982 if00 event30 REL REL_WHEEL_HI_RES -120
+  59.478 if00 event30 REL REL_WHEEL -1
+  59.478 if00 event30 REL REL_WHEEL_HI_RES -120
+  59.591 if00 event30 REL REL_WHEEL 1
+  59.591 if00 event30 REL REL_WHEEL_HI_RES 120
+  59.683 if00 event30 REL REL_WHEEL 1
+  59.683 if00 event30 REL REL_WHEEL_HI_RES 120
+  60.077 if00 event30 REL REL_WHEEL 1
+  60.077 if00 event30 REL REL_WHEEL_HI_RES 120
+  60.244 if00 event30 REL REL_WHEEL 1
+  60.244 if00 event30 REL REL_WHEEL_HI_RES 120
+  60.604 if00 event30 REL REL_WHEEL 1
+  60.604 if00 event30 REL REL_WHEEL_HI_RES 120
+  60.752 if00 hidraw 01 00 00 00 00 00 00 00
+  60.752 if00 event30 MSC 0x4 589825
+  60.752 if00 event30 KEY 0x110 1
+  60.790 if00 event30 REL REL_WHEEL 1
+  60.790 if00 event30 REL REL_WHEEL_HI_RES 120
+  60.790 if00 hidraw 01 00 00 01 00 00 00 00
+  60.857 if00 event30 MSC 0x4 589825
+  60.857 if00 event30 KEY 0x110 0
+  63.747 if00 event30 REL REL_WHEEL 1
+  63.747 if00 event30 REL REL_WHEEL_HI_RES 120
+  64.746 if00 event30 REL REL_WHEEL 1
+  64.746 if00 event30 REL REL_WHEEL_HI_RES 120
+  65.082 if00 hidraw 01 00 00 00 00 00 00 00
+  65.082 if00 event30 MSC 0x4 589825
+  65.082 if00 event30 KEY 0x110 1
+  65.216 if00 event30 MSC 0x4 589825
+  65.216 if00 event30 KEY 0x110 0
+  67.088 if00 event30 REL REL_WHEEL 1
+  67.088 if00 event30 REL REL_WHEEL_HI_RES 120
+  69.890 if00 event30 REL REL_WHEEL -1
+  69.890 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.157 if00 event30 REL REL_WHEEL 1
+  70.157 if00 event30 REL REL_WHEEL_HI_RES 120
+  70.575 if00 event30 REL REL_WHEEL -1
+  70.575 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.601 if00 event30 REL REL_WHEEL -1
+  70.601 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.624 if00 event30 REL REL_WHEEL -1
+  70.624 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.650 if00 event30 REL REL_WHEEL -1
+  70.650 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.676 if00 event30 REL REL_WHEEL -1
+  70.676 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.700 if00 event30 REL REL_WHEEL -1
+  70.700 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.730 if00 event30 REL REL_WHEEL -1
+  70.730 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.756 if00 event30 REL REL_WHEEL -1
+  70.756 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.786 if00 event30 REL REL_WHEEL -1
+  70.786 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.818 if00 event30 REL REL_WHEEL -1
+  70.818 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.850 if00 event30 REL REL_WHEEL -1
+  70.850 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.882 if00 event30 REL REL_WHEEL -1
+  70.882 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.916 if00 event30 REL REL_WHEEL -1
+  70.916 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.952 if00 event30 REL REL_WHEEL -1
+  70.952 if00 event30 REL REL_WHEEL_HI_RES -120
+  70.990 if00 event30 REL REL_WHEEL -1
+  70.990 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.032 if00 event30 REL REL_WHEEL -1
+  71.032 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.074 if00 event30 REL REL_WHEEL -1
+  71.074 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.118 if00 event30 REL REL_WHEEL -1
+  71.118 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.165 if00 event30 REL REL_WHEEL -1
+  71.165 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.215 if00 event30 REL REL_WHEEL -1
+  71.215 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.268 if00 event30 REL REL_WHEEL -1
+  71.268 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.328 if00 event30 REL REL_WHEEL -1
+  71.328 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.396 if00 event30 REL REL_WHEEL -1
+  71.396 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.476 if00 event30 REL REL_WHEEL -1
+  71.476 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.570 if00 event30 REL REL_WHEEL -1
+  71.570 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.704 if00 event30 REL REL_WHEEL -1
+  71.704 if00 event30 REL REL_WHEEL_HI_RES -120
+  71.736 if00 event30 REL REL_WHEEL 1
+  71.736 if00 event30 REL REL_WHEEL_HI_RES 120
+  71.752 if00 event30 REL REL_WHEEL 1
+  71.752 if00 event30 REL REL_WHEEL_HI_RES 120
+  71.772 if00 event30 REL REL_WHEEL 1
+  71.772 if00 event30 REL REL_WHEEL_HI_RES 120
+  71.800 if00 event30 REL REL_WHEEL 1
+  71.800 if00 event30 REL REL_WHEEL_HI_RES 120
+  71.826 if00 event30 REL REL_WHEEL 1
+  71.826 if00 event30 REL REL_WHEEL_HI_RES 120
+  71.888 if00 event30 REL REL_WHEEL 1
+  71.888 if00 event30 REL REL_WHEEL_HI_RES 120
+  72.674 if00 hidraw 01 00 00 00 00 00 00 00
+  72.674 if00 event30 MSC 0x4 589825
+  72.674 if00 event30 KEY 0x110 1
+  72.681 if00 hidraw 01 00 00 00 01 00 00 00
+  72.780 if00 event30 MSC 0x4 589825
+  72.780 if00 event30 KEY 0x110 0
+  72.977 if00 event30 REL REL_WHEEL -1
+  72.977 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.000 if00 event30 REL REL_WHEEL -1
+  73.000 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.044 if00 event30 REL REL_WHEEL -1
+  73.044 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.094 if00 event30 REL REL_WHEEL -1
+  73.094 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.146 if00 event30 REL REL_WHEEL -1
+  73.146 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.204 if00 event30 REL REL_WHEEL -1
+  73.204 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.268 if00 event30 REL REL_WHEEL -1
+  73.268 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.336 if00 event30 REL REL_WHEEL -1
+  73.336 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.430 if00 event30 REL REL_WHEEL -1
+  73.430 if00 event30 REL REL_WHEEL_HI_RES -120
+  73.586 if00 event30 REL REL_WHEEL -1
+  73.586 if00 event30 REL REL_WHEEL_HI_RES -120
+  83.136 if00 event30 REL REL_WHEEL -1
+  83.136 if00 event30 REL REL_WHEEL_HI_RES -120
+  83.214 if00 event30 REL REL_WHEEL -1
+  83.214 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.236 if00 event30 REL REL_WHEEL -1
+  84.236 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.322 if00 event30 REL REL_WHEEL -1
+  84.322 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.359 if00 event30 REL REL_WHEEL -1
+  84.359 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.407 if00 event30 REL REL_WHEEL -1
+  84.407 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.571 if00 event30 REL REL_WHEEL 1
+  84.571 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.599 if00 event30 REL REL_WHEEL 1
+  84.599 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.631 if00 event30 REL REL_WHEEL 1
+  84.631 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.667 if00 event30 REL REL_WHEEL 1
+  84.667 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.699 if00 event30 REL REL_WHEEL 1
+  84.699 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.778 if00 event30 REL REL_WHEEL 1
+  84.778 if00 event30 REL REL_WHEEL_HI_RES 120
+  84.872 if00 event30 REL REL_WHEEL -1
+  84.872 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.882 if00 event30 REL REL_WHEEL -1
+  84.882 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.893 if00 event30 REL REL_WHEEL -1
+  84.893 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.904 if00 event30 REL REL_WHEEL -1
+  84.904 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.918 if00 event30 REL REL_WHEEL -1
+  84.918 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.939 if00 event30 REL REL_WHEEL -1
+  84.939 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.963 if00 event30 REL REL_WHEEL -1
+  84.963 if00 event30 REL REL_WHEEL_HI_RES -120
+  84.985 if00 event30 REL REL_WHEEL -1
+  84.985 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.005 if00 event30 REL REL_WHEEL -1
+  85.005 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.027 if00 event30 REL REL_WHEEL -1
+  85.027 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.051 if00 event30 REL REL_WHEEL -1
+  85.051 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.072 if00 event30 REL REL_WHEEL -1
+  85.072 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.098 if00 event30 REL REL_WHEEL -1
+  85.098 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.122 if00 event30 REL REL_WHEEL -1
+  85.122 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.148 if00 event30 REL REL_WHEEL -1
+  85.148 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.174 if00 event30 REL REL_WHEEL -1
+  85.174 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.204 if00 event30 REL REL_WHEEL -1
+  85.204 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.232 if00 event30 REL REL_WHEEL -1
+  85.232 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.265 if00 event30 REL REL_WHEEL -1
+  85.265 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.308 if00 event30 REL REL_WHEEL -1
+  85.308 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.336 if00 event30 REL REL_WHEEL -1
+  85.336 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.376 if00 event30 REL REL_WHEEL -1
+  85.376 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.417 if00 event30 REL REL_WHEEL -1
+  85.417 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.463 if00 event30 REL REL_WHEEL -1
+  85.463 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.516 if00 event30 REL REL_WHEEL -1
+  85.516 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.578 if00 event30 REL REL_WHEEL -1
+  85.578 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.656 if00 event30 REL REL_WHEEL -1
+  85.656 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.776 if00 event30 REL REL_WHEEL 1
+  85.776 if00 event30 REL REL_WHEEL_HI_RES 120
+  85.790 if00 event30 REL REL_WHEEL 1
+  85.790 if00 event30 REL REL_WHEEL_HI_RES 120
+  85.818 if00 event30 REL REL_WHEEL 1
+  85.818 if00 event30 REL REL_WHEEL_HI_RES 120
+  85.874 if00 event30 REL REL_WHEEL -1
+  85.874 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.898 if00 event30 REL REL_WHEEL -1
+  85.898 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.924 if00 event30 REL REL_WHEEL -1
+  85.924 if00 event30 REL REL_WHEEL_HI_RES -120
+  85.968 if00 event30 REL REL_WHEEL -1
+  85.968 if00 event30 REL REL_WHEEL_HI_RES -120
+  86.033 if00 event30 REL REL_WHEEL -1
+  86.033 if00 event30 REL REL_WHEEL_HI_RES -120
+  86.078 if00 event30 REL REL_WHEEL -1
+  86.078 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.124 if00 event30 REL REL_WHEEL -1
+  87.124 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.255 if00 event30 REL REL_WHEEL -1
+  87.255 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.322 if00 event30 REL REL_WHEEL -1
+  87.322 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.380 if00 event30 REL REL_WHEEL -1
+  87.380 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.424 if00 event30 REL REL_WHEEL -1
+  87.424 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.464 if00 event30 REL REL_WHEEL -1
+  87.464 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.490 if00 event30 REL REL_WHEEL -1
+  87.490 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.516 if00 event30 REL REL_WHEEL -1
+  87.516 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.540 if00 event30 REL REL_WHEEL -1
+  87.540 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.568 if00 event30 REL REL_WHEEL -1
+  87.568 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.596 if00 event30 REL REL_WHEEL -1
+  87.596 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.624 if00 event30 REL REL_WHEEL -1
+  87.624 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.652 if00 event30 REL REL_WHEEL -1
+  87.652 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.682 if00 event30 REL REL_WHEEL -1
+  87.682 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.712 if00 event30 REL REL_WHEEL -1
+  87.712 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.742 if00 event30 REL REL_WHEEL -1
+  87.742 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.776 if00 event30 REL REL_WHEEL -1
+  87.776 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.810 if00 event30 REL REL_WHEEL -1
+  87.810 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.844 if00 event30 REL REL_WHEEL -1
+  87.844 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.882 if00 event30 REL REL_WHEEL -1
+  87.882 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.918 if00 event30 REL REL_WHEEL -1
+  87.918 if00 event30 REL REL_WHEEL_HI_RES -120
+  87.956 if00 event30 REL REL_WHEEL -1
+  87.956 if00 event30 REL REL_WHEEL_HI_RES -120
+  88.000 if00 event30 REL REL_WHEEL -1
+  88.000 if00 event30 REL REL_WHEEL_HI_RES -120
+  88.077 if01 hidraw 05 39 02 00 00 00 00 00 00 00 00 00 00 00 00 00
+  88.708 if00 event30 REL REL_WHEEL -1
+  88.708 if00 event30 REL REL_WHEEL_HI_RES -120
+  88.736 if00 event30 REL REL_WHEEL -1
+  88.736 if00 event30 REL REL_WHEEL_HI_RES -120
+  88.768 if00 event30 REL REL_WHEEL -1
+  88.768 if00 event30 REL REL_WHEEL_HI_RES -120
+  88.802 if00 event30 REL REL_WHEEL -1
+  88.802 if00 event30 REL REL_WHEEL_HI_RES -120
+  95.627 if00 event30 REL REL_WHEEL 1
+  95.627 if00 event30 REL REL_WHEEL_HI_RES 120
+  95.634 if00 event30 REL REL_WHEEL 1
+  95.634 if00 event30 REL REL_WHEEL_HI_RES 120
+  96.075 if00 event30 REL REL_WHEEL -1
+  96.075 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.173 if00 event30 REL REL_WHEEL -1
+  96.173 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.411 if00 event30 REL REL_WHEEL -1
+  96.411 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.435 if00 event30 REL REL_WHEEL -1
+  96.435 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.463 if00 event30 REL REL_WHEEL -1
+  96.463 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.501 if00 event30 REL REL_WHEEL -1
+  96.501 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.593 if00 event30 REL REL_WHEEL -1
+  96.593 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.832 if00 event30 REL REL_WHEEL -1
+  96.832 if00 event30 REL REL_WHEEL_HI_RES -120
+  96.882 if00 event30 REL REL_WHEEL -1
+  96.882 if00 event30 REL REL_WHEEL_HI_RES -120
+  98.192 if00 event30 REL REL_WHEEL 1
+  98.192 if00 event30 REL REL_WHEEL_HI_RES 120
+ 100.726 if00 hidraw 01 00 00 00 00 00 00 00
+ 100.726 if00 event30 MSC 0x4 589825
+ 100.726 if00 event30 KEY 0x110 1
+ 100.784 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.863 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.866 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.871 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.874 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.878 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.882 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.886 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.887 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.888 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.892 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.895 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.897 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.900 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.903 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.906 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.907 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.909 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.911 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.914 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.916 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.917 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.919 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.921 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.924 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.926 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.929 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.931 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.932 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.933 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.935 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.937 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.938 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.940 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.942 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.944 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.945 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.947 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.949 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.950 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.952 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.953 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.955 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.956 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.958 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.959 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.960 if00 hidraw 01 00 00 00 00 00 01 00
+ 100.961 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.962 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.964 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.965 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.966 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.967 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.969 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.970 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.971 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.972 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.974 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.975 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.976 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.977 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.978 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.980 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.981 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.982 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.983 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.984 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.985 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.986 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.987 if00 hidraw 01 00 00 00 ff ff 01 00
+ 100.988 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.989 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.990 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.991 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.993 if00 hidraw 01 00 00 00 fe ff 01 00
+ 100.994 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.995 if00 hidraw 01 00 00 00 ff ff 00 00
+ 100.997 if00 hidraw 01 00 00 00 fe ff 00 00
+ 100.999 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.000 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.001 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.003 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.004 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.005 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.006 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.007 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.008 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.009 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.011 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.012 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.013 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.014 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.015 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.016 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.017 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.018 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.019 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.020 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.021 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.022 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.023 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.024 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.025 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.026 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.027 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.028 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.029 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.030 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.031 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.032 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.033 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.034 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.035 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.036 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.037 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.038 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.039 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.040 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.041 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.042 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.043 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.044 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.045 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.046 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.047 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.048 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.049 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.050 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.051 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.052 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.053 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.054 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.055 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.056 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.057 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.058 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.059 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.060 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.061 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.062 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.064 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.065 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.066 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.067 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.068 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.069 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.070 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.071 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.072 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.073 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.074 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.076 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.077 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.078 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.079 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.080 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.081 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.082 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.083 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.085 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.087 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.088 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.089 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.090 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.091 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.092 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.093 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.094 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.095 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.096 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.097 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.098 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.099 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.100 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.101 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.102 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.103 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.104 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.105 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.106 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.107 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.108 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.109 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.110 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.111 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.112 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.113 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.114 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.115 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.117 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.118 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.119 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.120 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.121 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.122 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.123 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.124 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.125 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.126 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.127 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.128 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.129 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.130 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.131 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.132 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.133 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.134 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.135 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.136 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.137 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.138 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.139 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.140 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.141 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.142 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.143 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.144 if00 hidraw 01 00 00 00 fe ff ff ff
+ 101.145 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.146 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.147 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.148 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.149 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.150 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.151 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.152 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.153 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.154 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.155 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.156 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.157 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.158 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.159 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.160 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.161 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.162 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.163 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.164 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.165 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.166 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.167 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.168 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.169 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.170 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.171 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.172 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.173 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.174 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.175 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.176 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.177 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.178 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.179 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.180 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.181 if00 hidraw 01 00 00 00 fe ff 01 00
+ 101.182 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.183 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.184 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.185 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.186 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.187 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.188 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.189 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.190 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.191 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.192 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.193 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.194 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.195 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.196 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.197 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.198 if00 hidraw 01 00 00 00 fe ff 00 00
+ 101.199 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.200 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.201 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.202 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.203 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.204 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.205 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.206 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.207 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.209 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.210 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.211 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.212 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.213 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.215 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.216 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.217 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.219 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.220 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.221 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.222 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.224 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.226 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.228 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.230 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.233 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.236 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.238 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.240 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.247 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.337 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.349 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.363 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.369 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.374 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.379 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.382 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.384 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.387 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.390 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.394 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.397 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.402 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.406 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.413 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.414 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.420 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.421 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.426 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.428 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.433 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.438 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.446 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.449 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.452 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.456 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.457 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.460 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.461 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.464 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.465 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.467 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.469 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.470 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.473 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.476 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.479 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.481 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.482 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.484 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.485 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.487 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.490 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.491 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.496 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.497 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.502 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.520 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.557 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.570 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.573 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.578 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.585 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.586 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.591 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.596 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.597 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.600 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.603 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.607 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.610 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.612 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.621 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.632 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.640 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.643 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.645 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.652 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.662 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.664 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.671 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.677 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.679 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.681 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.685 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.686 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.688 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.693 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.697 if00 hidraw 01 00 00 00 00 00 ff ff
+ 101.699 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.707 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.713 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.719 if00 hidraw 01 00 00 00 ff ff ff ff
+ 101.724 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.736 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.761 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.781 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.788 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.795 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.800 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.806 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.810 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.814 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.818 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.821 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.824 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.828 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.832 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.838 if00 hidraw 01 00 00 00 ff ff 01 00
+ 101.845 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.852 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.858 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.943 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.957 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.967 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.968 if00 hidraw 01 00 00 00 00 00 01 00
+ 101.977 if00 hidraw 01 00 00 00 ff ff 00 00
+ 101.989 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.035 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.063 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.064 if00 hidraw 01 00 00 00 00 00 01 00
+ 102.071 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.078 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.085 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.091 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.097 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.104 if00 hidraw 01 00 00 00 ff ff 00 00
+ 102.388 if00 event30 MSC 0x4 589825
+ 102.388 if00 event30 KEY 0x110 0
+ 103.069 if00 hidraw 02 00 00 00 00 00 00 00
+ 103.069 if00 event30 MSC 0x4 589826
+ 103.069 if00 event30 KEY 0x111 1
+ 103.154 if00 event30 MSC 0x4 589826
+ 103.154 if00 event30 KEY 0x111 0
+ 106.550 if00 event30 MSC 0x4 589825
+ 106.550 if00 event30 KEY 0x110 1
+ 106.550 if00 hidraw 01 00 00 00 00 00 00 00
+ 106.632 if00 event30 MSC 0x4 589825
+ 106.632 if00 event30 KEY 0x110 0
+ 117.164 if02 hidraw 00 00 00 00 00 00 00 00
+ 117.165 if02 hidraw 00 00 00 00 00 00 00 00
+ 117.167 if01 hidraw 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 117.415 if01 hidraw 05 0e 03 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 118.641 if00 event30 REL REL_WHEEL 1
+ 118.641 if00 event30 REL REL_WHEEL_HI_RES 120
+ 119.166 if00 event30 REL REL_WHEEL -1
+ 119.166 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.176 if00 event30 REL REL_WHEEL -1
+ 119.176 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.186 if00 event30 REL REL_WHEEL -1
+ 119.186 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.192 if00 event30 REL REL_WHEEL -1
+ 119.192 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.198 if00 event30 REL REL_WHEEL -1
+ 119.198 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.204 if00 event30 REL REL_WHEEL -1
+ 119.204 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.210 if00 event30 REL REL_WHEEL -1
+ 119.210 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.216 if00 event30 REL REL_WHEEL -1
+ 119.216 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.222 if00 event30 REL REL_WHEEL -1
+ 119.222 if00 event30 REL REL_WHEEL_HI_RES -120
+ 119.232 if00 event30 REL REL_WHEEL -1
+ 119.232 if00 event30 REL REL_WHEEL_HI_RES -120
+ 120.852 if00 hidraw 01 00 00 00 00 00 00 00
+ 120.852 if00 event30 MSC 0x4 589825
+ 120.852 if00 event30 KEY 0x110 1
+ 120.907 if00 event30 MSC 0x4 589825
+ 120.907 if00 event30 KEY 0x110 0
+ 129.902 if00 hidraw 01 00 00 00 00 00 00 00
+ 129.902 if00 event30 MSC 0x4 589825
+ 129.902 if00 event30 KEY 0x110 1
+ 130.006 if00 event30 MSC 0x4 589825
+ 130.006 if00 event30 KEY 0x110 0
+ 135.969 if00 hidraw 01 00 00 00 00 00 00 00
+ 135.969 if00 event30 MSC 0x4 589825
+ 135.969 if00 event30 KEY 0x110 1
+ 136.028 if00 event30 MSC 0x4 589825
+ 136.028 if00 event30 KEY 0x110 0
+ 139.077 if00 hidraw 01 00 00 00 00 00 00 00
+ 139.077 if00 event30 MSC 0x4 589825
+ 139.077 if00 event30 KEY 0x110 1
+ 139.096 if00 hidraw 01 00 00 00 01 00 00 00
+ 139.157 if00 event30 MSC 0x4 589825
+ 139.157 if00 event30 KEY 0x110 0
+ 147.542 if00 hidraw 01 00 00 00 00 00 00 00
+ 147.542 if00 event30 MSC 0x4 589825
+ 147.542 if00 event30 KEY 0x110 1
+ 147.799 if00 event30 MSC 0x4 589825
+ 147.799 if00 event30 KEY 0x110 0
+ 148.835 if00 hidraw 01 00 00 00 00 00 00 00
+ 148.835 if00 event30 MSC 0x4 589825
+ 148.835 if00 event30 KEY 0x110 1
+ 148.951 if00 event30 MSC 0x4 589825
+ 148.951 if00 event30 KEY 0x110 0
+ 152.663 if00 hidraw 01 00 00 00 00 00 00 00
+ 152.663 if00 event30 MSC 0x4 589825
+ 152.663 if00 event30 KEY 0x110 1
+ 152.750 if00 event30 MSC 0x4 589825
+ 152.750 if00 event30 KEY 0x110 0
+ 158.468 if01 hidraw 01 00 68 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 158.468 if01 event258 MSC 0x4 458856
+ 158.468 if01 event258 KEY 0xb7 1
+ 158.596 if01 event258 MSC 0x4 458856
+ 158.596 if01 event258 KEY 0xb7 0
+ 158.596 if01 hidraw 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 159.131 if01 event258 MSC 0x4 458857
+ 159.131 if01 event258 KEY 0xb8 1
+ 159.131 if01 hidraw 01 00 69 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 159.297 if01 hidraw 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 159.297 if01 event258 MSC 0x4 458857
+ 159.297 if01 event258 KEY 0xb8 0
+ 160.310 if00 event30 KEY 0xb9 1
+ 160.310 if00 hidraw 20 00 00 00 00 00 00 00
+ 160.313 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.322 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.336 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.338 if00 hidraw 20 00 00 00 00 00 ff ff
+ 160.341 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.347 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.351 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.355 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.358 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.361 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.364 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.366 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.368 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.370 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.372 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.374 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.376 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.378 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.380 if00 hidraw 20 00 00 00 fe ff 00 00
+ 160.382 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.384 if00 hidraw 20 00 00 00 fe ff ff ff
+ 160.386 if00 hidraw 20 00 00 00 fe ff 00 00
+ 160.388 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.390 if00 hidraw 20 00 00 00 fe ff 00 00
+ 160.392 if00 hidraw 20 00 00 00 fe ff ff ff
+ 160.394 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.396 if00 hidraw 20 00 00 00 fe ff 00 00
+ 160.398 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.400 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.402 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.404 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.406 if00 hidraw 20 00 00 00 ff ff ff ff
+ 160.408 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.410 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.412 if00 hidraw 20 00 00 00 00 00 ff ff
+ 160.414 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.418 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.420 if00 hidraw 20 00 00 00 00 00 ff ff
+ 160.426 if00 hidraw 20 00 00 00 ff ff 00 00
+ 160.476 if00 hidraw 20 00 00 00 00 00 ff ff
+ 160.480 if00 hidraw 20 00 00 00 01 00 00 00
+ 160.483 if00 event30 KEY 0xb9 0
+ 160.745 if00 event30 KEY 0xba 1
+ 160.745 if00 hidraw 40 00 00 00 00 00 ff ff
+ 160.748 if00 hidraw 40 00 00 00 ff ff 00 00
+ 160.762 if00 hidraw 40 00 00 00 01 00 00 00
+ 160.764 if00 hidraw 40 00 00 00 00 00 ff ff
+ 160.773 if00 hidraw 40 00 00 00 01 00 00 00
+ 160.781 if00 hidraw 40 00 00 00 00 00 ff ff
+ 160.793 if00 hidraw 40 00 00 00 ff ff 00 00
+ 160.795 if00 hidraw 40 00 00 00 00 00 ff ff
+ 160.800 if00 hidraw 40 00 00 00 ff ff ff ff
+ 160.806 if00 hidraw 40 00 00 00 ff ff ff ff
+ 160.929 if00 event30 KEY 0xba 0
+ 161.217 if00 event30 MSC 0x4 589827
+ 161.217 if00 event30 KEY 0x112 1
+ 161.217 if00 hidraw 04 00 00 00 00 00 00 00
+ 161.238 if00 event30 REL REL_WHEEL 1
+ 161.238 if00 event30 REL REL_WHEEL_HI_RES 120
+ 161.238 if00 hidraw 04 00 00 01 00 00 00 00
+ 161.440 if00 event30 MSC 0x4 589827
+ 161.440 if00 event30 KEY 0x112 0
+ 161.453 if00 event30 REL REL_WHEEL -1
+ 161.453 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.521 if00 event30 REL REL_WHEEL -1
+ 162.521 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.524 if00 event30 REL REL_WHEEL -1
+ 162.524 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.525 if00 event30 REL REL_WHEEL -1
+ 162.525 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.534 if00 event30 REL REL_WHEEL -1
+ 162.534 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.548 if00 event30 REL REL_WHEEL -1
+ 162.548 if00 event30 REL REL_WHEEL_HI_RES -120
+ 162.994 if01 hidraw 01 00 54 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 162.994 if01 event258 MSC 0x4 458836
+ 162.994 if01 event258 KEY 0x62 1
+ 163.118 if01 hidraw 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 163.118 if01 event258 MSC 0x4 458836
+ 163.118 if01 event258 KEY 0x62 0
+ 163.394 if01 hidraw 01 00 6d 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 163.394 if01 event258 MSC 0x4 458861
+ 163.394 if01 event258 KEY 0xbc 1
+ 163.576 if01 hidraw 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 163.576 if01 event258 MSC 0x4 458861
+ 163.576 if01 event258 KEY 0xbc 0
+ 164.148 if02 hidraw 00 00 1e 00 00 00 00 00
+ 164.148 if02 event259 MSC 0x4 458782
+ 164.148 if02 event259 KEY 0x2 1
+ 164.288 if02 hidraw 00 00 00 00 00 00 00 00
+ 164.288 if02 event259 MSC 0x4 458782
+ 164.288 if02 event259 KEY 0x2 0
+ 164.478 if02 hidraw 00 00 1f 00 00 00 00 00
+ 164.478 if02 event259 MSC 0x4 458783
+ 164.478 if02 event259 KEY 0x3 1
+ 164.612 if02 hidraw 00 00 00 00 00 00 00 00
+ 164.612 if02 event259 MSC 0x4 458783
+ 164.612 if02 event259 KEY 0x3 0
+ 164.795 if02 hidraw 00 00 20 00 00 00 00 00
+ 164.795 if02 event259 MSC 0x4 458784
+ 164.795 if02 event259 KEY 0x4 1
+ 164.876 if02 hidraw 00 00 00 00 00 00 00 00
+ 164.876 if02 event259 MSC 0x4 458784
+ 164.876 if02 event259 KEY 0x4 0
+ 165.258 if02 hidraw 00 00 21 00 00 00 00 00
+ 165.258 if02 event259 MSC 0x4 458785
+ 165.258 if02 event259 KEY 0x5 1
+ 165.381 if02 event259 MSC 0x4 458785
+ 165.381 if02 event259 KEY 0x5 0
+ 165.381 if02 hidraw 00 00 00 00 00 00 00 00
+ 165.585 if02 event259 MSC 0x4 458786
+ 165.585 if02 event259 KEY 0x6 1
+ 165.585 if02 hidraw 00 00 22 00 00 00 00 00
+ 165.749 if02 hidraw 00 00 00 00 00 00 00 00
+ 165.749 if02 event259 MSC 0x4 458786
+ 165.749 if02 event259 KEY 0x6 0
+ 165.926 if02 event259 MSC 0x4 458787
+ 165.926 if02 event259 KEY 0x7 1
+ 165.926 if02 hidraw 00 00 23 00 00 00 00 00
+ 166.049 if02 hidraw 00 00 00 00 00 00 00 00
+ 166.049 if02 event259 MSC 0x4 458787
+ 166.049 if02 event259 KEY 0x7 0
+ 166.431 if02 hidraw 00 00 24 00 00 00 00 00
+ 166.431 if02 event259 MSC 0x4 458788
+ 166.431 if02 event259 KEY 0x8 1
+ 166.604 if02 hidraw 00 00 00 00 00 00 00 00
+ 166.604 if02 event259 MSC 0x4 458788
+ 166.604 if02 event259 KEY 0x8 0
+ 166.760 if02 hidraw 00 00 25 00 00 00 00 00
+ 166.760 if02 event259 MSC 0x4 458789
+ 166.760 if02 event259 KEY 0x9 1
+ 166.869 if02 hidraw 00 00 00 00 00 00 00 00
+ 166.869 if02 event259 MSC 0x4 458789
+ 166.869 if02 event259 KEY 0x9 0
+ 167.071 if02 hidraw 00 00 26 00 00 00 00 00
+ 167.071 if02 event259 MSC 0x4 458790
+ 167.071 if02 event259 KEY 0xa 1
+ 167.224 if02 event259 MSC 0x4 458790
+ 167.224 if02 event259 KEY 0xa 0
+ 167.224 if02 hidraw 00 00 00 00 00 00 00 00
+ 167.940 if02 hidraw 00 00 27 00 00 00 00 00
+ 167.940 if02 event259 MSC 0x4 458791
+ 167.940 if02 event259 KEY 0xb 1
+ 168.058 if02 hidraw 00 00 00 00 00 00 00 00
+ 168.058 if02 event259 MSC 0x4 458791
+ 168.058 if02 event259 KEY 0xb 0
+ 168.261 if02 hidraw 00 00 2d 00 00 00 00 00
+ 168.261 if02 event259 MSC 0x4 458797
+ 168.261 if02 event259 KEY 0xc 1
+ 168.368 if02 hidraw 00 00 00 00 00 00 00 00
+ 168.368 if02 event259 MSC 0x4 458797
+ 168.368 if02 event259 KEY 0xc 0
+ 168.546 if02 hidraw 00 00 2e 00 00 00 00 00
+ 168.546 if02 event259 MSC 0x4 458798
+ 168.546 if02 event259 KEY 0xd 1
+ 168.640 if02 event259 MSC 0x4 458798
+ 168.640 if02 event259 KEY 0xd 0
+ 168.640 if02 hidraw 00 00 00 00 00 00 00 00
+ 177.052 if00 hidraw 01 00 00 00 00 00 00 00
+ 177.052 if00 event30 MSC 0x4 589825
+ 177.052 if00 event30 KEY 0x110 1
+ 177.097 if00 event30 MSC 0x4 589825
+ 177.097 if00 event30 KEY 0x110 0
+ 178.782 if00 hidraw 01 00 00 00 00 00 00 00
+ 178.782 if00 event30 MSC 0x4 589825
+ 178.782 if00 event30 KEY 0x110 1
+ 178.883 if00 event30 MSC 0x4 589825
+ 178.883 if00 event30 KEY 0x110 0
+ 179.568 if00 event30 REL REL_WHEEL 1
+ 179.568 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.571 if00 event30 REL REL_WHEEL 1
+ 179.571 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.572 if00 event30 REL REL_WHEEL 1
+ 179.572 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.573 if00 event30 REL REL_WHEEL 1
+ 179.573 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.574 if00 event30 REL REL_WHEEL 1
+ 179.574 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.577 if00 event30 REL REL_WHEEL 1
+ 179.577 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.585 if00 event30 REL REL_WHEEL 1
+ 179.585 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.593 if00 event30 REL REL_WHEEL 1
+ 179.593 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.603 if00 event30 REL REL_WHEEL 1
+ 179.603 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.613 if00 event30 REL REL_WHEEL 1
+ 179.613 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.627 if00 event30 REL REL_WHEEL 1
+ 179.627 if00 event30 REL REL_WHEEL_HI_RES 120
+ 179.651 if00 event30 REL REL_WHEEL 1
+ 179.651 if00 event30 REL REL_WHEEL_HI_RES 120

@@ -16,7 +16,7 @@ Press each button in turn. The log names the node (and its USB interface) each e
 - buttons that send nothing on evdev but change a byte on a hidraw node (the Naga's tilt),
 - whether the device needs OpenRazer's driver mode for some buttons to report on their own. Write `03 00` to its `device_mode` sysfs node and record again.
 
-Write the result up next to the capture, as `docs/button-map.md` did for the Naga in OpenNaga.
+Write the result up next to the capture, as `docs/captures/naga-v3-pro.md` does for the Naga V3 Pro.
 
 ## 2. Model and keys (`types.rs`)
 
