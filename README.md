@@ -13,7 +13,7 @@ Supported devices:
 | Pro Click V2 | `1532:00d0` wired, `1532:00d1` receiver | mouse: DPI, polling rate and lighting; buttons not remapped |
 | Naga V3 Pro (2-, 6- and 12-button side plates) | `1532:00e7` wired, `1532:00e8` receiver | mouse: swappable side plate (12, 6 or 2 buttons), wheel tilt, two buttons behind the wheel and two on the left click's edge, DPI, polling rate, lighting |
 
-![The Venomap window, showing the profile list on the left and the Tartarus V2 key pad in the middle](docs/screenshots/window-keys.png)
+![The Venomap window: the profile list on the left, the Tartarus V2 Pro in the middle, and what the selected key sends on the right](docs/screenshots/window-keys.png)
 
 Venomap remaps each device with its own profiles, the way Razer Synapse does on Windows, and sets lighting, DPI and polling rate through OpenRazer. Several devices can be connected at once: each keeps its own active profile, and the window switches between them from the header. If OpenRazer is not running, lighting falls back to OpenRGB for the keypads. With neither, remaps still work and the lighting controls stay off.
 
