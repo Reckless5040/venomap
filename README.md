@@ -19,7 +19,7 @@ Venomap remaps each device with its own profiles, the way Razer Synapse does on 
 
 Two processes make up the app. A tray daemon grabs the devices, plays the remaps, and talks to OpenRazer. A window, built with Qt 6 and QML, edits profiles and shows the device. Close the window and the daemon keeps remapping. Quit from the tray menu to stop it.
 
-Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus). Adding another device is described in `docs/adding-a-device.md`.
+Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus). Adding another device is described in `docs/adding-a-device.md`, which also has a prompt for doing it with an AI coding agent.
 
 Everything Venomap keeps is in `~/.config/venomap`: your profiles in `profiles/`, and which profile each device has active in `state.json`.
 
