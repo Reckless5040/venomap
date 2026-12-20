@@ -27,6 +27,19 @@ pub trait LightingClient {
     fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
         Err(ErrorCode::Lighting)
     }
+
+    /// Whether OpenRazer copies an effect set on one device to all of them,
+    /// or `None` when there is no OpenRazer to ask.
+    fn lighting_sync(&self) -> Option<bool> {
+        None
+    }
+
+    /// Turns that copying on or off, for every device, now and after
+    /// OpenRazer restarts.
+    fn set_lighting_sync(&mut self, on: bool) -> Result<(), ErrorCode> {
+        let _ = on;
+        Err(ErrorCode::Lighting)
+    }
 }
 
 pub struct NullLighting;
@@ -93,6 +106,15 @@ impl<P: LightingClient, F: LightingClient> LightingClient for LightingChain<P, F
 
     fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
         self.primary.toggle_scroll_mode()
+    }
+
+    // Effect sync is OpenRazer's own setting.
+    fn lighting_sync(&self) -> Option<bool> {
+        self.primary.lighting_sync()
+    }
+
+    fn set_lighting_sync(&mut self, on: bool) -> Result<(), ErrorCode> {
+        self.primary.set_lighting_sync(on)
     }
 }
 

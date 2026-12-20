@@ -25,6 +25,12 @@ pub struct AppStateFile {
     /// fresh start goes by.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub side_plates: BTreeMap<DeviceModel, SidePlate>,
+    /// Whether OpenRazer should copy lighting set on one device to all of
+    /// them, as last set in Venomap. Put back each time Venomap or
+    /// OpenRazer starts, so another app cannot change it for good. `None`
+    /// until the user sets it: OpenRazer's own setting is then left alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lighting_sync: Option<bool>,
 }
 
 /// Profiles live as `<id>.json`. One constant, used to write the path and to
@@ -218,6 +224,17 @@ pub fn write_side_plate(
 ) -> Result<(), ErrorCode> {
     let mut state = read_state(paths).unwrap_or_default();
     state.side_plates.insert(model, plate);
+    write_state(paths, &state)
+}
+
+/// The lighting sync the user last chose, if they ever did.
+pub fn read_lighting_sync(paths: &Paths) -> Option<bool> {
+    read_state(paths).ok().and_then(|state| state.lighting_sync)
+}
+
+pub fn write_lighting_sync(paths: &Paths, on: bool) -> Result<(), ErrorCode> {
+    let mut state = read_state(paths).unwrap_or_default();
+    state.lighting_sync = Some(on);
     write_state(paths, &state)
 }
 

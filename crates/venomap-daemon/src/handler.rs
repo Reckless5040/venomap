@@ -10,7 +10,8 @@ use venomap_core::record::{RecordOutcome, Recorder};
 use venomap_core::remap::RemapEngine;
 use venomap_core::store::{
     copy_on_apply, delete_user_profile, list_user_profile_ids, read_active_id, read_user_profile,
-    revert_to_shipped, write_active_id, write_profile, write_side_plate, write_stick_rotation,
+    revert_to_shipped, write_active_id, write_lighting_sync, write_profile, write_side_plate,
+    write_stick_rotation,
 };
 use venomap_core::types::{
     Action, DeviceModel, GameId, KeyId, KeyToken, Lighting, Modifier, MouseButton, MouseTarget,
@@ -119,6 +120,7 @@ pub fn handle_request<L: LightingClient>(
         Method::SetSidePlate => set_side_plate(state, &params),
         Method::SetPerformance => set_performance(state, &params),
         Method::SetZoneLighting => set_zone_lighting(state, &params),
+        Method::SetLightingSync => set_lighting_sync(state, &params),
         // The server answers this one; a state alone cannot.
         Method::ListDevices => Err(ErrorCode::NotFound),
     }
@@ -166,7 +168,10 @@ fn get_status<L: LightingClient>(state: &DaemonState<L>) -> Value {
             "slot": state.slot,
             "side_plate": state.side_plate,
         },
-        "openrazer": { "available": state.openrazer_available },
+        "openrazer": {
+            "available": state.openrazer_available,
+            "sync": state.lighting.lighting_sync(),
+        },
         "active_profile_id": state.active_id,
         "record": record,
         "permissions": {
@@ -706,6 +711,19 @@ fn set_zone_lighting<L: LightingClient>(
     profile.zones.insert(zone, lighting);
     persist_profile(state, &mut profile, true)?;
     Ok(json!({ "id": profile_id }))
+}
+
+fn set_lighting_sync<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    params: &Value,
+) -> Result<Value, ErrorCode> {
+    let on = params
+        .get("enabled")
+        .and_then(Value::as_bool)
+        .ok_or(ErrorCode::InvalidProfile)?;
+    state.lighting.set_lighting_sync(on)?;
+    write_lighting_sync(&state.paths, on)?;
+    Ok(json!({ "sync": on }))
 }
 
 fn revert_profile<L: LightingClient>(
@@ -1674,6 +1692,77 @@ mod tests {
         let v = handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();
         assert_eq!(v["id"], "default");
         assert!(!st.openrazer_available);
+    }
+
+    #[test]
+    fn lighting_sync_is_reported_and_set() {
+        struct SyncLighting(Option<bool>);
+        impl LightingClient for SyncLighting {
+            fn apply(&mut self, _lighting: &Lighting) -> Result<(), ErrorCode> {
+                Ok(())
+            }
+            fn available(&self) -> bool {
+                true
+            }
+            fn lighting_sync(&self) -> Option<bool> {
+                self.0
+            }
+            fn set_lighting_sync(&mut self, on: bool) -> Result<(), ErrorCode> {
+                self.0 = Some(on);
+                Ok(())
+            }
+        }
+        let ready = state();
+        let mut st = DaemonState {
+            lighting: SyncLighting(Some(true)),
+            slot: ready.slot,
+            paths: ready.paths,
+            engine: ready.engine,
+            recorder: ready.recorder,
+            active_id: ready.active_id,
+            device_present: ready.device_present,
+            model: ready.model,
+            usb_pid: ready.usb_pid,
+            openrazer_available: ready.openrazer_available,
+            evdev_ok: ready.evdev_ok,
+            uinput_ok: ready.uinput_ok,
+            grab_conflict: ready.grab_conflict,
+            stick_rotation_deg: ready.stick_rotation_deg,
+            side_plate: ready.side_plate,
+            battery: ready.battery,
+            dpi: ready.dpi,
+        };
+        let status = handle_request(&mut st, Method::GetStatus, json!({}), 0).unwrap();
+        assert_eq!(status["openrazer"]["sync"], true);
+        let v = handle_request(
+            &mut st,
+            Method::SetLightingSync,
+            json!({"enabled": false}),
+            1,
+        )
+        .unwrap();
+        assert_eq!(v["sync"], false);
+        assert_eq!(st.lighting.0, Some(false));
+        assert_eq!(
+            venomap_core::store::read_lighting_sync(&st.paths),
+            Some(false),
+            "kept, to put back on the next start"
+        );
+        assert!(handle_request(&mut st, Method::SetLightingSync, json!({}), 2).is_err());
+    }
+
+    #[test]
+    fn sync_is_unknown_without_openrazer() {
+        let mut st = state();
+        let status = handle_request(&mut st, Method::GetStatus, json!({}), 0).unwrap();
+        assert!(status["openrazer"]["sync"].is_null());
+        assert!(handle_request(
+            &mut st,
+            Method::SetLightingSync,
+            json!({"enabled": false}),
+            1
+        )
+        .is_err());
     }
 
     #[test]

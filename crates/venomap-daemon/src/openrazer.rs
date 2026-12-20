@@ -126,6 +126,48 @@ impl LightingClient for OpenRazerClient {
         })
     }
 
+    fn lighting_sync(&self) -> Option<bool> {
+        off_tokio(|| {
+            if !session_has_openrazer_blocking() {
+                return None;
+            }
+            let conn = session_connection().ok()?;
+            let reply = conn
+                .call_method(
+                    Some(OPENRAZER_BUS_NAME),
+                    OPENRAZER_ROOT,
+                    Some(DEVICES_INTERFACE),
+                    "getSyncEffects",
+                    &(),
+                )
+                .ok()?;
+            reply.body().deserialize().ok()
+        })
+    }
+
+    /// OpenRazer forgets a sync set over D-Bus when it restarts, and starts
+    /// with sync on unless its config says otherwise, so the config is
+    /// written too.
+    fn set_lighting_sync(&mut self, on: bool) -> Result<(), ErrorCode> {
+        off_tokio(|| {
+            if !session_has_openrazer_blocking() {
+                return Err(ErrorCode::Lighting);
+            }
+            let conn = session_connection().map_err(|err| dbus_failed("session bus", err))?;
+            dbus_call(
+                &conn,
+                OPENRAZER_ROOT,
+                DEVICES_INTERFACE,
+                "syncEffects",
+                &(on,),
+            )
+        })?;
+        if let Err(err) = write_razer_conf_sync(on) {
+            crate::log::write(&ErrorCode::Io.log_line(Some(&format!("razer.conf: {err}"))));
+        }
+        Ok(())
+    }
+
     fn available(&self) -> bool {
         debug_assert!(!should_request_openrazer_bus_name());
         let tartarus_sysfs = find_sysfs_node(self.vid, self.pid).is_some();
@@ -136,6 +178,78 @@ impl LightingClient for OpenRazerClient {
         };
         openrazer_lighting_ready(daemon_owns_bus, tartarus_sysfs, 0)
     }
+}
+
+const RAZER_CONF_SECTION: &str = "[Startup]";
+const RAZER_CONF_SYNC_KEY: &str = "sync_effects_enabled";
+
+/// OpenRazer's config file, where its own daemon looks for it.
+fn razer_conf_path() -> Option<PathBuf> {
+    let config = venomap_core::autostart::config_home()?;
+    Some(config.join("openrazer").join("razer.conf"))
+}
+
+fn write_razer_conf_sync(on: bool) -> std::io::Result<()> {
+    let path = razer_conf_path().ok_or(std::io::ErrorKind::NotFound)?;
+    let old = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(err) => return Err(err),
+    };
+    let new = razer_conf_with_sync(&old, on);
+    if new == old {
+        return Ok(());
+    }
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    fs::write(path, new)
+}
+
+/// The config text with effect sync set, every other line kept as it was.
+pub(crate) fn razer_conf_with_sync(text: &str, on: bool) -> String {
+    let setting = format!(
+        "{RAZER_CONF_SYNC_KEY} = {}",
+        if on { "True" } else { "False" }
+    );
+    let mut out: Vec<String> = Vec::new();
+    let mut in_startup = false;
+    let mut startup_at = None;
+    let mut done = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            in_startup = trimmed.eq_ignore_ascii_case(RAZER_CONF_SECTION);
+            if in_startup && startup_at.is_none() {
+                startup_at = Some(out.len() + 1);
+            }
+        } else if in_startup
+            && trimmed
+                .split(['=', ':'])
+                .next()
+                .is_some_and(|key| key.trim().eq_ignore_ascii_case(RAZER_CONF_SYNC_KEY))
+        {
+            out.push(setting.clone());
+            done = true;
+            continue;
+        }
+        out.push(line.to_owned());
+    }
+    if !done {
+        match startup_at {
+            Some(at) => out.insert(at, setting),
+            None => {
+                if out.last().is_some_and(|line| !line.trim().is_empty()) {
+                    out.push(String::new());
+                }
+                out.push(RAZER_CONF_SECTION.to_owned());
+                out.push(setting);
+            }
+        }
+    }
+    let mut text = out.join("\n");
+    text.push('\n');
+    text
 }
 
 fn off_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
@@ -720,6 +834,40 @@ mod tests {
         assert_eq!(vid_pid_from_ids(&[0x1532, 0x02eb, 1]), None);
         assert_eq!(vid_pid_from_ids(&[-1, 0x02eb]), None);
         assert_eq!(vid_pid_from_ids(&[0x1532, 0x1_0000]), None);
+    }
+
+    #[test]
+    fn razer_conf_sync_line_is_set_in_place() {
+        let conf = "[General]\nverbose_logging = False\n\n[Startup]\nsync_effects_enabled = True\nrestore_persistence = True\n";
+        assert_eq!(
+            razer_conf_with_sync(conf, false),
+            "[General]\nverbose_logging = False\n\n[Startup]\nsync_effects_enabled = False\nrestore_persistence = True\n"
+        );
+        assert_eq!(razer_conf_with_sync(conf, true), conf);
+    }
+
+    #[test]
+    fn razer_conf_sync_line_is_added_where_missing() {
+        assert_eq!(
+            razer_conf_with_sync("[Startup]\nrestore_persistence = True\n", false),
+            "[Startup]\nsync_effects_enabled = False\nrestore_persistence = True\n"
+        );
+        assert_eq!(
+            razer_conf_with_sync("[General]\nverbose_logging = False\n", false),
+            "[General]\nverbose_logging = False\n\n[Startup]\nsync_effects_enabled = False\n"
+        );
+        assert_eq!(
+            razer_conf_with_sync("", false),
+            "[Startup]\nsync_effects_enabled = False\n"
+        );
+    }
+
+    #[test]
+    fn razer_conf_sync_key_in_another_section_is_left_alone() {
+        assert_eq!(
+            razer_conf_with_sync("[General]\nsync_effects_enabled = True\n", false),
+            "[General]\nsync_effects_enabled = True\n\n[Startup]\nsync_effects_enabled = False\n"
+        );
     }
 
     #[test]

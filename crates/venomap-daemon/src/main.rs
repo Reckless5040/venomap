@@ -20,7 +20,9 @@ use venomap_core::paths::Paths;
 use venomap_core::record::RecordReason;
 use venomap_core::remap::{Clock, RawEvent, RemapEngine};
 use venomap_core::store::read_active_id;
-use venomap_core::store::{read_side_plate, read_stick_rotation, write_side_plate};
+use venomap_core::store::{
+    read_lighting_sync, read_side_plate, read_stick_rotation, write_side_plate,
+};
 use venomap_core::types::{DeviceModel, MouseButton, ScrollDir, SidePlate};
 use venomap_daemon::device::{
     busy_decision, classify_device_io, detect_status, device_ui_state, enumerate_supported,
@@ -291,8 +293,11 @@ async fn run() -> Result<(), ErrorCode> {
 
     {
         let slots = Arc::clone(&slots);
+        let paths = paths.clone();
         std::thread::spawn(move || {
+            reapply_lighting_sync(&paths);
             let watched = venomap_daemon::openrazer::watch_openrazer_devices(|| {
+                reapply_lighting_sync(&paths);
                 reapply_when_openrazer_gains_a_device(&slots)
             });
             if let Err(err) = watched {
@@ -735,6 +740,23 @@ fn reapply_when_openrazer_gains_a_device(slots: &[venomap_daemon::server::Slot<D
             EventMethod::DeviceChanged,
             device_event_params(&st),
         );
+    }
+}
+
+/// Puts back the lighting sync the user chose in Venomap, which another
+/// app may have changed since. Sync is one setting for all of OpenRazer, so
+/// it needs no device's state. Without OpenRazer it waits for the next try,
+/// when OpenRazer starts.
+fn reapply_lighting_sync(paths: &Paths) {
+    let Some(on) = read_lighting_sync(paths) else {
+        return;
+    };
+    let mut openrazer = venomap_daemon::openrazer::OpenRazerClient::new(None, None);
+    if openrazer.lighting_sync() == Some(on) {
+        return;
+    }
+    if let Err(code) = openrazer.set_lighting_sync(on) {
+        log::write(&code.log_line(Some("lighting sync")));
     }
 }
 

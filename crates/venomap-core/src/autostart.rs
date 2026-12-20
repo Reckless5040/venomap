@@ -88,7 +88,8 @@ pub fn set_enabled(user: &Path, enabled: bool) -> io::Result<()> {
     std::fs::write(user, entry_text(enabled))
 }
 
-fn config_home() -> Option<PathBuf> {
+/// The user's config directory: `$XDG_CONFIG_HOME`, else `~/.config`.
+pub fn config_home() -> Option<PathBuf> {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|dir| dir.is_absolute())

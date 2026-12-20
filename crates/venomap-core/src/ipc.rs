@@ -80,6 +80,9 @@ pub enum Method {
     /// Says which side plate is on the mouse, for when the daemon has not
     /// seen it swapped.
     SetSidePlate,
+    /// Turns OpenRazer's effect sync on or off. While on, OpenRazer copies
+    /// an effect set on one device to every other device it serves.
+    SetLightingSync,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

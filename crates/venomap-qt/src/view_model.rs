@@ -554,6 +554,19 @@ fn menu(app: &App) -> Value {
         "destructive": false,
         "toggle": app.start_at_login,
     }));
+    if let Some(on) = app.lighting_sync {
+        entries.push(json!({
+            "id": "lightingSync",
+            "label": theme::MENU_LIGHTING_SYNC,
+            "detail": if on {
+                theme::MENU_LIGHTING_SYNC_ON
+            } else {
+                theme::MENU_LIGHTING_SYNC_OFF
+            },
+            "destructive": false,
+            "toggle": on,
+        }));
+    }
     entries.push(json!({
         "id": "quit",
         "label": theme::BUTTON_QUIT,
@@ -644,6 +657,7 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "fixPermissions" => Message::FixPermissions,
         "quit" => Message::Quit,
         "startAtLogin" => Message::StartAtLoginToggle,
+        "lightingSync" => Message::LightingSyncToggle,
         "systemPalette" => Message::SystemPalette(theme::SystemColors::from_json(arg)?),
         "closeRequested" => Message::CloseRequested,
         "selectDevice" => Message::SelectDevice(parse(arg)?),

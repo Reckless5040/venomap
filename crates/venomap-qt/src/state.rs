@@ -83,6 +83,8 @@ pub enum Message {
     StartAtLoginToggle,
     /// Starting at login is now on or off, as the desktop's entry says.
     StartAtLoginSet(bool),
+    /// The menu's Sync lighting switch was clicked.
+    LightingSyncToggle,
     /// The desktop's palette, at start and each time the colour scheme
     /// changes.
     SystemPalette(theme::SystemColors),
@@ -256,6 +258,9 @@ pub struct App {
     /// The clutch DPI box as typed.
     pub clutch_text: String,
     pub openrazer: bool,
+    /// Whether OpenRazer copies lighting set on one device to all of them;
+    /// `None` while there is no OpenRazer to ask.
+    pub lighting_sync: Option<bool>,
     pub evdev_ok: bool,
     pub uinput_ok: bool,
     pub grab_conflict: Option<String>,
@@ -345,6 +350,7 @@ impl Default for App {
             menu_open: false,
             colors: theme::Colors::default(),
             start_at_login: false,
+            lighting_sync: None,
             hovered_key: None,
             lighting_saved: false,
             lighting_in_flight: 0,
@@ -752,6 +758,13 @@ impl App {
                 self.start_at_login = on;
                 Task::none()
             }
+            Message::LightingSyncToggle => {
+                // The switch moves when the daemon says it took.
+                if let Some(on) = self.lighting_sync {
+                    self.send(Method::SetLightingSync, json!({ "enabled": !on }));
+                }
+                Task::none()
+            }
             Message::Quit => {
                 self.menu_open = false;
                 self.send(Method::QuitDaemon, json!({}));
@@ -1114,6 +1127,11 @@ impl App {
                 self.send(Method::ListProfiles, json!({}));
                 self.send(Method::GetStatus, json!({}));
             }
+            Some(Method::SetLightingSync) => {
+                if let Some(on) = result.get("sync").and_then(Value::as_bool) {
+                    self.lighting_sync = Some(on);
+                }
+            }
             Some(Method::StartRecord) => {
                 self.recording = true;
             }
@@ -1218,6 +1236,10 @@ impl App {
             .and_then(|v| v.get("available"))
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        self.lighting_sync = result
+            .get("openrazer")
+            .and_then(|v| v.get("sync"))
+            .and_then(Value::as_bool);
         if let Some(id) = result.get("active_profile_id").and_then(Value::as_str) {
             self.active_profile_id = Some(id.to_string());
             self.load_profile(id);
@@ -2267,6 +2289,31 @@ mod tests {
             app.update(Message::StartAtLoginToggle),
             Task::SetStartAtLogin(false)
         );
+    }
+
+    #[test]
+    fn the_menu_switch_turns_lighting_sync_on_and_off() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.menu_open = true;
+        let entry = |app: &App| {
+            crate::view_model::view(app)["menu"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|entry| entry["id"] == "lightingSync")
+                .cloned()
+        };
+        assert!(entry(&app).is_none(), "no switch without OpenRazer");
+        app.apply_status(&json!({ "openrazer": { "available": true, "sync": true } }));
+        assert_eq!(entry(&app).unwrap()["toggle"], true);
+        let _ = app.update(Message::LightingSyncToggle);
+        let sent = rx.try_recv().unwrap();
+        assert_eq!(sent.method, Method::SetLightingSync);
+        assert_eq!(sent.params["enabled"], false);
+        app.handle_result(Some(Method::SetLightingSync), json!({ "sync": false }));
+        assert_eq!(entry(&app).unwrap()["toggle"], false);
     }
 
     #[test]
