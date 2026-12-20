@@ -31,11 +31,11 @@ use venomap_daemon::device::{
 use venomap_daemon::extra_input::{
     evdev_interface_number, find_hid_paths, restore_normal_mode, ExtraInput,
 };
-use venomap_daemon::handler::{handle_request, reapply_device_settings, DaemonState};
-use venomap_daemon::perms::{probe_evdev_readable, probe_uinput};
-use venomap_daemon::playback::{
-    commit_if_engine_replaced, remap_physical_event, tick_engine, EngineEpoch,
+use venomap_daemon::handler::{
+    activate_or_default, handle_request, reapply_device_settings, DaemonState,
 };
+use venomap_daemon::perms::{probe_evdev_readable, probe_uinput};
+use venomap_daemon::playback::{remap_physical_event, tick_engine};
 use venomap_daemon::server::{
     accept_loop, bind_exclusive, emit_event, flush_dpi_event, forward_slot_events,
     listen_error_code, Slot, Slots,
@@ -233,7 +233,6 @@ async fn run() -> Result<(), ErrorCode> {
                 Slot {
                     model: spec.model,
                     state: Arc::new(Mutex::new(state)),
-                    epoch: Arc::new(EngineEpoch::new()),
                     events,
                 }
             })
@@ -264,10 +263,9 @@ async fn run() -> Result<(), ErrorCode> {
         let device_sink = Arc::clone(&sink);
         let events = slot.events.clone();
         let quit_flag = Arc::clone(&quit);
-        let epoch = Arc::clone(&slot.epoch);
         let model = slot.model;
         std::thread::spawn(move || {
-            device_loop(model, device_state, device_sink, events, quit_flag, epoch);
+            device_loop(model, device_state, device_sink, events, quit_flag);
         });
     }
 
@@ -323,11 +321,6 @@ async fn run() -> Result<(), ErrorCode> {
                                 Method::ApplyProfile,
                                 json!({ "id": id }),
                                 now_ms(),
-                            );
-                            commit_if_engine_replaced(
-                                result.is_ok(),
-                                Some(Method::ApplyProfile),
-                                &slot.epoch,
                             );
                             flush_dpi_event(&mut st, &slot.events);
                             result.is_ok()
@@ -407,7 +400,6 @@ fn device_loop(
     sink: Arc<Mutex<Option<UinputSink>>>,
     events: broadcast::Sender<venomap_core::ipc::EventMsg>,
     quit: Arc<AtomicBool>,
-    epoch: Arc<EngineEpoch>,
 ) {
     let mut grabbed: Vec<evdev::Device> = Vec::new();
     let mut grabbed_ids: Option<(u16, u16, DeviceModel)> = None;
@@ -483,7 +475,7 @@ fn device_loop(
                             Some(detected.model),
                             false,
                         ));
-                        on_device_appeared(&state, &detected, &events, &epoch);
+                        on_device_appeared(&state, &detected, &events);
                     }
                     Err(fail) => {
                         let grab_conflict = fail.code == ErrorCode::GrabConflict;
@@ -539,7 +531,7 @@ fn device_loop(
         }
 
         if !grabbed_nodes.iter().all(|path| path.exists()) {
-            release_held_input(&state, &sink, &epoch);
+            release_held_input(&state, &sink);
             drop_extra(&mut extra, &mut boot_idx);
             grabbed.clear();
             grabbed_ids = None;
@@ -588,7 +580,7 @@ fn device_loop(
             if better {
                 // Let go of the receiver without saying the mouse went away:
                 // the next pass takes the cable and reports it.
-                release_held_input(&state, &sink, &epoch);
+                release_held_input(&state, &sink);
                 drop_extra(&mut extra, &mut boot_idx);
                 grabbed.clear();
                 grabbed_ids = None;
@@ -625,7 +617,7 @@ fn device_loop(
             }
         }
         if disconnect {
-            release_held_input(&state, &sink, &epoch);
+            release_held_input(&state, &sink);
             drop_extra(&mut extra, &mut boot_idx);
             grabbed.clear();
             grabbed_ids = None;
@@ -665,7 +657,7 @@ fn device_loop(
             }
         }
         if pending.is_empty() {
-            tick_remap(&state, &sink, &epoch);
+            tick_remap(&state, &sink);
             let extra_fds: Vec<i32> = extra
                 .as_ref()
                 .map(|extra| {
@@ -685,7 +677,6 @@ fn device_loop(
                 &state,
                 &sink,
                 &events,
-                &epoch,
                 RawEvent {
                     vid,
                     pid,
@@ -695,17 +686,13 @@ fn device_loop(
                 },
             );
         }
-        tick_remap(&state, &sink, &epoch);
+        tick_remap(&state, &sink);
     }
 }
 
-fn tick_remap(
-    state: &Mutex<DaemonState<DaemonLighting>>,
-    sink: &Mutex<Option<UinputSink>>,
-    epoch: &EngineEpoch,
-) {
+fn tick_remap(state: &Mutex<DaemonState<DaemonLighting>>, sink: &Mutex<Option<UinputSink>>) {
     let mut clock = SystemClock;
-    tick_engine(state, sink, epoch, &mut clock);
+    tick_engine(state, sink, &mut clock);
 }
 
 /// OpenRazer serves a device some seconds after it appears, and anew after
@@ -1001,10 +988,9 @@ fn hold_gamepads(devices: &mut [evdev::Device], indexes: &[usize], hold: bool) -
 fn release_held_input(
     state: &Mutex<DaemonState<DaemonLighting>>,
     sink: &Mutex<Option<UinputSink>>,
-    epoch: &EngineEpoch,
 ) {
     state.lock().expect("daemon state").engine.release_all();
-    tick_remap(state, sink, epoch);
+    tick_remap(state, sink);
 }
 
 fn open_and_grab(path: &PathBuf) -> std::io::Result<evdev::Device> {
@@ -1018,7 +1004,6 @@ fn on_device_appeared(
     state: &Mutex<DaemonState<DaemonLighting>>,
     detected: &Detected,
     events: &broadcast::Sender<venomap_core::ipc::EventMsg>,
-    epoch: &EngineEpoch,
 ) {
     let mut st = state.lock().expect("daemon state");
     let evdev_ok = detected.nodes.iter().all(|path| probe_evdev_readable(path));
@@ -1038,10 +1023,9 @@ fn on_device_appeared(
         .clone()
         .or_else(|| Some(st.slot.spec().default_profile.to_owned()));
     if let Some(id) = active {
-        let applied = handle_request(&mut st, Method::ApplyProfile, json!({ "id": id }), now_ms());
-        commit_if_engine_replaced(applied.is_ok(), Some(Method::ApplyProfile), epoch);
-        if applied.is_ok() {
-            emit_event(events, EventMethod::ProfileApplied, json!({ "id": id }));
+        match activate_or_default(&mut st, &id) {
+            Ok(id) => emit_event(events, EventMethod::ProfileApplied, json!({ "id": id })),
+            Err(code) => log::write(&code.log_line(Some(&id))),
         }
     }
     emit_event(events, EventMethod::DeviceChanged, device_event_params(&st));
@@ -1087,7 +1071,7 @@ fn poll_record_timeout<L: LightingClient>(
 ) {
     let mut st = state.lock().expect("daemon state");
     if let Some(venomap_core::record::RecordOutcome::Cancelled { reason }) =
-        st.recorder.on_timeout(now_ms())
+        st.recorder.poll(now_ms())
     {
         emit_event(
             events,
@@ -1101,16 +1085,14 @@ fn handle_physical_event<L: LightingClient>(
     state: &Mutex<DaemonState<L>>,
     sink: &Mutex<Option<UinputSink>>,
     events: &broadcast::Sender<venomap_core::ipc::EventMsg>,
-    epoch: &EngineEpoch,
     ev: RawEvent,
 ) {
     {
         let mut st = state.lock().expect("daemon state");
-        if st.recorder.is_active() && ev.value == KEY_DOWN {
+        if st.recorder.is_active() {
             if let Some(params) = record_params_from_event(&ev) {
                 match handle_request(&mut st, Method::SubmitRecord, params, now_ms()) {
                     Ok(result) => {
-                        commit_if_engine_replaced(true, Some(Method::SubmitRecord), epoch);
                         emit_event(events, EventMethod::Recorded, result);
                         if let Some(id) = st.active_id.as_deref() {
                             emit_event(events, EventMethod::ProfileApplied, json!({ "id": id }));
@@ -1125,7 +1107,7 @@ fn handle_physical_event<L: LightingClient>(
         }
     }
     let mut clock = SystemClock;
-    match remap_physical_event(state, sink, epoch, ev, &mut clock) {
+    match remap_physical_event(state, sink, ev, &mut clock) {
         Some(Ok(id)) => emit_event(events, EventMethod::ProfileApplied, json!({ "id": id })),
         Some(Err(err)) => log::write(&err.log_line(None)),
         None => {}
@@ -1135,8 +1117,9 @@ fn handle_physical_event<L: LightingClient>(
     }
 }
 
+/// What a key press or a wheel notch records as; `None` for any other event.
 fn record_params_from_event(ev: &RawEvent) -> Option<serde_json::Value> {
-    if ev.ev_type == EV_REL && ev.code == REL_WHEEL {
+    if ev.ev_type == EV_REL && ev.code == REL_WHEEL && ev.value != 0 {
         let scroll = if ev.value > 0 {
             ScrollDir::Up
         } else {
@@ -1144,7 +1127,7 @@ fn record_params_from_event(ev: &RawEvent) -> Option<serde_json::Value> {
         };
         return Some(json!({ "scroll": scroll }));
     }
-    if ev.ev_type == EV_KEY {
+    if ev.ev_type == EV_KEY && ev.value == KEY_DOWN {
         if let Some(button) = mouse_button_from_code(ev.code) {
             return Some(json!({ "button": button }));
         }
@@ -1170,4 +1153,33 @@ fn mouse_button_from_code(code: u16) -> Option<MouseButton> {
 
 fn update_lighting_usb(lighting: &mut DaemonLighting, ids: Option<(u16, u16)>) {
     set_daemon_lighting_usb(lighting, ids);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn recorded(ev_type: u16, code: u16, value: i32) -> Option<serde_json::Value> {
+        record_params_from_event(&RawEvent {
+            vid: USB_VID_RAZER,
+            pid: 0,
+            ev_type,
+            code,
+            value,
+        })
+    }
+
+    #[test]
+    fn the_wheel_records_both_ways_at_any_speed_and_keys_only_on_press() {
+        for (value, scroll) in [(1, "up"), (3, "up"), (-1, "down"), (-3, "down")] {
+            assert_eq!(
+                recorded(EV_REL, REL_WHEEL, value),
+                Some(json!({ "scroll": scroll }))
+            );
+        }
+        assert_eq!(recorded(EV_REL, REL_WHEEL, 0), None);
+        assert!(recorded(EV_KEY, 30, 1).is_some());
+        assert_eq!(recorded(EV_KEY, 30, 0), None);
+        assert_eq!(recorded(EV_KEY, 30, 2), None);
+    }
 }

@@ -11,12 +11,11 @@ use crate::types::{
     Action, DeviceModel, Edge, KeyId, MacroKind, MacroStep, MouseTarget, Profile, ProfileSwitch,
     ScrollDir, StickMode,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 const KEY_DOWN: i32 = 1;
-const KEY_REPEAT: i32 = 2;
 const KEY_UP: i32 = 0;
-/// The stick's four directions, which the engine holds as state.
 /// The stick's four directions, each held on or off as the stick moves.
 const STICK_CARDINALS: [KeyId; 4] = [
     KeyId::AnalogUp,
@@ -68,10 +67,94 @@ struct MacroPlay {
 #[derive(Debug, Clone)]
 enum Held {
     Action(Action),
-    /// An unbound key, passed on under its own code.
-    PassedOn {
+    /// One key or button with no binding behind it: an unbound key passed on
+    /// under its own code, or the virtual controller's stick button.
+    Output {
+        keyboard: bool,
         code: u16,
     },
+}
+
+/// A hold-to-repeat key that is down. It taps what it was bound to when it
+/// went down, whatever it is bound to by now. Each repeat is a release and a
+/// new press, because the kernel drops a press of a key already down.
+#[derive(Debug, Clone)]
+struct Repeat {
+    inner: Action,
+    rate_ms: u64,
+    /// When the key next goes up or down.
+    due_ms: u64,
+    down: bool,
+}
+
+impl Repeat {
+    /// How long the key stays as it is now: the two halves of one repeat.
+    fn phase_ms(&self) -> u64 {
+        let down_ms = (self.rate_ms / 2).max(1);
+        if self.down {
+            down_ms
+        } else {
+            self.rate_ms.saturating_sub(down_ms).max(1)
+        }
+    }
+}
+
+/// Counts who holds each key and button of the virtual devices. Every pad
+/// and mouse plays through the same ones, so two held shortcuts can need the
+/// same Ctrl: it goes down with the first and comes up with the last.
+#[derive(Debug, Default)]
+pub struct OutputHolders {
+    holders: BTreeMap<u16, u32>,
+}
+
+impl OutputHolders {
+    /// Counts `e` in, and says whether it has to reach the virtual device.
+    pub fn admit(&mut self, e: &Emitted) -> bool {
+        if e.ev_type != EV_KEY {
+            return true;
+        }
+        match e.value {
+            KEY_DOWN => {
+                let count = self.holders.entry(e.code).or_insert(0);
+                *count += 1;
+                *count == 1
+            }
+            KEY_UP => match self.holders.get_mut(&e.code) {
+                Some(count) if *count > 1 => {
+                    *count -= 1;
+                    false
+                }
+                Some(_) => {
+                    self.holders.remove(&e.code);
+                    true
+                }
+                None => false,
+            },
+            _ => true,
+        }
+    }
+}
+
+/// Plays a macro's steps, keeping track of what they hold down. A macro may
+/// press a key twice or release one it never pressed, so only real changes
+/// go out and each press is matched by one release.
+struct MacroSink<'a, S: EventSink> {
+    held: &'a mut BTreeSet<(bool, u16)>,
+    sink: &'a mut S,
+}
+
+impl<S: EventSink> EventSink for MacroSink<'_, S> {
+    fn emit(&mut self, e: Emitted) {
+        let changes = e.ev_type != EV_KEY
+            || if e.value == KEY_DOWN {
+                self.held.insert((e.keyboard, e.code))
+            } else {
+                self.held.remove(&(e.keyboard, e.code))
+            };
+        if changes {
+            self.sink.emit(e);
+        }
+    }
 }
 
 /// A DPI change a key asked for. The engine records it and the daemon
@@ -119,10 +202,15 @@ pub trait Clock {
 pub struct RemapEngine {
     model: DeviceModel,
     map: KeyMap,
-    table: BTreeMap<KeyId, Action>,
+    /// Shared with the stand-in that takes requests while this engine plays.
+    table: Arc<BTreeMap<KeyId, Action>>,
     macro_busy: bool,
     macro_play: Option<MacroPlay>,
-    hold: Option<(KeyId, u64, u32)>,
+    /// The keys and buttons macros have pressed and not released yet, as
+    /// `(keyboard, code)`.
+    macro_held: BTreeSet<(bool, u16)>,
+    /// The hold-to-repeat keys that are down.
+    repeats: BTreeMap<KeyId, Repeat>,
     /// The keys that are down now. The stick's directions are not here:
     /// they are held as `analog_*` state and let go by `release_stick`.
     held: BTreeMap<KeyId, Held>,
@@ -181,10 +269,11 @@ impl RemapEngine {
         Self {
             model,
             map: KeyMap::for_model(model),
-            table: BTreeMap::new(),
+            table: Arc::default(),
             macro_busy: false,
             macro_play: None,
-            hold: None,
+            macro_held: BTreeSet::new(),
+            repeats: BTreeMap::new(),
             held: BTreeMap::new(),
             profile_switch: None,
             dpi_requests: Vec::new(),
@@ -208,8 +297,32 @@ impl RemapEngine {
     /// keys held, or the virtual controller pushed, so the stick is let go
     /// under the old profile first and read again under the new one.
     pub fn apply_profile(&mut self, p: &Profile) {
-        let table = p.bindings_for_model(self.model);
-        let stick_changes = p.stick_mode != self.stick_mode
+        self.set_layout(Arc::new(p.bindings_for_model(self.model)), p.stick_mode);
+    }
+
+    /// An engine with this one's layout and nothing held. It takes the
+    /// requests that come in while this one is out playing an event.
+    pub fn stand_in(&self) -> Self {
+        Self {
+            table: Arc::clone(&self.table),
+            stick_mode: self.stick_mode,
+            stick_rotation_deg: self.stick_rotation_deg,
+            ..Self::new(self.model)
+        }
+    }
+
+    /// Takes over the layout a stand-in ended up with. What is held stays
+    /// held, and is let go as it was pressed.
+    pub fn adopt_layout(&mut self, stand_in: &Self) {
+        self.set_layout(Arc::clone(&stand_in.table), stand_in.stick_mode);
+        self.stick_rotation_deg = stand_in.stick_rotation_deg;
+    }
+
+    fn set_layout(&mut self, table: Arc<BTreeMap<KeyId, Action>>, stick_mode: StickMode) {
+        if Arc::ptr_eq(&self.table, &table) && stick_mode == self.stick_mode {
+            return;
+        }
+        let stick_changes = stick_mode != self.stick_mode
             || STICK_DIRECTIONS
                 .iter()
                 .any(|id| self.table.get(id) != table.get(id));
@@ -218,7 +331,7 @@ impl RemapEngine {
             self.stick_resettle = true;
         }
         self.table = table;
-        self.stick_mode = p.stick_mode;
+        self.stick_mode = stick_mode;
     }
 
     /// Lets go of every held stick direction and centres the virtual
@@ -242,20 +355,31 @@ impl RemapEngine {
         };
         for id in released {
             if let Some(action) = self.table.get(&id).cloned() {
-                self.play_release(&action, &mut out);
+                self.play_release(id, &action, &mut out);
             }
         }
         self.emit_pad_stick(0.0, 0.0, &mut out);
         self.outbox = out;
     }
 
-    /// Lets go of everything the pad holds down: every key, then the stick.
-    /// For an unplug, which brings no release from the pad. The releases go
-    /// out on the next `handle` or `tick`.
+    /// Lets go of everything the pad holds down: every key, the running
+    /// macro and what macros left pressed, then the stick. For an unplug,
+    /// which brings no release from the pad. The releases go out on the next
+    /// `handle` or `tick`.
     pub fn release_all(&mut self) {
         let mut out = std::mem::take(&mut self.outbox);
-        for pressed in std::mem::take(&mut self.held).into_values() {
-            self.undo_press(&pressed, &mut out);
+        for (key_id, pressed) in std::mem::take(&mut self.held) {
+            self.undo_press(key_id, &pressed, &mut out);
+        }
+        self.macro_play = None;
+        self.macro_busy = false;
+        for (keyboard, code) in std::mem::take(&mut self.macro_held) {
+            out.push(Emitted {
+                keyboard,
+                ev_type: EV_KEY,
+                code,
+                value: KEY_UP,
+            });
         }
         self.outbox = out;
         self.release_stick();
@@ -301,7 +425,7 @@ impl RemapEngine {
     }
 
     pub fn has_timed_work(&self) -> bool {
-        self.macro_play.is_some() || self.hold.is_some() || self.has_settle_work()
+        self.macro_play.is_some() || !self.repeats.is_empty() || self.has_settle_work()
     }
 
     fn has_settle_work(&self) -> bool {
@@ -328,19 +452,18 @@ impl RemapEngine {
         if self.has_settle_work() {
             return Some(DUE_NOW_MS);
         }
-        if let Some(play) = &self.macro_play {
-            return Some(play.due_ms);
-        }
-        if let Some((_, last_ms, rate_ms)) = self.hold {
-            return Some(last_ms.saturating_add(u64::from(rate_ms)));
-        }
-        None
+        let macro_due = self.macro_play.as_ref().map(|play| play.due_ms);
+        self.repeats
+            .values()
+            .map(|repeat| repeat.due_ms)
+            .chain(macro_due)
+            .min()
     }
 
     pub fn tick(&mut self, sink: &mut impl EventSink, clock: &mut impl Clock) {
         self.settle(sink, clock);
         self.tick_macro(sink, clock);
-        self.tick_hold(sink, clock);
+        self.tick_repeats(sink, clock);
     }
 
     fn tick_macro(&mut self, sink: &mut impl EventSink, clock: &mut impl Clock) {
@@ -354,7 +477,11 @@ impl RemapEngine {
             }
             match play.ops[play.index].clone() {
                 MacroOp::Emit { kind, value } => {
-                    play_kind_edge(&kind, value, sink);
+                    let mut sink = MacroSink {
+                        held: &mut self.macro_held,
+                        sink: &mut *sink,
+                    };
+                    play_kind_edge(&kind, value, &mut sink);
                     play.index += 1;
                 }
                 MacroOp::Wait(ms) => {
@@ -373,25 +500,23 @@ impl RemapEngine {
         self.macro_busy = false;
     }
 
-    fn tick_hold(&mut self, sink: &mut impl EventSink, clock: &mut impl Clock) {
-        let Some((key_id, last_ms, rate_ms)) = self.hold else {
-            return;
-        };
-        let Some(Action::HoldRepeat { inner, .. }) = self.table.get(&key_id).cloned() else {
-            return;
-        };
-        let rate = u64::from(rate_ms);
-        if rate == 0 {
-            return;
-        }
+    fn tick_repeats(&mut self, sink: &mut impl EventSink, clock: &mut impl Clock) {
         let now = clock.now_ms();
-        let mut last = last_ms;
-        while now.saturating_sub(last) >= rate {
-            last = last.saturating_add(rate);
-            play_action_edge(&inner, KEY_DOWN, sink);
-        }
-        if last != last_ms {
-            self.hold = Some((key_id, last, rate_ms));
+        for repeat in self.repeats.values_mut() {
+            // At most one whole repeat a tick: after a long pause the missed
+            // ones are dropped, not sent in a burst.
+            for _ in 0..2 {
+                if now < repeat.due_ms {
+                    break;
+                }
+                repeat.down = !repeat.down;
+                let value = if repeat.down { KEY_DOWN } else { KEY_UP };
+                play_action_edge(&repeat.inner, value, sink);
+                repeat.due_ms = repeat.due_ms.saturating_add(repeat.phase_ms());
+            }
+            if repeat.due_ms <= now {
+                repeat.due_ms = now.saturating_add(repeat.phase_ms());
+            }
         }
     }
 
@@ -605,13 +730,18 @@ impl RemapEngine {
         sink: &mut impl EventSink,
         clock: &mut impl Clock,
     ) {
-        if value == KEY_UP {
+        let is_key_press = ev.ev_type == EV_KEY && value == KEY_DOWN;
+        if is_key_press || (ev.ev_type == EV_KEY && value == KEY_UP) {
+            // A second press without a release means the release was lost.
             if let Some(pressed) = self.held.remove(&key_id) {
-                self.undo_press(&pressed, sink);
+                self.undo_press(key_id, &pressed, sink);
+            }
+            // A release of a key that was down before the daemon took the
+            // device has nothing to undo.
+            if value == KEY_UP {
                 return;
             }
         }
-        let is_key_press = ev.ev_type == EV_KEY && value == KEY_DOWN;
         match self.table.get(&key_id).cloned() {
             // The virtual devices have no axes and no gamepad buttons, so an
             // unbound stick, hat, thumb direction or gamepad button has
@@ -624,7 +754,14 @@ impl RemapEngine {
                 } else {
                     BTN_THUMBL
                 };
-                if value == KEY_DOWN || value == KEY_UP {
+                if is_key_press {
+                    self.held.insert(
+                        key_id,
+                        Held::Output {
+                            keyboard: false,
+                            code: button,
+                        },
+                    );
                     sink.emit(Emitted {
                         keyboard: false,
                         ev_type: EV_KEY,
@@ -646,7 +783,13 @@ impl RemapEngine {
                     ev.code
                 };
                 if is_key_press {
-                    self.held.insert(key_id, Held::PassedOn { code });
+                    self.held.insert(
+                        key_id,
+                        Held::Output {
+                            keyboard: true,
+                            code,
+                        },
+                    );
                 }
                 sink.emit(Emitted {
                     keyboard: ev.ev_type == EV_KEY,
@@ -662,8 +805,7 @@ impl RemapEngine {
                         self.held.insert(key_id, Held::Action(action));
                     }
                 }
-                KEY_REPEAT => self.play_repeat(key_id, &action, sink, clock),
-                KEY_UP => self.play_release(&action, sink),
+                KEY_UP => self.play_release(key_id, &action, sink),
                 _ => {}
             },
         }
@@ -685,7 +827,14 @@ impl RemapEngine {
             }
             Action::HoldRepeat { inner, rate_ms } => {
                 play_action_edge(inner, KEY_DOWN, sink);
-                self.hold = Some((key_id, clock.now_ms(), *rate_ms));
+                let mut repeat = Repeat {
+                    inner: inner.as_ref().clone(),
+                    rate_ms: u64::from(*rate_ms),
+                    due_ms: clock.now_ms(),
+                    down: true,
+                };
+                repeat.due_ms = repeat.due_ms.saturating_add(repeat.phase_ms());
+                self.repeats.insert(key_id, repeat);
             }
             Action::SwitchProfile { profile } => {
                 self.profile_switch = Some(ProfileSwitch::To(profile.clone()));
@@ -700,28 +849,27 @@ impl RemapEngine {
         }
     }
 
-    fn play_repeat(
-        &mut self,
-        _key_id: KeyId,
-        _action: &Action,
-        _sink: &mut impl EventSink,
-        _clock: &mut impl Clock,
-    ) {
-    }
-
-    fn undo_press(&mut self, pressed: &Held, sink: &mut impl EventSink) {
+    fn undo_press(&mut self, key_id: KeyId, pressed: &Held, sink: &mut impl EventSink) {
         match pressed {
-            Held::Action(action) => self.play_release(action, sink),
-            Held::PassedOn { code } => emit_key(sink, *code, KEY_UP),
+            Held::Action(action) => self.play_release(key_id, action, sink),
+            Held::Output { keyboard, code } => sink.emit(Emitted {
+                keyboard: *keyboard,
+                ev_type: EV_KEY,
+                code: *code,
+                value: KEY_UP,
+            }),
         }
     }
 
-    fn play_release(&mut self, action: &Action, sink: &mut impl EventSink) {
+    fn play_release(&mut self, key_id: KeyId, action: &Action, sink: &mut impl EventSink) {
         match action {
             Action::Macro { .. } => {}
-            Action::HoldRepeat { inner, .. } => {
-                play_action_edge(inner, KEY_UP, sink);
-                self.hold = None;
+            Action::HoldRepeat { .. } => {
+                if let Some(repeat) = self.repeats.remove(&key_id) {
+                    if repeat.down {
+                        play_action_edge(&repeat.inner, KEY_UP, sink);
+                    }
+                }
             }
             Action::DpiClutch { .. } => self.dpi_requests.push(DpiRequest::ClutchOff),
             other => play_action_edge(other, KEY_UP, sink),
@@ -992,6 +1140,223 @@ mod tests {
         e.tick(&mut s, &mut c);
         let q = crate::keymap::token_to_evdev(KeyToken::Q);
         assert_eq!(key_edges(&s), vec![(q, KEY_DOWN), (q, KEY_UP)]);
+    }
+
+    fn release(ev: RawEvent) -> RawEvent {
+        RawEvent {
+            value: KEY_UP,
+            ..ev
+        }
+    }
+
+    fn repeat_action(key: KeyToken, rate_ms: u32) -> Action {
+        Action::HoldRepeat {
+            inner: Box::new(key_action(key)),
+            rate_ms,
+        }
+    }
+
+    const KP02_CODE: u16 = 3;
+
+    fn press_kp02() -> RawEvent {
+        RawEvent {
+            code: KP02_CODE,
+            ..press_kp01()
+        }
+    }
+
+    #[test]
+    fn a_repeating_key_keeps_its_old_key_across_a_profile_change() {
+        let mut e = engine_with(repeat_action(KeyToken::Q, 40));
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(press_kp01(), &mut s, &mut c);
+        e.apply_profile(&profile_binding(
+            KeyId::Kp01,
+            repeat_action(KeyToken::E, 40),
+        ));
+        c.t = 40;
+        e.tick(&mut s, &mut c);
+        e.handle(release(press_kp01()), &mut s, &mut c);
+        let q = token_to_evdev(KeyToken::Q);
+        assert_eq!(key_edges(&s), vec![(q, 1), (q, 0), (q, 1), (q, 0)]);
+        assert!(!e.has_timed_work());
+    }
+
+    #[test]
+    fn each_repeating_key_has_its_own_rate_and_stops_on_its_own() {
+        let mut e = profile_with_bindings(
+            DeviceModel::V2,
+            vec![
+                (KeyId::Kp01, repeat_action(KeyToken::Q, 40)),
+                (KeyId::Kp02, repeat_action(KeyToken::E, 100)),
+            ],
+        );
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(press_kp01(), &mut s, &mut c);
+        e.handle(press_kp02(), &mut s, &mut c);
+        let (q, w) = (token_to_evdev(KeyToken::Q), token_to_evdev(KeyToken::E));
+        let presses = |s: &FakeSink, code| key_edges(s).iter().filter(|x| **x == (code, 1)).count();
+        while c.t < 200 {
+            c.t += 10;
+            e.tick(&mut s, &mut c);
+        }
+        assert_eq!(presses(&s, q), 6);
+        assert_eq!(presses(&s, w), 3);
+        e.handle(release(press_kp01()), &mut s, &mut c);
+        s.0.clear();
+        while c.t < 400 {
+            c.t += 10;
+            e.tick(&mut s, &mut c);
+        }
+        assert_eq!(presses(&s, q), 0);
+        assert_eq!(presses(&s, w), 2, "the other key goes on");
+    }
+
+    #[test]
+    fn every_repeat_is_a_real_press_and_a_long_pause_sends_no_burst() {
+        let mut e = engine_with(repeat_action(KeyToken::Q, 40));
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(press_kp01(), &mut s, &mut c);
+        c.t = 3_600_000;
+        e.tick(&mut s, &mut c);
+        e.tick(&mut s, &mut c);
+        let edges: Vec<i32> = key_edges(&s).iter().map(|x| x.1).collect();
+        assert_eq!(edges, vec![1, 0, 1]);
+    }
+
+    fn macro_step(key: KeyToken, modifiers: Vec<crate::types::Modifier>, edge: Edge) -> MacroStep {
+        MacroStep {
+            kind: MacroKind::Key { key, modifiers },
+            edge,
+            delay_ms: 0,
+        }
+    }
+
+    #[test]
+    fn an_unplug_during_a_macro_lets_go_of_all_it_holds() {
+        use crate::types::Modifier;
+        let mut e = engine_with(Action::Macro {
+            steps: vec![
+                MacroStep {
+                    kind: MacroKind::Mouse {
+                        target: MouseTarget::Button {
+                            button: crate::types::MouseButton::Left,
+                        },
+                    },
+                    edge: Edge::Down,
+                    delay_ms: 0,
+                },
+                macro_step(KeyToken::Q, vec![Modifier::Ctrl], Edge::Tap),
+            ],
+        });
+        let mut s = FakeSink(vec![]);
+        let mut c = FakeClock { t: 0 };
+        e.handle(press_kp01(), &mut s, &mut c);
+        e.release_all();
+        e.tick(&mut s, &mut c);
+        let mut down = BTreeSet::new();
+        for x in &s.0 {
+            if x.value == KEY_DOWN {
+                down.insert((x.keyboard, x.code));
+            } else {
+                assert!(down.remove(&(x.keyboard, x.code)));
+            }
+        }
+        assert_eq!(s.0.len(), 6);
+        assert!(down.is_empty(), "still held: {down:?}");
+        assert!(!e.has_timed_work());
+    }
+
+    /// Plays into the holder count every device shares, as the daemon does.
+    #[derive(Default)]
+    struct SharedSink {
+        holders: OutputHolders,
+        out: Vec<(u16, i32)>,
+    }
+    impl EventSink for SharedSink {
+        fn emit(&mut self, e: Emitted) {
+            if self.holders.admit(&e) {
+                self.out.push((e.code, e.value));
+            }
+        }
+    }
+
+    fn combo(key: KeyToken) -> Action {
+        Action::Key {
+            key,
+            modifiers: vec![crate::types::Modifier::Ctrl],
+        }
+    }
+
+    #[test]
+    fn ctrl_stays_down_until_the_last_shortcut_lets_go() {
+        // Two devices, so two engines, on the one virtual keyboard.
+        let mut first = engine_with(combo(KeyToken::A));
+        let mut second = engine_with(combo(KeyToken::B));
+        let mut s = SharedSink::default();
+        let mut c = FakeClock { t: 0 };
+        first.handle(press_kp01(), &mut s, &mut c);
+        second.handle(press_kp01(), &mut s, &mut c);
+        first.handle(release(press_kp01()), &mut s, &mut c);
+        let ctrl = modifier_to_evdev(crate::types::Modifier::Ctrl);
+        let (a, b) = (token_to_evdev(KeyToken::A), token_to_evdev(KeyToken::B));
+        assert_eq!(s.out, vec![(ctrl, 1), (a, 1), (b, 1), (a, 0)]);
+        second.handle(release(press_kp01()), &mut s, &mut c);
+        assert_eq!(s.out[4..], [(b, 0), (ctrl, 0)]);
+    }
+
+    #[test]
+    fn two_keys_on_one_mouse_button_release_it_once_both_are_up() {
+        let click = Action::Mouse {
+            target: MouseTarget::Button {
+                button: crate::types::MouseButton::Left,
+            },
+        };
+        let mut e = profile_with_bindings(
+            DeviceModel::V2,
+            vec![(KeyId::Kp01, click.clone()), (KeyId::Kp02, click)],
+        );
+        let mut s = SharedSink::default();
+        let mut c = FakeClock { t: 0 };
+        let left = mouse_button_to_evdev(crate::types::MouseButton::Left);
+        e.handle(press_kp01(), &mut s, &mut c);
+        e.handle(press_kp02(), &mut s, &mut c);
+        e.handle(release(press_kp01()), &mut s, &mut c);
+        assert_eq!(s.out, vec![(left, 1)]);
+        e.handle(release(press_kp02()), &mut s, &mut c);
+        assert_eq!(s.out, vec![(left, 1), (left, 0)]);
+    }
+
+    #[test]
+    fn a_macro_that_presses_twice_still_lets_go() {
+        let mut e = profile_with_bindings(
+            DeviceModel::V2,
+            vec![
+                (
+                    KeyId::Kp01,
+                    Action::Macro {
+                        steps: vec![macro_step(KeyToken::Q, vec![], Edge::Down)],
+                    },
+                ),
+                (
+                    KeyId::Kp02,
+                    Action::Macro {
+                        steps: vec![macro_step(KeyToken::Q, vec![], Edge::Up)],
+                    },
+                ),
+            ],
+        );
+        let mut s = SharedSink::default();
+        let mut c = FakeClock { t: 0 };
+        for ev in [press_kp01(), release(press_kp01()), press_kp01()] {
+            e.handle(ev, &mut s, &mut c);
+        }
+        e.handle(press_kp02(), &mut s, &mut c);
+        let q = token_to_evdev(KeyToken::Q);
+        assert_eq!(s.out, vec![(q, 1), (q, 0)]);
     }
 
     fn press_kp01() -> RawEvent {
@@ -2036,6 +2401,35 @@ mod tests {
                 vec![(button, 1), (button, 0)]
             );
         }
+    }
+
+    #[test]
+    fn a_held_stick_click_is_let_go_on_unplug_and_after_a_mode_change() {
+        let click = |value| v2_pro_event(1, crate::keymap::BTN_THUMBL, value);
+        let mut p: Profile =
+            serde_json::from_str(crate::pack::shipped_json("deadlock").unwrap()).unwrap();
+        p.stick_mode = StickMode::AnalogRight;
+        p.model_bindings
+            .get_mut(&DeviceModel::V2Pro)
+            .unwrap()
+            .remove(&KeyId::StickClick);
+        let right = vec![(BTN_THUMBR, 1), (BTN_THUMBR, 0)];
+        let mut c = FakeClock { t: 0 };
+
+        let mut e = RemapEngine::new(DeviceModel::V2Pro);
+        e.apply_profile(&p);
+        let mut s = FakeSink(vec![]);
+        e.handle(click(1), &mut s, &mut c);
+        e.release_all();
+        e.tick(&mut s, &mut c);
+        assert_eq!(key_edges(&s), right);
+
+        let mut s = FakeSink(vec![]);
+        e.handle(click(1), &mut s, &mut c);
+        p.stick_mode = StickMode::AnalogLeft;
+        e.apply_profile(&p);
+        e.handle(click(0), &mut s, &mut c);
+        assert_eq!(key_edges(&s), right);
     }
 
     #[test]

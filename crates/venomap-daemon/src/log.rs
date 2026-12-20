@@ -67,16 +67,14 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let log_file = dir.join("venomap.log");
         fs::write(&log_file, vec![b'x'; LOG_MAX_BYTES as usize]).unwrap();
-        init(&log_file);
-        write("rotated");
+        // Not through `write`: its path is shared by the whole process, and
+        // tests running at the same time log to it too.
+        append_rotated(&log_file, "rotated");
         assert!(log_file.exists());
         let rotated = dir.join("venomap.log.1");
         assert!(rotated.exists());
         assert_eq!(fs::read_to_string(&log_file).unwrap(), "rotated\n");
         assert_eq!(fs::metadata(&rotated).unwrap().len(), LOG_MAX_BYTES);
         assert_eq!(LIGHTING_ERROR_TOKEN, "lighting_error");
-        if let Ok(mut guard) = LOG_PATH.lock() {
-            *guard = None;
-        }
     }
 }

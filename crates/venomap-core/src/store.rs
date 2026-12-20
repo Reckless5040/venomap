@@ -4,7 +4,9 @@ use crate::types::{DeviceModel, Profile, SidePlate};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AppStateFile {
@@ -51,6 +53,24 @@ fn ensure_profile_dirs(paths: &Paths) -> Result<(), ErrorCode> {
     Ok(())
 }
 
+/// Puts `bytes` at `path` in one step, so a reader finds the old file or the
+/// new one and never a part of it. A linked file stays linked.
+fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), ErrorCode> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut temp = target.clone().into_os_string();
+    temp.push(format!(
+        ".{}-{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    let written = fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, &target));
+    if written.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    written.map_err(|_| ErrorCode::Io)
+}
+
 fn parse_profile(bytes: &[u8]) -> Result<Profile, ErrorCode> {
     serde_json::from_slice(bytes).map_err(|_| ErrorCode::InvalidProfile)
 }
@@ -59,7 +79,7 @@ pub fn write_profile(paths: &Paths, profile: &Profile) -> Result<(), ErrorCode> 
     ensure_profile_dirs(paths)?;
     let path = profile_path(paths, &profile.id);
     let json = serde_json::to_vec_pretty(profile).map_err(|_| ErrorCode::InvalidProfile)?;
-    fs::write(path, json).map_err(|_| ErrorCode::Io)
+    replace_file(&path, &json)
 }
 
 pub fn read_user_profile(paths: &Paths, id: &str) -> Result<Profile, ErrorCode> {
@@ -99,7 +119,7 @@ fn write_shipped_copy(
     profile.shipped_revision = Some(revision.to_owned());
     ensure_profile_dirs(paths)?;
     let json = serde_json::to_vec_pretty(&profile).map_err(|_| ErrorCode::InvalidProfile)?;
-    fs::write(profile_path(paths, id), json).map_err(|_| ErrorCode::Io)?;
+    replace_file(&profile_path(paths, id), &json)?;
     Ok(profile)
 }
 
@@ -174,24 +194,50 @@ pub fn revert_to_shipped(
     write_shipped_copy(paths, shipped_json, id, &revision)
 }
 
+/// What a state file that cannot be read is renamed to.
+const BAD_STATE_EXTENSION: &str = "json.bad";
+
 fn read_state(paths: &Paths) -> Result<AppStateFile, ErrorCode> {
-    if !paths.state_file.exists() {
-        return Ok(AppStateFile::default());
-    }
-    let bytes = fs::read(&paths.state_file).map_err(|_| ErrorCode::Io)?;
+    let bytes = match fs::read(&paths.state_file) {
+        Ok(bytes) => bytes,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(AppStateFile::default())
+        }
+        Err(_) => return Err(ErrorCode::Io),
+    };
     serde_json::from_slice(&bytes).map_err(|_| ErrorCode::InvalidProfile)
 }
 
-fn write_state(paths: &Paths, state: &AppStateFile) -> Result<(), ErrorCode> {
+/// Changes the state file. Every device shares it, so the whole read, change
+/// and write happens under one lock, or one device's change would undo
+/// another's. A file that cannot be reached is an error. One that can be read
+/// but makes no sense is set aside, so it neither blocks every later change
+/// nor is lost.
+fn update_state(paths: &Paths, change: impl FnOnce(&mut AppStateFile)) -> Result<(), ErrorCode> {
+    static STATE_FILE: Mutex<()> = Mutex::new(());
+    let _held = STATE_FILE.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = match read_state(paths) {
+        Err(ErrorCode::InvalidProfile) => {
+            let aside = paths.state_file.with_extension(BAD_STATE_EXTENSION);
+            fs::rename(&paths.state_file, aside).map_err(|_| ErrorCode::Io)?;
+            AppStateFile::default()
+        }
+        read => read?,
+    };
+    let mut state = before.clone();
+    change(&mut state);
+    if state == before {
+        return Ok(());
+    }
     ensure_profile_dirs(paths)?;
-    let json = serde_json::to_string(state).map_err(|_| ErrorCode::InvalidProfile)?;
-    fs::write(&paths.state_file, json).map_err(|_| ErrorCode::Io)
+    let json = serde_json::to_vec(&state).map_err(|_| ErrorCode::InvalidProfile)?;
+    replace_file(&paths.state_file, &json)
 }
 
 pub fn write_active_id(paths: &Paths, model: DeviceModel, id: &str) -> Result<(), ErrorCode> {
-    let mut state = read_state(paths).unwrap_or_default();
-    state.active_by_model.insert(model, id.to_owned());
-    write_state(paths, &state)
+    update_state(paths, |state| {
+        state.active_by_model.insert(model, id.to_owned());
+    })
 }
 
 pub fn read_active_id(paths: &Paths, model: DeviceModel) -> Result<Option<String>, ErrorCode> {
@@ -205,9 +251,9 @@ pub fn read_active_id(paths: &Paths, model: DeviceModel) -> Result<Option<String
 }
 
 pub fn write_stick_rotation(paths: &Paths, degrees: i32) -> Result<(), ErrorCode> {
-    let mut state = read_state(paths).unwrap_or_default();
-    state.stick_rotation_deg = degrees;
-    write_state(paths, &state)
+    update_state(paths, |state| {
+        state.stick_rotation_deg = degrees;
+    })
 }
 
 /// The side plate last seen on `model`, if any.
@@ -222,9 +268,9 @@ pub fn write_side_plate(
     model: DeviceModel,
     plate: SidePlate,
 ) -> Result<(), ErrorCode> {
-    let mut state = read_state(paths).unwrap_or_default();
-    state.side_plates.insert(model, plate);
-    write_state(paths, &state)
+    update_state(paths, |state| {
+        state.side_plates.insert(model, plate);
+    })
 }
 
 /// The lighting sync the user last chose, if they ever did.
@@ -233,9 +279,9 @@ pub fn read_lighting_sync(paths: &Paths) -> Option<bool> {
 }
 
 pub fn write_lighting_sync(paths: &Paths, on: bool) -> Result<(), ErrorCode> {
-    let mut state = read_state(paths).unwrap_or_default();
-    state.lighting_sync = Some(on);
-    write_state(paths, &state)
+    update_state(paths, |state| {
+        state.lighting_sync = Some(on);
+    })
 }
 
 /// The saved stick rotation, or none if the file is missing or unreadable.
@@ -503,6 +549,57 @@ mod tests {
             read_user_profile(&paths, "default").unwrap().name,
             "Default"
         );
+    }
+
+    #[test]
+    fn devices_saving_at_the_same_time_keep_each_other_s_settings() {
+        let paths = tmp_paths();
+        let models = [
+            DeviceModel::V2,
+            DeviceModel::V2Pro,
+            DeviceModel::Pro,
+            DeviceModel::NagaV3Pro,
+        ];
+        std::thread::scope(|scope| {
+            for model in models {
+                let paths = &paths;
+                scope.spawn(move || {
+                    for round in 0..50 {
+                        write_active_id(paths, model, &format!("p{round}")).unwrap();
+                        read_active_id(paths, model).expect("never a half-written file");
+                    }
+                });
+            }
+        });
+        for model in models {
+            assert_eq!(
+                read_active_id(&paths, model).unwrap().as_deref(),
+                Some("p49")
+            );
+        }
+        let files = fs::read_dir(paths.state_file.parent().unwrap()).unwrap();
+        assert!(files
+            .flatten()
+            .all(|file| !file.file_name().to_string_lossy().ends_with(".tmp")));
+    }
+
+    #[test]
+    fn an_unreachable_state_file_is_an_error_and_a_damaged_one_is_set_aside() {
+        let paths = tmp_paths();
+        fs::create_dir_all(&paths.state_file).unwrap();
+        assert_eq!(
+            write_active_id(&paths, DeviceModel::V2, "dota-2"),
+            Err(ErrorCode::Io)
+        );
+        fs::remove_dir(&paths.state_file).unwrap();
+        fs::write(&paths.state_file, "{ half").unwrap();
+        write_active_id(&paths, DeviceModel::V2, "dota-2").unwrap();
+        assert_eq!(
+            read_active_id(&paths, DeviceModel::V2).unwrap().as_deref(),
+            Some("dota-2")
+        );
+        let aside = paths.state_file.with_extension(BAD_STATE_EXTENSION);
+        assert_eq!(fs::read_to_string(aside).unwrap(), "{ half");
     }
 
     #[test]

@@ -78,6 +78,16 @@ pub enum Banner {
     Other(String),
 }
 
+/// What the window was showing when it sent a request. An answer can come
+/// after the user has moved on, and must not be taken for the new view's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct View {
+    /// Counts the changes of shown device.
+    device: u64,
+    /// Counts the changes of profile, lighting zone or device.
+    selection: u64,
+}
+
 #[derive(Debug, Clone)]
 pub enum Message {
     /// The menu's Start at login switch was clicked.
@@ -95,6 +105,8 @@ pub enum Message {
     DaemonStopping,
     IpcResponse {
         method: Option<Method>,
+        /// The view the request was sent from, if it is known.
+        view: Option<View>,
         ok: bool,
         result: Option<Value>,
         error: Option<WireError>,
@@ -293,6 +305,8 @@ pub struct App {
     pub combo_text: String,
     pub combo_focused: bool,
     pub recording: bool,
+    /// Which view is on screen now, to tell late answers by.
+    pub view: View,
     pub after_fix_permissions: bool,
     pub last_error: Option<String>,
     pub hidden: bool,
@@ -369,6 +383,7 @@ impl Default for App {
             combo_text: String::new(),
             combo_focused: false,
             recording: false,
+            view: View::default(),
             after_fix_permissions: false,
             last_error: None,
             hidden: false,
@@ -415,11 +430,18 @@ impl App {
             Message::DaemonStopping => Task::Quit,
             Message::IpcResponse {
                 method,
+                view,
                 ok,
                 result,
                 error,
             } => {
+                let view = view.unwrap_or(self.view);
+                if view.device != self.view.device && !method.is_some_and(concerns_every_device) {
+                    return Task::none();
+                }
+                let same_selection = view.selection == self.view.selection;
                 match method {
+                    _ if !same_selection => {}
                     Some(Method::SetLighting | Method::SetZoneLighting) => {
                         self.lighting_in_flight = self.lighting_in_flight.saturating_sub(1);
                     }
@@ -438,12 +460,20 @@ impl App {
                     return Task::none();
                 }
                 if let Some(result) = result {
-                    self.handle_result(method, result);
+                    if same_selection || !method.is_some_and(answers_with_profile) {
+                        self.handle_result(method, result);
+                    } else {
+                        // Another profile or zone was picked since. Showing
+                        // this one would undo that; ask what is live now.
+                        self.send(Method::ListProfiles, json!({}));
+                        self.send(Method::GetStatus, json!({}));
+                    }
                 }
                 Task::none()
             }
             Message::IpcEvent { method, params } => self.handle_event(method, params),
             Message::SelectProfile(id) => {
+                self.cancel_recording();
                 self.forget_in_flight();
                 self.lighting_saved = false;
                 self.combo_focused = false;
@@ -556,10 +586,11 @@ impl App {
             }
             Message::Record => {
                 if let Some(key_id) = self.selected_key {
-                    self.send(
-                        Method::StartRecord,
-                        json!({ "key_id": key_id, "timeout_ms": RECORD_TIMEOUT_MS }),
-                    );
+                    let mut params = json!({ "key_id": key_id, "timeout_ms": RECORD_TIMEOUT_MS });
+                    if let Some(id) = self.profile_id() {
+                        params["profile_id"] = json!(id);
+                    }
+                    self.send(Method::StartRecord, params);
                     self.recording = true;
                 }
                 Task::none()
@@ -1096,7 +1127,11 @@ impl App {
     fn send(&self, method: Method, params: Value) {
         if let Some(tx) = &self.ipc_tx {
             let params = with_device(params, self.device);
-            let _ = tx.send(Outgoing { method, params });
+            let _ = tx.send(Outgoing {
+                method,
+                params,
+                view: self.view,
+            });
         }
     }
 
@@ -1137,10 +1172,39 @@ impl App {
         }
     }
 
+    /// Ends a recording before the window leaves the profile or device it is
+    /// for, so the next key pressed there is not taken as the answer.
+    fn cancel_recording(&mut self) {
+        if self.recording {
+            self.send(Method::StopRecord, json!({}));
+            self.recording = false;
+        }
+    }
+
+    /// Takes a recorded binding into the keys on screen, if they are the
+    /// keys of the profile it was recorded for.
+    fn take_recorded(&mut self, result: &Value) {
+        self.recording = false;
+        let profile_id = result.get("profile_id").and_then(Value::as_str);
+        if profile_id.is_some() && profile_id != self.profile_id().as_deref() {
+            return;
+        }
+        let key_id = result
+            .get("key_id")
+            .and_then(|v| serde_json::from_value::<KeyId>(v.clone()).ok());
+        let action = result
+            .get("action")
+            .and_then(|v| serde_json::from_value::<Action>(v.clone()).ok());
+        if let (Some(key_id), Some(action)) = (key_id, action) {
+            self.bindings.insert(key_id, action);
+        }
+    }
+
     /// Stops waiting on answers to earlier edits: the window is now showing
     /// something else (another profile, zone or device), or the daemon
     /// restarted and will not answer them.
     fn forget_in_flight(&mut self) {
+        self.view.selection += 1;
         self.lighting_in_flight = 0;
         self.performance_in_flight = 0;
     }
@@ -1231,18 +1295,7 @@ impl App {
             Some(Method::StopRecord) => {
                 self.recording = false;
             }
-            Some(Method::SubmitRecord) => {
-                self.recording = false;
-                if let Ok(key_id) = serde_json::from_value::<KeyId>(
-                    result.get("key_id").cloned().unwrap_or(Value::Null),
-                ) {
-                    if let Ok(action) = serde_json::from_value::<Action>(
-                        result.get("action").cloned().unwrap_or(Value::Null),
-                    ) {
-                        self.bindings.insert(key_id, action);
-                    }
-                }
-            }
+            Some(Method::SubmitRecord) => self.take_recorded(&result),
             _ => {}
         }
     }
@@ -1261,17 +1314,7 @@ impl App {
                 Task::none()
             }
             EventMethod::Recorded => {
-                self.recording = false;
-                if let Ok(action) = serde_json::from_value::<Action>(
-                    params.get("action").cloned().unwrap_or(Value::Null),
-                ) {
-                    if let Some(key_id) = params
-                        .get("key_id")
-                        .and_then(|v| serde_json::from_value::<KeyId>(v.clone()).ok())
-                    {
-                        self.bindings.insert(key_id, action);
-                    }
-                }
+                self.take_recorded(&params);
                 Task::none()
             }
             EventMethod::RecordCancelled => {
@@ -1606,7 +1649,9 @@ impl App {
         if self.device == Some(model) {
             return;
         }
+        self.cancel_recording();
         self.forget_in_flight();
+        self.view.device += 1;
         self.device = Some(model);
         // The device list already says whether the new device is plugged
         // in. Taking that now, rather than "not connected" until the status
@@ -1624,7 +1669,6 @@ impl App {
         self.bindings.clear();
         self.selected_key = None;
         self.hovered_key = None;
-        self.recording = false;
         self.performance = None;
         self.performance_saved = None;
         self.performance_profile = None;
@@ -1665,6 +1709,33 @@ impl App {
             }
         }
     }
+}
+
+/// Whether a request's answer is about no device in particular, so it counts
+/// whichever device is shown when it comes.
+fn concerns_every_device(method: Method) -> bool {
+    matches!(
+        method,
+        Method::ListDevices | Method::SetLightingSync | Method::ExportProfile
+    )
+}
+
+/// Whether a request's answer names the profile to show from then on.
+fn answers_with_profile(method: Method) -> bool {
+    matches!(
+        method,
+        Method::ApplyProfile
+            | Method::RevertProfile
+            | Method::CreateProfile
+            | Method::ImportProfile
+            | Method::DeleteProfile
+            | Method::SetBinding
+            | Method::SetStickMode
+            | Method::ClearBinding
+            | Method::SetLighting
+            | Method::SetZoneLighting
+            | Method::SetPerformance
+    )
 }
 
 fn grab_conflict_name(raw: &str) -> Option<String> {
@@ -1906,6 +1977,7 @@ mod tests {
         let reply = |app: &mut App| {
             let _ = app.update(Message::IpcResponse {
                 method: Some(Method::SetLighting),
+                view: None,
                 ok: true,
                 result: Some(json!({ "id": "default" })),
                 error: None,
@@ -1920,6 +1992,142 @@ mod tests {
         assert_eq!(app.lighting_in_flight, 1);
         reply(&mut app);
         assert_eq!(app.lighting_in_flight, 0, "every change answered");
+    }
+
+    fn answer(app: &mut App, to: &Outgoing, result: Value) {
+        let _ = app.update(Message::IpcResponse {
+            method: Some(to.method),
+            view: Some(to.view),
+            ok: true,
+            result: Some(result),
+            error: None,
+        });
+    }
+
+    fn drain(rx: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Outgoing> {
+        std::iter::from_fn(|| rx.try_recv().ok()).collect()
+    }
+
+    #[test]
+    fn a_late_answer_for_the_last_device_leaves_the_new_one_alone() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2);
+        app.active_profile_id = Some("dota-2".into());
+        let _ = app.update(Message::LightingBrightness(10));
+        app.send(Method::GetStatus, json!({}));
+        app.send(Method::ListDevices, json!({}));
+        let old = drain(&mut rx);
+        let _ = app.update(Message::SelectDevice(DeviceModel::Pro));
+        app.active_profile_id = Some("default".into());
+        let _ = app.update(Message::LightingBrightness(20));
+        drain(&mut rx);
+
+        answer(&mut app, &old[0], json!({ "id": "dota-2" }));
+        assert_eq!(app.lighting_in_flight, 1, "the new device's own edit");
+        assert_eq!(app.active_profile_id.as_deref(), Some("default"));
+        let status = json!({
+            "device": { "present": true, "model": "v2", "slot": "v2" },
+            "active_profile_id": "dota-2",
+        });
+        answer(&mut app, &old[1], status);
+        assert_eq!(app.active_profile_id.as_deref(), Some("default"));
+        assert_ne!(app.model, Some(DeviceModel::V2));
+        assert!(drain(&mut rx).is_empty());
+        let rows = json!({ "devices": [{ "model": "pro", "name": "Pro", "present": true }] });
+        answer(&mut app, &old[2], rows);
+        assert_eq!(app.devices.len(), 1, "the device list is for any view");
+    }
+
+    #[test]
+    fn a_late_answer_for_the_last_profile_does_not_bring_it_back() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2);
+        app.active_profile_id = Some("default".into());
+        let _ = app.update(Message::LightingBrightness(10));
+        let old = drain(&mut rx);
+        let _ = app.update(Message::SelectProfile("dota-2".into()));
+        let apply = drain(&mut rx);
+        answer(&mut app, &apply[0], json!({ "id": "dota-2" }));
+        let _ = app.update(Message::LightingBrightness(20));
+        answer(&mut app, &old[0], json!({ "id": "default" }));
+        assert_eq!(app.active_profile_id.as_deref(), Some("dota-2"));
+        assert_eq!(app.lighting_in_flight, 1);
+    }
+
+    #[test]
+    fn the_first_answers_count_though_they_name_the_device() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = App {
+            ipc_tx: Some(tx),
+            ..App::default()
+        };
+        let _ = app.update(Message::DaemonConnected);
+        let asked = drain(&mut rx);
+        let status = json!({ "device": { "present": true, "model": "v2", "slot": "v2" } });
+        answer(&mut app, &asked[0], status);
+        let row = json!({
+            "id": "default", "name": "Default", "is_active": true, "can_revert": true,
+        });
+        answer(&mut app, &asked[1], json!({ "profiles": [row] }));
+        assert_eq!(app.device, Some(DeviceModel::V2));
+        assert_eq!(app.profiles.len(), 1);
+    }
+
+    #[test]
+    fn leaving_the_profile_or_device_cancels_the_recording_where_it_started() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let mut app = running_app();
+        app.ipc_tx = Some(tx);
+        app.device = Some(DeviceModel::V2);
+        app.active_profile_id = Some("default".into());
+        app.selected_key = Some(KeyId::Kp01);
+        let _ = app.update(Message::Record);
+        let _ = app.update(Message::SelectProfile("dota-2".into()));
+        assert!(!app.recording);
+        let sent = drain(&mut rx);
+        assert_eq!(sent[0].params["profile_id"], "default");
+        let methods: Vec<Method> = sent.iter().map(|req| req.method).collect();
+        assert_eq!(
+            methods,
+            [
+                Method::StartRecord,
+                Method::StopRecord,
+                Method::ApplyProfile
+            ]
+        );
+
+        let _ = app.update(Message::Record);
+        let _ = app.update(Message::SelectDevice(DeviceModel::Pro));
+        assert!(!app.recording);
+        let sent = drain(&mut rx);
+        assert_eq!(sent[1].method, Method::StopRecord);
+        assert_eq!(sent[1].params["device"], "v2", "the old device stops");
+    }
+
+    #[test]
+    fn a_key_recorded_for_another_profile_is_not_shown_on_this_one() {
+        let mut app = running_app();
+        app.active_profile_id = Some("dota-2".into());
+        let mut params = json!({
+            "profile_id": "default",
+            "key_id": "kp01",
+            "action": { "type": "key", "key": "c", "modifiers": [] },
+        });
+        let _ = app.update(Message::IpcEvent {
+            method: EventMethod::Recorded,
+            params: params.clone(),
+        });
+        assert!(app.bindings.is_empty());
+        params["profile_id"] = json!("dota-2");
+        let _ = app.update(Message::IpcEvent {
+            method: EventMethod::Recorded,
+            params,
+        });
+        assert!(app.bindings.contains_key(&KeyId::Kp01));
     }
 
     /// A running app showing `default`, with its DPI stages as saved.
@@ -2169,6 +2377,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::GetStatus),
+            view: None,
             ok: true,
             result: Some(json!({
                 "device": { "present": true, "model": "v2", "vid": "1532", "pid": "022b" },
@@ -2188,6 +2397,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::SubmitRecord),
+            view: None,
             ok: false,
             result: None,
             error: Some(WireError {
@@ -2206,6 +2416,7 @@ mod tests {
         app.ever_present = false;
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::GetStatus),
+            view: None,
             ok: true,
             result: Some(json!({
                 "device": { "present": true, "model": "v2", "vid": "1532", "pid": "022b" },
@@ -2227,6 +2438,7 @@ mod tests {
         app.ever_present = false;
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::GetStatus),
+            view: None,
             ok: true,
             result: Some(json!({
                 "device": { "present": false, "model": null, "vid": null, "pid": null },
@@ -2725,6 +2937,7 @@ mod tests {
 
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::DeleteProfile),
+            view: None,
             ok: true,
             result: Some(json!({ "id": "my-raid-layout", "active_id": "default" })),
             error: None,
@@ -2739,6 +2952,7 @@ mod tests {
         let mut app = app_with_profiles();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::CreateProfile),
+            view: None,
             ok: true,
             result: Some(json!({ "id": "my-raid-layout" })),
             error: None,
@@ -2752,6 +2966,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::ListProfiles),
+            view: None,
             ok: true,
             result: Some(json!({
                 "profiles": [
@@ -2785,6 +3000,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::ListProfiles),
+            view: None,
             ok: true,
             result: Some(json!({
                 "profiles": [
@@ -2808,6 +3024,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::ListProfiles),
+            view: None,
             ok: true,
             result: Some(json!({
                 "profiles": [
@@ -2870,6 +3087,7 @@ mod tests {
         let mut app = running_app();
         let _ = app.update(Message::IpcResponse {
             method: Some(Method::GetStatus),
+            view: None,
             ok: true,
             result: Some(json!({
                 "device": { "present": true, "model": "v2pro" },

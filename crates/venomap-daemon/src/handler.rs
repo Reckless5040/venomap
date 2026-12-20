@@ -503,12 +503,49 @@ fn activate<L: LightingClient>(state: &mut DaemonState<L>, id: &str) -> Result<V
     if !state.serves(&profile) {
         return Err(ErrorCode::InvalidProfile);
     }
-    state.engine.apply_profile(&profile);
+    // Saving comes first: it is the last step that can fail, and a failed
+    // change must leave the old profile live in every way.
     write_active_id(&state.paths, state.slot, id)?;
+    state.engine.apply_profile(&profile);
     state.active_id = Some(id.to_owned());
-    apply_profile_lighting(state, &profile)?;
+    state.recorder.on_profile_applied(id);
+    let lit = apply_profile_lighting(state, &profile);
+    setting_soft(state, lit);
     apply_profile_performance(state, &profile);
     Ok(json!({ "id": id }))
+}
+
+/// Makes `id` live, or the device's default profile if `id` is gone or no
+/// longer usable, so a device is never left without a layout. Returns the id
+/// now live.
+pub fn activate_or_default<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    id: &str,
+) -> Result<String, ErrorCode> {
+    let default = state.default_profile();
+    match activate(state, id) {
+        Ok(_) => Ok(id.to_owned()),
+        Err(code @ (ErrorCode::NotFound | ErrorCode::InvalidProfile)) if id != default => {
+            crate::log::write(&code.log_line(Some(id)));
+            activate(state, default)?;
+            Ok(default.to_owned())
+        }
+        Err(code) => Err(code),
+    }
+}
+
+/// Profile `id` was deleted through another device. Returns the profile this
+/// one fell back to, or `None` if it was not using it.
+pub fn leave_deleted_profile<L: LightingClient>(
+    state: &mut DaemonState<L>,
+    id: &str,
+) -> Result<Option<String>, ErrorCode> {
+    if state.active_id.as_deref() != Some(id) {
+        return Ok(None);
+    }
+    let default = state.default_profile();
+    activate(state, default)?;
+    Ok(Some(default.to_owned()))
 }
 
 /// Makes the profile that was live when the daemon last ran live again. A
@@ -518,7 +555,7 @@ pub fn restore_active_profile<L: LightingClient>(
     state: &mut DaemonState<L>,
 ) -> Result<(), ErrorCode> {
     match read_active_id(&state.paths, state.slot)? {
-        Some(id) => activate(state, &id).map(|_| ()),
+        Some(id) => activate_or_default(state, &id).map(|_| ()),
         None => Ok(()),
     }
 }
@@ -610,7 +647,15 @@ fn start_record<L: LightingClient>(
     let timeout = timeout_ms
         .unwrap_or(RECORD_TIMEOUT_MS)
         .min(RECORD_TIMEOUT_MAX_MS);
-    state.recorder.start(key_id, timeout_ms, now_ms)?;
+    // The profile the window shows, so a change of profile on the way here
+    // cannot turn the recording onto another one.
+    let profile_id = match params.get("profile_id").and_then(Value::as_str) {
+        Some(id) => id.to_owned(),
+        None => state.active_id.clone().ok_or(ErrorCode::NotFound)?,
+    };
+    state
+        .recorder
+        .start(profile_id, key_id, timeout_ms, now_ms)?;
     Ok(json!({
         "key_id": key_id,
         "timeout_ms": timeout,
@@ -629,7 +674,6 @@ fn submit_record<L: LightingClient>(
     if !state.recorder.is_active() {
         return Err(ErrorCode::NotFound);
     }
-    let profile_id = state.active_id.clone().ok_or(ErrorCode::NotFound)?;
     let outcome = if let Some(key) = params.get("key") {
         let key: KeyToken =
             serde_json::from_value(key.clone()).map_err(|_| ErrorCode::InvalidProfile)?;
@@ -654,13 +698,18 @@ fn submit_record<L: LightingClient>(
         return Err(ErrorCode::InvalidProfile);
     };
     match outcome {
-        RecordOutcome::Recorded { key_id, action } => {
+        RecordOutcome::Recorded {
+            profile_id,
+            key_id,
+            action,
+        } => {
             let mut profile = load_user_copy(state, &profile_id)?;
             profile
                 .layout_mut(state.layout_model())
                 .insert(key_id, action.clone());
             persist_profile(state, &mut profile, false)?;
             Ok(json!({
+                "profile_id": profile_id,
                 "key_id": key_id,
                 "action": action,
             }))
@@ -738,6 +787,9 @@ fn revert_profile<L: LightingClient>(
     let profile = revert_to_shipped(&state.paths, raw, &id)?;
     profile.validate()?;
     apply_if_active(state, &profile, true)?;
+    if state.active_id.as_deref() == Some(id.as_str()) {
+        apply_profile_performance(state, &profile);
+    }
     Ok(json!({ "id": id }))
 }
 
@@ -942,8 +994,7 @@ mod tests {
             recorder: Recorder::default(),
             lighting: RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
             active_id: None,
             device_present: true,
@@ -1969,6 +2020,111 @@ mod tests {
         assert_eq!(shown, json!({}));
         let quit = handle_request(&mut st, Method::QuitDaemon, json!({}), 4).unwrap();
         assert_eq!(quit["stopping"], true);
+    }
+
+    #[test]
+    fn revert_puts_the_shipped_dpi_and_polling_rate_back_on_the_mouse() {
+        let mut st = naga_state();
+        let apply = json!({ "id": "naga-default" });
+        handle_request(&mut st, Method::ApplyProfile, apply, 0).unwrap();
+        let shipped_hz = st.lighting.poll_hz;
+        let performance = json!({ "dpi_stages": [400, 25000], "active_stage": 1, "poll_hz": 500 });
+        handle_request(
+            &mut st,
+            Method::SetPerformance,
+            json!({ "profile_id": "naga-default", "performance": performance }),
+            0,
+        )
+        .unwrap();
+        assert_eq!(st.lighting.poll_hz, Some(500));
+        assert_ne!(shipped_hz, Some(500));
+        st.dpi.changed = None;
+        let revert = json!({ "id": "naga-default" });
+        handle_request(&mut st, Method::RevertProfile, revert, 0).unwrap();
+        assert_eq!(st.lighting.dpi, Some(1800));
+        assert_eq!(st.lighting.poll_hz, shipped_hz);
+        assert_eq!(st.dpi.changed, Some((1800, 1)), "the window is told");
+    }
+
+    fn kp01_output(st: &mut DaemonState<RecordingLighting>) -> Vec<u16> {
+        use venomap_core::remap::{Clock, Emitted, RawEvent};
+        struct Still;
+        impl Clock for Still {
+            fn now_ms(&self) -> u64 {
+                0
+            }
+            fn sleep_ms(&mut self, _ms: u64) {}
+        }
+        let mut out: Vec<Emitted> = Vec::new();
+        let down = RawEvent {
+            vid: USB_VID_RAZER,
+            pid: venomap_core::constants::USB_PID_TARTARUS_V2,
+            ev_type: venomap_core::keymap::EV_KEY,
+            code: 2,
+            value: 1,
+        };
+        st.engine.handle(down, &mut out, &mut Still);
+        out.iter().map(|e| e.code).collect()
+    }
+
+    #[test]
+    fn a_profile_change_that_cannot_be_saved_changes_nothing() {
+        let mut st = state();
+        handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();
+        handle_request(
+            &mut st,
+            Method::SetBinding,
+            json!({"profile_id":"dota-2","key_id":"kp01","action":{"type":"key","key":"c","modifiers":[]}}),
+            0,
+        )
+        .unwrap();
+        std::fs::remove_file(&st.paths.state_file).unwrap();
+        std::fs::create_dir(&st.paths.state_file).unwrap();
+        assert_eq!(
+            handle_request(&mut st, Method::ApplyProfile, json!({"id":"dota-2"}), 0),
+            Err(ErrorCode::Io)
+        );
+        assert_eq!(st.active_id.as_deref(), Some("default"));
+        assert_eq!(kp01_output(&mut st), vec![2], "the old layout still plays");
+    }
+
+    #[test]
+    fn a_device_whose_profile_file_is_gone_comes_back_on_its_default() {
+        let mut st = state();
+        handle_request(&mut st, Method::CreateProfile, json!({"name":"Mine"}), 0).unwrap();
+        delete_user_profile(&st.paths, "mine").unwrap();
+        assert_eq!(activate_or_default(&mut st, "mine").unwrap(), "default");
+        assert_eq!(
+            read_active_id(&st.paths, st.slot).unwrap().as_deref(),
+            Some("default")
+        );
+    }
+
+    #[test]
+    fn a_recording_goes_to_the_profile_it_started_on_or_nowhere() {
+        let mut st = state();
+        handle_request(&mut st, Method::ApplyProfile, json!({"id":"default"}), 0).unwrap();
+        let start = json!({"profile_id":"default","key_id":"kp01"});
+        handle_request(&mut st, Method::StartRecord, start, 0).unwrap();
+        handle_request(&mut st, Method::ApplyProfile, json!({"id":"dota-2"}), 0).unwrap();
+        let before = read_user_profile(&st.paths, "dota-2").unwrap();
+        let key = json!({"key":"c","modifiers":["ctrl"]});
+        assert_eq!(
+            handle_request(&mut st, Method::SubmitRecord, key.clone(), 1),
+            Err(ErrorCode::NotFound)
+        );
+        let after = read_user_profile(&st.paths, "dota-2").unwrap();
+        assert_eq!(before.bindings, after.bindings);
+
+        // The window asked while the device was already on another profile.
+        let start = json!({"profile_id":"default","key_id":"kp01"});
+        handle_request(&mut st, Method::StartRecord, start, 2).unwrap();
+        let recorded = handle_request(&mut st, Method::SubmitRecord, key, 3).unwrap();
+        assert_eq!(recorded["profile_id"], "default");
+        let default = read_user_profile(&st.paths, "default").unwrap();
+        assert!(default.bindings.contains_key(&KeyId::Kp01));
+        let after = read_user_profile(&st.paths, "dota-2").unwrap();
+        assert_eq!(before.bindings, after.bindings);
     }
 
     #[test]

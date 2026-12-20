@@ -11,12 +11,20 @@ pub enum RecordReason {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RecordOutcome {
-    Recorded { key_id: KeyId, action: Action },
-    Cancelled { reason: RecordReason },
+    Recorded {
+        /// The profile that was live when recording started.
+        profile_id: String,
+        key_id: KeyId,
+        action: Action,
+    },
+    Cancelled {
+        reason: RecordReason,
+    },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordSession {
+    pub profile_id: String,
     pub key_id: KeyId,
     pub deadline_ms: u64,
 }
@@ -24,11 +32,15 @@ pub struct RecordSession {
 #[derive(Debug, Clone, Default)]
 pub struct Recorder {
     session: Option<RecordSession>,
+    /// A session was dropped by a profile change, and the window has not
+    /// been told yet.
+    dropped: bool,
 }
 
 impl Recorder {
     pub fn start(
         &mut self,
+        profile_id: String,
         key_id: KeyId,
         timeout_ms: Option<u64>,
         now_ms: u64,
@@ -40,7 +52,9 @@ impl Recorder {
             .unwrap_or(RECORD_TIMEOUT_MS)
             .min(RECORD_TIMEOUT_MAX_MS);
         let deadline_ms = now_ms + timeout;
+        self.dropped = false;
         self.session = Some(RecordSession {
+            profile_id,
             key_id,
             deadline_ms,
         });
@@ -51,8 +65,29 @@ impl Recorder {
         self.session.take().is_some()
     }
 
-    pub fn on_timeout(&mut self, now_ms: u64) -> Option<RecordOutcome> {
-        let session = self.session?;
+    /// `live_id` is the live profile now. Recording for another one ends:
+    /// the key pressed next would go to a profile no longer on the device.
+    /// `poll` reports it.
+    pub fn on_profile_applied(&mut self, live_id: &str) {
+        if self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.profile_id != live_id)
+        {
+            self.session = None;
+            self.dropped = true;
+        }
+    }
+
+    /// A session that ended since the last call without a key: it ran out
+    /// of time, or its profile was left.
+    pub fn poll(&mut self, now_ms: u64) -> Option<RecordOutcome> {
+        if std::mem::take(&mut self.dropped) {
+            return Some(RecordOutcome::Cancelled {
+                reason: RecordReason::User,
+            });
+        }
+        let session = self.session.as_ref()?;
         if now_ms < session.deadline_ms {
             return None;
         }
@@ -69,6 +104,7 @@ impl Recorder {
     ) -> Result<RecordOutcome, ErrorCode> {
         let session = self.session.take().ok_or(ErrorCode::NotFound)?;
         Ok(RecordOutcome::Recorded {
+            profile_id: session.profile_id,
             key_id: session.key_id,
             action: Action::Key { key, modifiers },
         })
@@ -77,6 +113,7 @@ impl Recorder {
     pub fn submit_mouse(&mut self, target: MouseTarget) -> Result<RecordOutcome, ErrorCode> {
         let session = self.session.take().ok_or(ErrorCode::NotFound)?;
         Ok(RecordOutcome::Recorded {
+            profile_id: session.profile_id,
             key_id: session.key_id,
             action: Action::Mouse { target },
         })
@@ -93,8 +130,8 @@ impl Recorder {
         self.session.is_some()
     }
 
-    pub fn session(&self) -> Option<RecordSession> {
-        self.session
+    pub fn session(&self) -> Option<&RecordSession> {
+        self.session.as_ref()
     }
 }
 
@@ -106,12 +143,12 @@ mod tests {
     #[test]
     fn submit_completes() {
         let mut r = Recorder::default();
-        r.start(KeyId::Kp01, None, 0).unwrap();
+        r.start("default".into(), KeyId::Kp01, None, 0).unwrap();
         let out = r
             .submit_key(KeyToken::C, vec![crate::types::Modifier::Ctrl])
             .unwrap();
         match out {
-            RecordOutcome::Recorded { key_id, action } => {
+            RecordOutcome::Recorded { key_id, action, .. } => {
                 assert_eq!(key_id, KeyId::Kp01);
                 assert!(matches!(action, crate::types::Action::Key { .. }));
             }
@@ -123,8 +160,8 @@ mod tests {
     #[test]
     fn timeout_writes_nothing() {
         let mut r = Recorder::default();
-        r.start(KeyId::Kp01, Some(50), 0).unwrap();
-        let out = r.on_timeout(50).unwrap();
+        r.start("default".into(), KeyId::Kp01, Some(50), 0).unwrap();
+        let out = r.poll(50).unwrap();
         assert!(matches!(
             out,
             RecordOutcome::Cancelled {
@@ -137,14 +174,26 @@ mod tests {
     #[test]
     fn stop_and_second_start() {
         let mut r = Recorder::default();
-        r.start(KeyId::Kp01, None, 0).unwrap();
+        r.start("default".into(), KeyId::Kp01, None, 0).unwrap();
         assert!(r.stop());
-        assert!(r.on_timeout(0).is_none());
-        r.start(KeyId::Kp02, None, 0).unwrap();
+        assert!(r.poll(0).is_none());
+        r.start("default".into(), KeyId::Kp02, None, 0).unwrap();
         assert_eq!(
-            r.start(KeyId::Kp03, None, 1).unwrap_err(),
+            r.start("default".into(), KeyId::Kp03, None, 1).unwrap_err(),
             crate::error::ErrorCode::RecordBusy
         );
+    }
+
+    #[test]
+    fn leaving_the_profile_ends_the_recording_and_says_so_once() {
+        let mut r = Recorder::default();
+        r.start("default".into(), KeyId::Kp01, None, 0).unwrap();
+        r.on_profile_applied("default");
+        assert!(r.is_active(), "the same profile applied again");
+        r.on_profile_applied("dota-2");
+        assert!(!r.is_active());
+        assert!(matches!(r.poll(1), Some(RecordOutcome::Cancelled { .. })));
+        assert!(r.poll(2).is_none());
     }
 
     #[test]

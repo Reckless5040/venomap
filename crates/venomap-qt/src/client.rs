@@ -1,7 +1,7 @@
 //! The window's connection to the daemon: a thread of its own that sends
 //! requests and hands every response and event to the window.
 
-use crate::state::Message;
+use crate::state::{Message, View};
 use crate::theme;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -32,6 +32,8 @@ const READ_CHUNK: usize = 4096;
 pub struct Outgoing {
     pub method: Method,
     pub params: Value,
+    /// What the window showed when it asked. The answer comes back with it.
+    pub view: View,
 }
 
 /// Something that passes a message on to the window.
@@ -135,7 +137,7 @@ async fn pump_connection(
     let (mut reader, mut writer) = stream.into_split();
     let mut buf = Vec::new();
     let mut next_id: u64 = 1;
-    let mut pending: HashMap<String, Method> = HashMap::new();
+    let mut pending: HashMap<String, (Method, View)> = HashMap::new();
     loop {
         tokio::select! {
             outgoing = rx.recv() => {
@@ -143,7 +145,7 @@ async fn pump_connection(
                     Some(req) => {
                         let id = format!("u{next_id}");
                         next_id += 1;
-                        pending.insert(id.clone(), req.method);
+                        pending.insert(id.clone(), (req.method, req.view));
                         let msg = RequestMsg {
                             r#type: ReqTag,
                             id,
@@ -173,13 +175,14 @@ async fn pump_connection(
 
 async fn dispatch_incoming(
     value: Value,
-    pending: &mut HashMap<String, Method>,
+    pending: &mut HashMap<String, (Method, View)>,
     output: &Deliver,
 ) -> bool {
     if let Ok(res) = serde_json::from_value::<ResponseMsg>(value.clone()) {
-        let method = pending.remove(&res.id);
+        let (method, view) = pending.remove(&res.id).unzip();
         output(Message::IpcResponse {
             method,
+            view,
             ok: res.ok,
             result: res.result,
             error: res.error,

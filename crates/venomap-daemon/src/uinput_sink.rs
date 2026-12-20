@@ -8,7 +8,7 @@ use venomap_core::keymap::{
     modifier_to_evdev, mouse_button_to_evdev, token_to_evdev, BTN_EXTRA, BTN_LEFT, BTN_MIDDLE,
     BTN_RIGHT, BTN_SIDE, BTN_THUMBL, BTN_THUMBR, EV_ABS, EV_REL, REL_WHEEL,
 };
-use venomap_core::remap::{Emitted, EventSink};
+use venomap_core::remap::{Emitted, EventSink, OutputHolders};
 use venomap_core::types::{KeyToken, Modifier, MouseButton, ALL_KEY_TOKENS};
 
 pub const KEYBOARD_NAME: &str = "Venomap Keyboard";
@@ -33,6 +33,9 @@ pub struct UinputSink {
     /// Made the first time a profile hands the stick to games, so a player
     /// who never does that never sees an extra controller in their games.
     controller: Controller,
+    /// Every device plays through this sink, so it keeps count of who holds
+    /// what.
+    holders: OutputHolders,
 }
 
 enum Controller {
@@ -49,6 +52,7 @@ impl UinputSink {
             keyboard: build_keyboard()?,
             mouse: build_mouse()?,
             controller: Controller::NotBuilt,
+            holders: OutputHolders::default(),
         })
     }
 
@@ -71,6 +75,9 @@ impl UinputSink {
 
 impl EventSink for UinputSink {
     fn emit(&mut self, e: Emitted) {
+        if !self.holders.admit(&e) {
+            return;
+        }
         let event = InputEvent::new(e.ev_type, e.code, e.value);
         let device = if routes_to_controller(&e) {
             match self.controller() {
@@ -233,5 +240,94 @@ mod tests {
         assert_eq!(KEYBOARD_NAME, "Venomap Keyboard");
         assert_eq!(MOUSE_NAME, "Venomap Mouse");
         assert_eq!(EV_REL, 2);
+    }
+
+    /// Reads back what the kernel delivers for a hold-to-repeat key, which
+    /// drops a press of a key already down. Needs /dev/uinput and read access
+    /// to the virtual keyboard, so it runs only with VENOMAP_HW_TEST=1. F24
+    /// is on no real keyboard, and the test grabs the device besides.
+    #[test]
+    fn the_kernel_delivers_every_repeat_at_its_rate() {
+        use std::time::{Duration, Instant};
+        use venomap_core::constants::{USB_PID_TARTARUS_V2, USB_VID_RAZER};
+        use venomap_core::pack::shipped_profile;
+        use venomap_core::remap::{Clock, RawEvent, RemapEngine};
+        use venomap_core::types::{Action, DeviceModel, KeyId};
+
+        if std::env::var("VENOMAP_HW_TEST").ok().as_deref() != Some("1") {
+            return;
+        }
+        struct Real(Instant);
+        impl Clock for Real {
+            fn now_ms(&self) -> u64 {
+                self.0.elapsed().as_millis() as u64
+            }
+            fn sleep_ms(&mut self, ms: u64) {
+                std::thread::sleep(Duration::from_millis(ms));
+            }
+        }
+        for (rate_ms, expected) in [(40, 26), (100, 11)] {
+            let mut sink = UinputSink::open().unwrap();
+            let node = sink
+                .keyboard
+                .enumerate_dev_nodes_blocking()
+                .unwrap()
+                .find_map(Result::ok)
+                .unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            let mut reader = evdev::Device::open(node).unwrap();
+            reader.grab().unwrap();
+            reader.set_nonblocking(true).unwrap();
+
+            let mut profile = shipped_profile("default").unwrap();
+            profile.bindings.insert(
+                KeyId::Kp01,
+                Action::HoldRepeat {
+                    inner: Box::new(Action::Key {
+                        key: KeyToken::F24,
+                        modifiers: vec![],
+                    }),
+                    rate_ms,
+                },
+            );
+            let mut engine = RemapEngine::new(DeviceModel::V2);
+            engine.apply_profile(&profile);
+            let code = token_to_evdev(KeyToken::F24);
+            let mut clock = Real(Instant::now());
+            let mut key = RawEvent {
+                vid: USB_VID_RAZER,
+                pid: USB_PID_TARTARUS_V2,
+                ev_type: 1,
+                code: 2,
+                value: 1,
+            };
+            let mut values: Vec<i32> = Vec::new();
+            // Read as it goes: the kernel keeps only the last few events.
+            let mut read = |values: &mut Vec<i32>| {
+                if let Ok(events) = reader.fetch_events() {
+                    values.extend(
+                        events
+                            .filter(|ev| ev.event_type().0 == 1 && ev.code() == code)
+                            .map(|ev| ev.value()),
+                    );
+                }
+            };
+            engine.handle(key, &mut sink, &mut clock);
+            while clock.now_ms() < 1010 {
+                clock.sleep_ms(10);
+                engine.tick(&mut sink, &mut clock);
+                read(&mut values);
+            }
+            key.value = 0;
+            engine.handle(key, &mut sink, &mut clock);
+
+            read(&mut values);
+            let presses = values.iter().filter(|value| **value == 1).count();
+            assert!(
+                (expected - 1..=expected + 1).contains(&presses),
+                "{rate_ms} ms: {presses} presses"
+            );
+            assert_eq!(values.last(), Some(&0));
+        }
     }
 }

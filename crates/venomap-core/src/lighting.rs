@@ -44,11 +44,15 @@ pub trait LightingClient {
 
 pub struct NullLighting;
 
+#[derive(Debug, Clone, Default)]
 pub struct RecordingLighting {
     pub available: bool,
     pub last: Option<Lighting>,
     /// How many times the scroll mode was toggled while available.
     pub scroll_mode_toggles: u32,
+    /// The last DPI and polling rate set while available.
+    pub dpi: Option<u16>,
+    pub poll_hz: Option<u16>,
 }
 
 pub struct LightingChain<P, F> {
@@ -172,22 +176,32 @@ impl LightingClient for RecordingLighting {
         self.apply(lighting)
     }
 
-    fn set_dpi(&mut self, _dpi: u16) -> Result<(), ErrorCode> {
+    fn set_dpi(&mut self, dpi: u16) -> Result<(), ErrorCode> {
+        self.require_available()?;
+        self.dpi = Some(dpi);
+        Ok(())
+    }
+
+    fn set_poll_rate(&mut self, hz: u16) -> Result<(), ErrorCode> {
+        self.require_available()?;
+        self.poll_hz = Some(hz);
+        Ok(())
+    }
+
+    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
+        self.require_available()?;
+        self.scroll_mode_toggles += 1;
+        Ok(())
+    }
+}
+
+impl RecordingLighting {
+    fn require_available(&self) -> Result<(), ErrorCode> {
         if self.available {
             Ok(())
         } else {
             Err(ErrorCode::Lighting)
         }
-    }
-
-    fn set_poll_rate(&mut self, _hz: u16) -> Result<(), ErrorCode> {
-        self.set_dpi(0)
-    }
-
-    fn toggle_scroll_mode(&mut self) -> Result<(), ErrorCode> {
-        self.set_dpi(0)?;
-        self.scroll_mode_toggles += 1;
-        Ok(())
     }
 }
 
@@ -201,8 +215,7 @@ mod tests {
     fn static_writes_rgb_on_mock() {
         let mut c = RecordingLighting {
             available: true,
-            last: None,
-            scroll_mode_toggles: 0,
+            ..Default::default()
         };
         let l = Lighting {
             effect: LightingEffect::Static,
@@ -281,13 +294,11 @@ mod tests {
         let mut chain = LightingChain::new(
             RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
             RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
         );
         assert!(chain.available());
@@ -305,8 +316,7 @@ mod tests {
             NullLighting,
             RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
         );
         assert!(chain.available());
@@ -329,8 +339,7 @@ mod tests {
             AvailableFail,
             RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
         );
         assert!(chain.available());

@@ -1,5 +1,4 @@
-use crate::handler::{handle_request, DaemonState};
-use crate::playback::{commit_if_engine_replaced, EngineEpoch};
+use crate::handler::{handle_request, leave_deleted_profile, DaemonState};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -141,13 +140,11 @@ pub fn flush_dpi_event<L: LightingClient>(
     }
 }
 
-/// One supported device model: its state, the epoch of its remap engine,
-/// and the channel its events go out on before they are marked with the
-/// model and passed to every client.
+/// One supported device model: its state, and the channel its events go
+/// out on before they are marked with the model and passed to every client.
 pub struct Slot<L: LightingClient> {
     pub model: DeviceModel,
     pub state: Arc<Mutex<DaemonState<L>>>,
-    pub epoch: Arc<EngineEpoch>,
     pub events: broadcast::Sender<EventMsg>,
 }
 
@@ -305,10 +302,13 @@ async fn handle_client<L: LightingClient + Send>(
                         let slot = route(&slots, &params);
                         let out = {
                             let mut st = slot.state.lock().expect("daemon state");
-                            let out = dispatch_json(&mut *st, &payload);
-                            commit_if_engine_replaced(response_ok(&out), method, &slot.epoch);
-                            out
+                            dispatch_json(&mut *st, &payload)
                         };
+                        if method == Some(Method::DeleteProfile) && response_ok(&out) {
+                            if let Some(id) = params.get("id").and_then(Value::as_str) {
+                                after_delete_elsewhere(&slots, slot.model, id);
+                            }
+                        }
                         if write_bytes(&mut writer, &out).await.is_err() {
                             break;
                         }
@@ -332,6 +332,32 @@ async fn handle_client<L: LightingClient + Send>(
                 }
             }
         }
+    }
+}
+
+/// Profile files are shared, so a profile deleted through one device is gone
+/// for all of them. Moves each other device that was using it, plugged in or
+/// not, to its default, and tells its window.
+fn after_delete_elsewhere<L: LightingClient>(
+    slots: &[Slot<L>],
+    deleted_through: DeviceModel,
+    id: &str,
+) {
+    for slot in slots.iter().filter(|slot| slot.model != deleted_through) {
+        let mut st = slot.state.lock().expect("daemon state");
+        match leave_deleted_profile(&mut st, id) {
+            Ok(Some(now)) => {
+                emit_event(
+                    &slot.events,
+                    EventMethod::ProfileApplied,
+                    json!({ "id": now }),
+                );
+                flush_dpi_event(&mut st, &slot.events);
+            }
+            Ok(None) => {}
+            Err(code) => crate::log::write(&code.log_line(Some(id))),
+        }
+        emit_event(&slot.events, EventMethod::ProfilesChanged, json!({}));
     }
 }
 
@@ -564,8 +590,7 @@ mod tests {
             recorder: Recorder::default(),
             lighting: RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
             active_id: None,
             device_present: true,
@@ -590,9 +615,37 @@ mod tests {
         Slot {
             model,
             state: Arc::new(Mutex::new(st)),
-            epoch: Arc::new(EngineEpoch::new()),
             events: broadcast::channel(4).0,
         }
+    }
+
+    #[test]
+    fn deleting_a_profile_moves_every_device_that_used_it_to_its_default() {
+        let slots = [slot(DeviceModel::V2, true), slot(DeviceModel::Pro, false)];
+        let paths = slots[0].state.lock().unwrap().paths.clone();
+        slots[1].state.lock().unwrap().paths = paths.clone();
+        let ask = |slot: &Slot<RecordingLighting>, method, params| {
+            handle_request(&mut slot.state.lock().unwrap(), method, params, 0).unwrap()
+        };
+        let copy = json!({ "name": "Mine", "copy_from": "counter-strike-2" });
+        ask(&slots[0], Method::CreateProfile, copy);
+        ask(&slots[1], Method::ApplyProfile, json!({ "id": "mine" }));
+        let mut told = slots[1].events.subscribe();
+        ask(&slots[0], Method::DeleteProfile, json!({ "id": "mine" }));
+        after_delete_elsewhere(&slots, DeviceModel::V2, "mine");
+        let pro = slots[1].state.lock().unwrap();
+        assert_eq!(pro.active_id.as_deref(), Some("default"));
+        assert_eq!(
+            venomap_core::store::read_active_id(&paths, DeviceModel::Pro)
+                .unwrap()
+                .as_deref(),
+            Some("default")
+        );
+        assert_eq!(told.try_recv().unwrap().method, EventMethod::ProfileApplied);
+        assert_eq!(
+            told.try_recv().unwrap().method,
+            EventMethod::ProfilesChanged
+        );
     }
 
     #[test]

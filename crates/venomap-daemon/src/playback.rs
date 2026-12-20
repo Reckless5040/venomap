@@ -1,57 +1,9 @@
 use crate::handler::{apply_dpi_requests, apply_scroll_mode_toggles, switch_profile, DaemonState};
 use crate::uinput_sink::UinputSink;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use venomap_core::error::ErrorCode;
-use venomap_core::ipc::Method;
 use venomap_core::lighting::LightingClient;
 use venomap_core::remap::{Clock, Emitted, EventSink, RawEvent, RemapEngine};
-
-pub struct EngineEpoch {
-    value: AtomicU64,
-}
-
-impl EngineEpoch {
-    pub fn new() -> Self {
-        Self {
-            value: AtomicU64::new(0),
-        }
-    }
-
-    pub fn load(&self) -> u64 {
-        self.value.load(Ordering::SeqCst)
-    }
-
-    pub fn bump(&self) {
-        self.value.fetch_add(1, Ordering::SeqCst);
-    }
-}
-
-impl Default for EngineEpoch {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-pub fn method_replaces_engine(method: Method) -> bool {
-    matches!(
-        method,
-        Method::ApplyProfile
-            | Method::SetStickMode
-            | Method::SetBinding
-            | Method::ClearBinding
-            | Method::RevertProfile
-            | Method::SubmitRecord
-    )
-}
-
-/// Bump the epoch only after a successful request that replaced `state.engine`.
-/// Must be called while still holding the daemon-state mutex.
-pub fn commit_if_engine_replaced(ok: bool, method: Option<Method>, epoch: &EngineEpoch) {
-    if ok && method.is_some_and(method_replaces_engine) {
-        epoch.bump();
-    }
-}
 
 pub struct BriefLockSink<'a> {
     sink: &'a Mutex<Option<UinputSink>>,
@@ -79,7 +31,6 @@ impl EventSink for BriefLockSink<'_> {
 pub fn remap_physical_event<L, C>(
     state: &Mutex<DaemonState<L>>,
     sink: &Mutex<Option<UinputSink>>,
-    epoch: &EngineEpoch,
     ev: RawEvent,
     clock: &mut C,
 ) -> Option<Result<String, ErrorCode>>
@@ -87,74 +38,55 @@ where
     L: LightingClient,
     C: Clock,
 {
-    let (mut engine, epoch_at_take) = {
-        let mut st = state.lock().expect("daemon state");
-        let epoch_at_take = epoch.load();
-        (take_engine(&mut st), epoch_at_take)
-    };
+    let mut engine = take_engine(&mut state.lock().expect("daemon state"));
     let mut emit = BriefLockSink::new(sink);
     engine.handle(ev, &mut emit, clock);
     let switch = engine.take_profile_switch();
     let dpi_requests = engine.take_dpi_requests();
     let scroll_mode_toggles = engine.take_scroll_mode_toggles();
     let mut st = state.lock().expect("daemon state");
-    restore_engine_if_current(&mut st, engine, epoch_at_take, epoch);
+    restore_engine(&mut st, engine);
     apply_dpi_requests(&mut st, &dpi_requests);
     apply_scroll_mode_toggles(&mut st, scroll_mode_toggles);
     let switch = switch?;
-    // A successful switch replaced the engine's table, so any taker still in
-    // flight must not restore its stale copy over it.
-    let outcome = switch_profile(&mut st, &switch);
-    if outcome.is_ok() {
-        epoch.bump();
-    }
-    Some(outcome)
+    Some(switch_profile(&mut st, &switch))
 }
 
 pub fn tick_engine<L, C>(
     state: &Mutex<DaemonState<L>>,
     sink: &Mutex<Option<UinputSink>>,
-    epoch: &EngineEpoch,
     clock: &mut C,
 ) where
     L: LightingClient,
     C: Clock,
 {
-    let (mut engine, epoch_at_take) = {
+    let mut engine = {
         let mut st = state.lock().expect("daemon state");
         if !st.engine.has_timed_work() {
             return;
         }
-        let epoch_at_take = epoch.load();
-        (take_engine(&mut st), epoch_at_take)
+        take_engine(&mut st)
     };
     let mut emit = BriefLockSink::new(sink);
     engine.tick(&mut emit, clock);
     let mut st = state.lock().expect("daemon state");
-    restore_engine_if_current(&mut st, engine, epoch_at_take, epoch);
+    restore_engine(&mut st, engine);
 }
 
-/// The stand-in left in the state carries the stick rotation, because a
-/// request served while the engine is out may make the stand-in the engine.
+/// Takes the engine out to play without holding the state. Only the
+/// device's own loop does this, so one engine is out at a time. The stand-in
+/// left behind has the same layout and takes any change a request makes
+/// meanwhile.
 fn take_engine<L: LightingClient>(state: &mut DaemonState<L>) -> RemapEngine {
-    let model = state.model.unwrap_or(state.slot);
-    let mut stand_in = RemapEngine::new(model);
-    stand_in.set_stick_rotation(state.stick_rotation_deg);
+    let stand_in = state.engine.stand_in();
     std::mem::replace(&mut state.engine, stand_in)
 }
 
-fn restore_engine_if_current<L: LightingClient>(
-    state: &mut DaemonState<L>,
-    engine: RemapEngine,
-    epoch_at_take: u64,
-    epoch: &EngineEpoch,
-) {
-    if epoch.load() == epoch_at_take {
-        // A rotation set while the engine was out landed on the stand-in.
-        let mut engine = engine;
-        engine.set_stick_rotation(state.stick_rotation_deg);
-        state.engine = engine;
-    }
+/// Puts the engine back with the stand-in's layout. It is always the same
+/// engine that goes back, because it knows which keys are held.
+fn restore_engine<L: LightingClient>(state: &mut DaemonState<L>, mut engine: RemapEngine) {
+    engine.adopt_layout(&state.engine);
+    state.engine = engine;
 }
 
 #[cfg(test)]
@@ -191,8 +123,7 @@ mod tests {
             recorder: Recorder::default(),
             lighting: RecordingLighting {
                 available: true,
-                last: None,
-                scroll_mode_toggles: 0,
+                ..Default::default()
             },
             active_id: None,
             device_present: true,
@@ -212,9 +143,8 @@ mod tests {
     #[test]
     fn a_rotation_set_while_the_engine_is_out_survives_the_restore() {
         let mut st = state();
-        let epoch = EngineEpoch::new();
-        let epoch_at_take = epoch.load();
         st.stick_rotation_deg = 45;
+        st.engine.set_stick_rotation(45);
         let taken = take_engine(&mut st);
         assert_eq!(st.engine.stick_rotation_deg(), 45, "the stand-in has it");
         handle_request(
@@ -224,7 +154,7 @@ mod tests {
             0,
         )
         .unwrap();
-        restore_engine_if_current(&mut st, taken, epoch_at_take, &epoch);
+        restore_engine(&mut st, taken);
         assert_eq!(st.engine.stick_rotation_deg(), -90);
     }
 
@@ -245,8 +175,7 @@ mod tests {
         bind_default_macro(&mut st);
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = EngineEpoch::new();
-        remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut PanicOnSleep);
+        remap_physical_event(&state, &sink, kp01_down(), &mut PanicOnSleep);
         assert!(state.try_lock().is_ok());
         assert!(sink.try_lock().is_ok());
         assert!(state.lock().expect("daemon state").engine.has_timed_work());
@@ -293,7 +222,6 @@ mod tests {
 
     struct ApplyDuringSleep {
         state: Arc<Mutex<DaemonState<RecordingLighting>>>,
-        epoch: Arc<EngineEpoch>,
         apply_id: &'static str,
         method: Method,
         ok: bool,
@@ -323,7 +251,7 @@ mod tests {
             } else {
                 handle_request(&mut st, Method::ApplyProfile, json!({ "id": "missing" }), 0)
             };
-            commit_if_engine_replaced(result.is_ok(), Some(self.method), &self.epoch);
+            assert_eq!(result.is_ok(), self.ok);
         }
     }
 
@@ -368,16 +296,14 @@ mod tests {
         bind_default_macro(&mut st);
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = Arc::new(EngineEpoch::new());
         let mut clock = ApplyDuringSleep {
             state: Arc::clone(&state),
-            epoch: Arc::clone(&epoch),
             apply_id: "dota-2",
             method: Method::ApplyProfile,
             ok: true,
             did: AtomicBool::new(false),
         };
-        remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut clock);
+        remap_physical_event(&state, &sink, kp01_down(), &mut clock);
         let mut st = state.lock().expect("daemon state");
         assert_eq!(st.active_id.as_deref(), Some("dota-2"));
         let codes = probe_codes(&mut st.engine, KP02_NATIVE_CODE);
@@ -388,7 +314,6 @@ mod tests {
             )],
             "applied LoL engine must survive restore"
         );
-        assert_eq!(epoch.load(), 1);
     }
 
     #[test]
@@ -397,24 +322,21 @@ mod tests {
         bind_default_macro(&mut st);
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = Arc::new(EngineEpoch::new());
         let mut clock = ApplyDuringSleep {
             state: Arc::clone(&state),
-            epoch: Arc::clone(&epoch),
             apply_id: "default",
             method: Method::SetLighting,
             ok: true,
             did: AtomicBool::new(false),
         };
-        remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut clock);
+        remap_physical_event(&state, &sink, kp01_down(), &mut clock);
         let mut st = state.lock().expect("daemon state");
         let codes = probe_codes(&mut st.engine, KP02_NATIVE_CODE);
         assert_eq!(
             codes,
             vec![KP02_NATIVE_CODE],
-            "SetLighting must not bump; restore keeps the live engine"
+            "SetLighting keeps the live engine"
         );
-        assert_eq!(epoch.load(), 0);
     }
 
     #[test]
@@ -423,26 +345,99 @@ mod tests {
         bind_default_macro(&mut st);
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = Arc::new(EngineEpoch::new());
         let mut clock = ApplyDuringSleep {
             state: Arc::clone(&state),
-            epoch: Arc::clone(&epoch),
             apply_id: "missing",
             method: Method::ApplyProfile,
             ok: false,
             did: AtomicBool::new(false),
         };
-        remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut clock);
+        remap_physical_event(&state, &sink, kp01_down(), &mut clock);
         let mut st = state.lock().expect("daemon state");
         let codes = probe_codes(&mut st.engine, KP02_NATIVE_CODE);
         assert_eq!(
             codes,
             vec![KP02_NATIVE_CODE],
-            "failed ApplyProfile must not bump; restore keeps the live engine"
+            "a failed ApplyProfile keeps the live engine"
         );
-        assert_eq!(epoch.load(), 0);
-        assert!(!method_replaces_engine(Method::SetLighting));
-        assert!(method_replaces_engine(Method::ApplyProfile));
+    }
+
+    /// Presses KP01 with the engine out, serves `method` meanwhile, and
+    /// returns the state after.
+    fn serve_while_playing(
+        mut st: DaemonState<RecordingLighting>,
+        method: Method,
+        params: serde_json::Value,
+    ) -> DaemonState<RecordingLighting> {
+        let mut engine = take_engine(&mut st);
+        engine.handle(kp01_down(), &mut Collect(Vec::new()), &mut NoSleep);
+        handle_request(&mut st, method, params, 0).unwrap();
+        restore_engine(&mut st, engine);
+        st
+    }
+
+    fn kp01_up_codes(st: &mut DaemonState<RecordingLighting>) -> Vec<u16> {
+        let mut out = Collect(Vec::new());
+        let up = RawEvent {
+            value: 0,
+            ..kp01_down()
+        };
+        st.engine.handle(up, &mut out, &mut NoSleep);
+        out.0
+    }
+
+    #[test]
+    fn editing_another_profile_during_playback_keeps_the_layout_and_held_keys() {
+        use venomap_core::keymap::token_to_evdev;
+        use venomap_core::types::KeyToken;
+        let mut st = state();
+        handle_request(&mut st, Method::ApplyProfile, json!({ "id": "dota-2" }), 0).unwrap();
+        let mut st = serve_while_playing(
+            st,
+            Method::SetBinding,
+            json!({
+                "profile_id": "default",
+                "key_id": "kp01",
+                "action": { "type": "key", "key": "z", "modifiers": [] }
+            }),
+        );
+        assert_eq!(kp01_up_codes(&mut st).len(), 1, "KP01 was still held");
+        assert_eq!(
+            probe_codes(&mut st.engine, KP02_NATIVE_CODE),
+            vec![token_to_evdev(KeyToken::W)]
+        );
+    }
+
+    #[test]
+    fn a_profile_created_or_deleted_during_playback_is_the_one_that_plays() {
+        use venomap_core::keymap::token_to_evdev;
+        use venomap_core::types::KeyToken;
+        let mut st = state();
+        handle_request(&mut st, Method::ApplyProfile, json!({ "id": "default" }), 0).unwrap();
+        let mut st = serve_while_playing(
+            st,
+            Method::CreateProfile,
+            json!({ "name": "Mine", "copy_from": "dota-2" }),
+        );
+        assert_eq!(
+            kp01_up_codes(&mut st),
+            vec![KP01_NATIVE_CODE],
+            "let go as it was pressed, under the old profile"
+        );
+        let w = token_to_evdev(KeyToken::W);
+        assert_eq!(probe_codes(&mut st.engine, KP02_NATIVE_CODE), vec![w]);
+
+        let mut st = serve_while_playing(st, Method::DeleteProfile, json!({ "id": "mine" }));
+        assert_eq!(st.active_id.as_deref(), Some("default"));
+        let up = RawEvent {
+            value: 0,
+            ..key_down(KP02_NATIVE_CODE)
+        };
+        st.engine.handle(up, &mut Collect(Vec::new()), &mut NoSleep);
+        assert_eq!(
+            probe_codes(&mut st.engine, KP02_NATIVE_CODE),
+            vec![KP02_NATIVE_CODE]
+        );
     }
 
     #[test]
@@ -451,19 +446,11 @@ mod tests {
         bind_default_macro(&mut st);
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = Arc::new(EngineEpoch::new());
         let mut held = state.lock().expect("daemon state");
         let worker_state = Arc::clone(&state);
         let worker_sink = Arc::clone(&sink);
-        let worker_epoch = Arc::clone(&epoch);
         let worker = std::thread::spawn(move || {
-            remap_physical_event(
-                &worker_state,
-                &worker_sink,
-                &worker_epoch,
-                kp01_down(),
-                &mut NoSleep,
-            );
+            remap_physical_event(&worker_state, &worker_sink, kp01_down(), &mut NoSleep);
         });
         std::thread::sleep(std::time::Duration::from_millis(50));
         handle_request(
@@ -473,7 +460,6 @@ mod tests {
             0,
         )
         .unwrap();
-        commit_if_engine_replaced(true, Some(Method::ApplyProfile), &epoch);
         drop(held);
         worker.join().expect("remap worker");
         let mut st = state.lock().expect("daemon state");
@@ -486,7 +472,6 @@ mod tests {
             )],
             "apply that wins the mutex before take must not be discarded on restore"
         );
-        assert_eq!(epoch.load(), 1);
     }
 
     fn bind_kp01_switch(st: &mut DaemonState<RecordingLighting>, target: &str) {
@@ -510,16 +495,10 @@ mod tests {
         bind_kp01_switch(&mut st, "dota-2");
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = EngineEpoch::new();
-        let applied = remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut NoSleep);
+        let applied = remap_physical_event(&state, &sink, kp01_down(), &mut NoSleep);
         assert_eq!(applied, Some(Ok("dota-2".to_owned())));
         let mut st = state.lock().expect("daemon state");
         assert_eq!(st.active_id.as_deref(), Some("dota-2"));
-        assert_eq!(
-            epoch.load(),
-            1,
-            "the engine changed, so in-flight takers must not restore"
-        );
         let codes = probe_codes(&mut st.engine, KP02_NATIVE_CODE);
         assert_eq!(
             codes,
@@ -536,12 +515,10 @@ mod tests {
         bind_kp01_switch(&mut st, "nope");
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = EngineEpoch::new();
-        let applied = remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut NoSleep);
+        let applied = remap_physical_event(&state, &sink, kp01_down(), &mut NoSleep);
         assert_eq!(applied, Some(Err(ErrorCode::NotFound)));
         let st = state.lock().expect("daemon state");
         assert_eq!(st.active_id.as_deref(), Some("default"));
-        assert_eq!(epoch.load(), 0, "nothing replaced the engine");
     }
 
     #[test]
@@ -550,9 +527,7 @@ mod tests {
         handle_request(&mut st, Method::ApplyProfile, json!({ "id": "default" }), 0).unwrap();
         let state = Arc::new(Mutex::new(st));
         let sink = Arc::new(Mutex::new(None));
-        let epoch = EngineEpoch::new();
-        let applied = remap_physical_event(&state, &sink, &epoch, kp01_down(), &mut NoSleep);
+        let applied = remap_physical_event(&state, &sink, kp01_down(), &mut NoSleep);
         assert_eq!(applied, None);
-        assert_eq!(epoch.load(), 0);
     }
 }

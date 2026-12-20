@@ -793,10 +793,12 @@ mod tests {
         // WoW was clicked; then the daemon applied Path of Exile on its own
         // (a profile key, or the mouse coming back on its cable). Both rows
         // used to stay highlighted.
-        let mut app = App::default();
-        app.selected_profile_id = Some("wow".into());
-        app.active_profile_id = Some("wow".into());
-        app.profiles = vec![row("default", false), row("poe", false), row("wow", true)];
+        let mut app = App {
+            selected_profile_id: Some("wow".into()),
+            active_profile_id: Some("wow".into()),
+            profiles: vec![row("default", false), row("poe", false), row("wow", true)],
+            ..App::default()
+        };
         let _ = app.update(Message::IpcEvent {
             method: venomap_core::ipc::EventMethod::ProfileApplied,
             params: json!({ "id": "poe" }),
@@ -809,9 +811,11 @@ mod tests {
 
     #[test]
     fn a_click_highlights_only_the_clicked_row_before_the_reply() {
-        let mut app = App::default();
-        app.active_profile_id = Some("wow".into());
-        app.profiles = vec![row("default", false), row("wow", true)];
+        let mut app = App {
+            active_profile_id: Some("wow".into()),
+            profiles: vec![row("default", false), row("wow", true)],
+            ..App::default()
+        };
         let _ = app.update(Message::SelectProfile("default".into()));
         assert_eq!(highlighted(&app), ["default"]);
     }
