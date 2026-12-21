@@ -1,10 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// The design tokens. The colours come from Rust (theme/colors.rs), worked
-// out from the desktop's palette, so the window follows the KDE colour
-// scheme; Main.qml sets them. Until then everything is transparent, for the
-// moment before the first frame.
+// Main.qml supplies the active palette from Rust, including desktop changes in System mode.
 QtObject {
     property var colors: null
 
@@ -30,7 +27,7 @@ QtObject {
     readonly property color text: pick("text")
     readonly property color textDim: pick("textDim")
     readonly property color textFaint: pick("textFaint")
-    readonly property color onAccent: pick("onAccent")
+    readonly property color accentText: pick("onAccent")
 
     // Meaning. The accent is the desktop's; a palette has no red or green,
     // so danger and ok stay the window's own.
@@ -38,8 +35,9 @@ QtObject {
     readonly property color accentHover: pick("accentHover")
     readonly property color accentPressed: pick("accentPressed")
     readonly property color accentSoft: pick("accentSoft")
-    readonly property color ok: "#3ad07f"
-    readonly property color danger: "#e05a5a"
+    readonly property bool light: background.hslLightness > 0.5
+    readonly property color ok: light ? "#087347" : "#3ad07f"
+    readonly property color danger: light ? "#ad2727" : "#e05a5a"
     readonly property color dangerSoft: Qt.rgba(0xe0 / 255, 0x5a / 255, 0x5a / 255, 0.16)
 
     // Window and band sizes.
@@ -49,7 +47,7 @@ QtObject {
     readonly property real statusBarHeight: 30
     readonly property real profileListWidth: 206
     readonly property real inspectorWidth: 290
-    readonly property real menuWidth: 200
+    readonly property real menuWidth: 232
 
     // A control that cannot be used now, the same fade as a device that is
     // not connected.

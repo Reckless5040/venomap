@@ -9,6 +9,11 @@ Item {
     required property var backend
     visible: v.menu !== null
 
+    MouseArea {
+        anchors.fill: parent
+        onClicked: menu.backend.send("toggleMenu", "")
+    }
+
     Rectangle {
         x: parent.width - width - Theme.spaceSm
         y: Theme.headerHeight + Theme.spaceSm
@@ -19,11 +24,34 @@ Item {
         border.color: Theme.line
         border.width: 1
 
+        MouseArea { anchors.fill: parent }
+
         ColumnLayout {
             id: items
             anchors.fill: parent
             anchors.margins: Theme.spaceSm
             spacing: Theme.spaceXxs
+            SectionLabel {
+                text: "Theme"
+                Layout.margins: Theme.spaceXs
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Theme.spaceSm
+                spacing: Theme.spaceXxs
+                Repeater {
+                    model: ["Default", "Light", "System"]
+                    delegate: CapButton {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        hPad: Theme.spaceXs
+                        text: modelData
+                        checked: menu.v.appearance === modelData.toLowerCase()
+                        variant: checked ? "selected" : "quiet"
+                        onClicked: menu.backend.send("chooseTheme", JSON.stringify(modelData.toLowerCase()))
+                    }
+                }
+            }
             Repeater {
                 model: menu.v.menu || []
                 delegate: CapButton {
@@ -59,7 +87,7 @@ Item {
                                     radius: 6
                                     y: 2
                                     x: modelData.toggle ? parent.width - width - 2 : 2
-                                    color: Theme.onAccent
+                                    color: Theme.accentText
                                 }
                             }
                         }

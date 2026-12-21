@@ -21,6 +21,8 @@ Two processes make up the app. A tray daemon grabs the devices, plays the remaps
 
 Venomap is based on OpenTartarus by PikkonMG (https://github.com/PikkonMG/opentartarus). Adding another device is described in `docs/adding-a-device.md`, which also has a prompt for doing it with an AI coding agent.
 
+Open the top-right menu to choose a theme. **Default** uses Venomap’s dark palette, **Light** uses a light palette with green accents, and **System** follows your desktop colours. The window remembers this choice in `theme.json`.
+
 Everything Venomap keeps is in `~/.config/venomap`: your profiles in `profiles/`, and which profile each device has active in `state.json`.
 
 ## What you need

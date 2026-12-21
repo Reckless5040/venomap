@@ -25,7 +25,7 @@ Button {
     readonly property var style: ({
         "quiet": [Theme.key, Theme.keyHover, Theme.text, "transparent", 0],
         "chip": [Theme.key, Theme.keyHover, Theme.text, "transparent", 0],
-        "primary": [Theme.accent, Theme.accentHover, Theme.onAccent, "transparent", 0],
+        "primary": [Theme.accent, Theme.accentHover, Theme.accentText, "transparent", 0],
         "row": ["transparent", Theme.raised, Theme.textDim, "transparent", 0],
         "rowSelected": [Theme.accentSoft, Theme.accentSoft, Theme.text, "transparent", 0],
         "selected": [Theme.accentSoft, Theme.accentSoft, Theme.text, Theme.accent, 2],

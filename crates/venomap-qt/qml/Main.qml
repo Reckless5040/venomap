@@ -12,6 +12,16 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     color: Theme.background
+    palette.window: Theme.surface
+    palette.windowText: Theme.text
+    palette.text: Theme.text
+    palette.base: Theme.background
+    palette.button: Theme.key
+    palette.buttonText: Theme.text
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.accentText
+    palette.toolTipBase: Theme.raised
+    palette.toolTipText: Theme.text
 
     // Set once the app is quitting. Qt 6 quits by closing every window
     // first and gives up if one refuses, so from then on the window must

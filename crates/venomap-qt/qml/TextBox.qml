@@ -10,7 +10,7 @@ TextField {
     color: Theme.text
     placeholderTextColor: Theme.textFaint
     selectionColor: Theme.accent
-    selectedTextColor: Theme.onAccent
+    selectedTextColor: Theme.accentText
     padding: 5
     background: Rectangle {
         implicitWidth: 60

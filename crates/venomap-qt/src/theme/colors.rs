@@ -1,6 +1,4 @@
-//! The window's colours, worked out from the desktop's palette, so the window
-//! follows the colour scheme chosen in KDE's System Settings (or any desktop
-//! whose Qt platform theme sets the palette), light or dark.
+//! Fixed dark and light palettes, plus colours supplied by the desktop in System mode.
 //!
 //! Four colours come from the palette. Every surface steps from the window
 //! colour toward the text colour, so a light scheme gets darker steps and a
@@ -47,6 +45,37 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    #[default]
+    Default,
+    Light,
+    System,
+}
+
+impl Appearance {
+    pub fn colors(self, desktop: SystemColors) -> Colors {
+        Colors::from_system(match self {
+            Self::Default => SystemColors::DESIGN,
+            Self::Light => SystemColors::LIGHT,
+            Self::System => desktop,
+        })
+    }
+
+    pub fn load(dir: &std::path::Path) -> Self {
+        std::fs::read(dir.join("theme.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(self, dir: &std::path::Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        std::fs::write(dir.join("theme.json"), serde_json::to_vec(&self)?)
+    }
+}
+
 /// The palette colours the window is built from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SystemColors {
@@ -65,6 +94,13 @@ impl SystemColors {
         window: rgb(0x17, 0x17, 0x1c),
         window_text: rgb(0xe8, 0xe8, 0xee),
         highlight: rgb(0x28, 0x8c, 0x6a),
+        highlighted_text: rgb(0xff, 0xff, 0xff),
+    };
+
+    pub const LIGHT: SystemColors = SystemColors {
+        window: rgb(0xfa, 0xfb, 0xfc),
+        window_text: rgb(0x19, 0x20, 0x28),
+        highlight: rgb(0x10, 0x72, 0x54),
         highlighted_text: rgb(0xff, 0xff, 0xff),
     };
 

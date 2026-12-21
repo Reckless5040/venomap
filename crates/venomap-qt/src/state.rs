@@ -99,6 +99,7 @@ pub enum Message {
     /// The desktop's palette, at start and each time the colour scheme
     /// changes.
     SystemPalette(theme::SystemColors),
+    ChooseTheme(theme::Appearance),
     DaemonStarting,
     DaemonFailed(String),
     DaemonConnected,
@@ -226,6 +227,7 @@ pub enum Task {
     FixPermissions,
     /// Turn starting at login on or off.
     SetStartAtLogin(bool),
+    SaveTheme(theme::Appearance),
 }
 
 impl Task {
@@ -330,8 +332,10 @@ pub struct App {
     pub hidden: bool,
     pub tab: Tab,
     pub menu_open: bool,
-    /// The window's colours, worked out from the desktop's palette.
+    /// Keep the desktop palette current even when a fixed theme is selected.
     pub colors: theme::Colors,
+    pub appearance: theme::Appearance,
+    pub desktop: theme::SystemColors,
     /// Whether Venomap starts at login for this user.
     pub start_at_login: bool,
     pub hovered_key: Option<KeyId>,
@@ -413,6 +417,8 @@ impl Default for App {
             tab: Tab::default(),
             menu_open: false,
             colors: theme::Colors::default(),
+            appearance: theme::Appearance::default(),
+            desktop: theme::SystemColors::DESIGN,
             start_at_login: false,
             lighting_sync: None,
             hovered_key: None,
@@ -928,8 +934,14 @@ impl App {
             }
             Message::StartAtLoginToggle => Task::SetStartAtLogin(!self.start_at_login),
             Message::SystemPalette(system) => {
-                self.colors = theme::Colors::from_system(system);
+                self.desktop = system;
+                self.colors = self.appearance.colors(system);
                 Task::none()
+            }
+            Message::ChooseTheme(mode) => {
+                self.appearance = mode;
+                self.colors = mode.colors(self.desktop);
+                Task::SaveTheme(mode)
             }
             Message::StartAtLoginSet(on) => {
                 self.start_at_login = on;
@@ -2884,6 +2896,7 @@ mod tests {
     #[test]
     fn the_desktop_palette_recolours_the_screens_and_the_drawing() {
         let mut app = running_app();
+        let _ = app.update(crate::view_model::intent("chooseTheme", &json!("system")).unwrap());
         let breeze_light = json!({
             "window": "#eff0f1",
             "windowText": "#232629",
@@ -3302,6 +3315,30 @@ mod tests {
             app.shows_stick_settings(),
             DeviceModel::Pro.has_key(KeyId::AnalogUp)
         );
+    }
+
+    #[test]
+    fn fixed_themes_ignore_desktop_updates_until_system_is_selected() {
+        use theme::{Appearance, SystemColors};
+        let mut app = running_app();
+        let desktop = SystemColors {
+            highlight: SystemColors::LIGHT.highlight,
+            ..SystemColors::DESIGN
+        };
+        let _ = app.update(Message::SystemPalette(desktop));
+        assert_eq!(app.colors, theme::Colors::default());
+        assert_eq!(
+            app.update(Message::ChooseTheme(Appearance::Light)),
+            Task::SaveTheme(Appearance::Light)
+        );
+        let _ = app.update(Message::SystemPalette(SystemColors::DESIGN));
+        assert_eq!(app.colors.background, SystemColors::LIGHT.window);
+        let _ = app.update(Message::ChooseTheme(Appearance::System));
+        assert_eq!(app.colors, theme::Colors::default());
+        let _ = app.update(Message::SystemPalette(desktop));
+        assert_eq!(app.colors.accent, desktop.highlight);
+        let _ = app.update(Message::ChooseTheme(Appearance::Default));
+        assert_eq!(app.colors, theme::Colors::default());
     }
 
     #[test]

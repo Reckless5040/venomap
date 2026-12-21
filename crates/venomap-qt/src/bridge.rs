@@ -96,6 +96,11 @@ impl cxx_qt::Initialize for qobject::Backend {
             // The window may be gone by the time a message arrives.
             let _ = thread.queue(move |backend| backend.handle(message));
         });
+        let mode =
+            crate::theme::Appearance::load(&venomap_core::paths::Paths::from_env().config_dir);
+        let app = &mut self.as_mut().rust_mut().app;
+        app.appearance = mode;
+        app.colors = mode.colors(app.desktop);
         let tx = client::start(deliver);
         self.as_mut().rust_mut().app.ipc_tx = Some(tx);
         self.as_mut().rust_mut().app.start_at_login = venomap_core::autostart::current();
@@ -111,6 +116,11 @@ impl qobject::Backend {
         self.as_mut().publish();
         match task {
             Task::None => {}
+            Task::SaveTheme(mode) => {
+                if let Err(err) = mode.save(&venomap_core::paths::Paths::from_env().config_dir) {
+                    eprintln!("venomap-ui: could not save theme: {err}");
+                }
+            }
             Task::Quit => self.window_command(QString::from("quit")),
             Task::HideWindow => self.window_command(QString::from("hide")),
             Task::ShowWindow => self.window_command(QString::from("show")),

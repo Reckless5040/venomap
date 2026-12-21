@@ -645,6 +645,7 @@ pub fn view(app: &App) -> Value {
         });
     json!({
         "theme": app.colors.to_json(),
+        "appearance": app.appearance,
         "header": header(app),
         "banner": banner(app),
         "sidebar": sidebar(app),
@@ -703,6 +704,7 @@ fn parse<T: serde::de::DeserializeOwned>(arg: &Value) -> Option<T> {
 /// names the request; `arg` carries its value, if it has one.
 pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
     Some(match kind {
+        "chooseTheme" => Message::ChooseTheme(parse(arg)?),
         "toggleMenu" => Message::ToggleMenu,
         "fixPermissions" => Message::FixPermissions,
         "quit" => Message::Quit,
