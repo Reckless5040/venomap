@@ -162,6 +162,9 @@ pub enum Message {
     LightingPreset([u8; 3]),
     /// Opens the inline name box at the bottom of the profile list.
     StartNewProfile,
+    StartBlankProfile,
+    UndoBinding,
+    ResolvePending(String),
     NewProfileNameChanged(String),
     /// Opens the rename box on the profile with this id.
     StartRenameProfile(String),
@@ -256,7 +259,20 @@ pub struct ImportDraft {
     pub name: String,
 }
 
+pub struct BindingEdit {
+    pub profile: String,
+    pub key: KeyId,
+    pub before: Option<Action>,
+    pub after: Option<Action>,
+}
+
 pub struct App {
+    pub blank_profile: bool,
+    pub undo: Option<BindingEdit>,
+    pub edit_number: u64,
+    /// Navigation to resume after the user resolves a performance draft.
+    pub pending: Option<Message>,
+    pub saving_before_switch: bool,
     pub ipc_tx: Option<mpsc::UnboundedSender<Outgoing>>,
     pub phase: Phase,
     pub profiles: Vec<ProfileRow>,
@@ -352,6 +368,11 @@ pub struct App {
 impl Default for App {
     fn default() -> Self {
         Self {
+            blank_profile: false,
+            undo: None,
+            edit_number: 0,
+            pending: None,
+            saving_before_switch: false,
             ipc_tx: None,
             phase: Phase::Connecting,
             profiles: Vec::new(),
@@ -411,12 +432,85 @@ impl Default for App {
 
 impl App {
     pub fn update(&mut self, message: Message) -> Task {
+        if matches!(message, Message::SelectDevice(model) if self.device == Some(model)) {
+            self.device_picked = true;
+            return Task::none();
+        }
+        // A navigation request can replace the draft, even when Performance is hidden.
+        if matches!(message, Message::SubmitNewProfile)
+            && self
+                .new_profile_name
+                .as_deref()
+                .is_none_or(|name| name.trim().is_empty())
+        {
+            return Task::none();
+        }
+        if self.performance_unapplied()
+            && matches!(
+                &message,
+                Message::SelectProfile(_)
+                    | Message::SelectDevice(_)
+                    | Message::SubmitNewProfile
+                    | Message::SubmitImport
+                    | Message::RevertProfile
+                    | Message::DeleteProfile(_)
+                    | Message::CloseRequested
+                    | Message::Quit
+            )
+        {
+            if self.pending.is_some() {
+                return Task::none();
+            }
+            self.cancel_recording();
+            self.menu_open = false;
+            self.pending = Some(message);
+            return Task::none();
+        }
         match message {
+            Message::ResolvePending(choice) => {
+                if self.saving_before_switch {
+                    return Task::none();
+                }
+                let Some(next) = self.pending.take() else {
+                    return Task::none();
+                };
+                match choice.as_str() {
+                    "discard" => {
+                        let _ = self.update(Message::PerformanceDiscard);
+                        self.update(next)
+                    }
+                    "apply"
+                        if self.phase == Phase::Running
+                            && self.ipc_tx.as_ref().is_some_and(|tx| !tx.is_closed())
+                            && self.profile_id().is_some() =>
+                    {
+                        self.pending = Some(next);
+                        self.saving_before_switch = true;
+                        self.send_performance();
+                        Task::none()
+                    }
+                    _ => Task::none(),
+                }
+            }
+            Message::UndoBinding => {
+                if let Some(edit) = self.undo.take() {
+                    if self.profile_id().as_ref() == Some(&edit.profile)
+                        && self.bindings.get(&edit.key) == edit.after.as_ref()
+                    {
+                        self.write_binding(edit.key, edit.before);
+                    }
+                }
+                Task::none()
+            }
             Message::DaemonStarting => {
+                self.saving_before_switch = false;
+                self.pending = None;
                 self.phase = Phase::Connecting;
                 Task::none()
             }
             Message::DaemonFailed(message) => {
+                self.saving_before_switch = false;
+                self.pending = None;
                 self.phase = Phase::FailedStart;
                 self.last_error = Some(message);
                 Task::none()
@@ -452,7 +546,28 @@ impl App {
                     }
                     _ => {}
                 }
+                if same_selection
+                    && method == Some(Method::SetPerformance)
+                    && self.saving_before_switch
+                    && self.performance_in_flight == 0
+                {
+                    self.saving_before_switch = false;
+                    let next = self.pending.take();
+                    if ok {
+                        self.performance_saved = self.performance.clone();
+                        self.reset_dpi_texts();
+                        if let Some(next) = next {
+                            return self.update(next);
+                        }
+                    }
+                }
                 if !ok {
+                    if matches!(method, Some(Method::SetBinding | Method::ClearBinding)) {
+                        self.undo = None;
+                    }
+                    if matches!(method, Some(Method::SetLighting | Method::SetZoneLighting)) {
+                        self.lighting_saved = false;
+                    }
                     if method == Some(Method::ExportProfile) {
                         self.pending_export = None;
                     }
@@ -612,12 +727,8 @@ impl App {
                 Task::none()
             }
             Message::ClearBinding => {
-                if let (Some(profile_id), Some(key_id)) = (self.profile_id(), self.selected_key) {
-                    self.bindings.remove(&key_id);
-                    self.send(
-                        Method::ClearBinding,
-                        json!({ "profile_id": profile_id, "key_id": key_id }),
-                    );
+                if let Some(key) = self.selected_key {
+                    self.edit_binding(key, None);
                 }
                 Task::none()
             }
@@ -724,15 +835,7 @@ impl App {
                         steps.remove(index);
                     }
                     if steps.is_empty() {
-                        if let (Some(profile_id), Some(key_id)) =
-                            (self.profile_id(), self.selected_key)
-                        {
-                            self.bindings.remove(&key_id);
-                            self.send(
-                                Method::ClearBinding,
-                                json!({ "profile_id": profile_id, "key_id": key_id }),
-                            );
-                        }
+                        return self.update(Message::ClearBinding);
                     } else {
                         self.apply_action(Action::Macro { steps });
                     }
@@ -803,6 +906,7 @@ impl App {
                 Task::none()
             }
             Message::RevertProfile => {
+                self.undo = None;
                 if let Some(id) = self.profile_id() {
                     self.send(Method::RevertProfile, json!({ "id": id }));
                 }
@@ -869,7 +973,8 @@ impl App {
                 self.lighting_saved = true;
                 Task::none()
             }
-            Message::StartNewProfile => {
+            Message::StartNewProfile | Message::StartBlankProfile => {
+                self.blank_profile = matches!(message, Message::StartBlankProfile);
                 self.menu_open = false;
                 self.new_profile_name = Some(String::new());
                 Task::none()
@@ -881,10 +986,7 @@ impl App {
                 Task::none()
             }
             Message::SubmitNewProfile => {
-                // A blank name is a no-op, not an error: the box stays open so
-                // the user can type one. The daemon copies from `copy_from`,
-                // which is whatever is selected, so the new profile starts as
-                // that layout under the new name.
+                // Leave the box open until the user enters a name.
                 let Some(name) = self.new_profile_name.as_deref() else {
                     return Task::none();
                 };
@@ -895,6 +997,9 @@ impl App {
                 let mut params = json!({ "name": name });
                 if let Some(source) = self.profile_id() {
                     params["copy_from"] = json!(source);
+                }
+                if self.blank_profile {
+                    params["blank"] = json!(true);
                 }
                 self.send(Method::CreateProfile, params);
                 self.new_profile_name = None;
@@ -1170,16 +1275,41 @@ impl App {
     }
 
     fn apply_action(&mut self, action: Action) {
-        if let (Some(profile_id), Some(key_id)) = (self.profile_id(), self.selected_key) {
-            self.bindings.insert(key_id, action.clone());
-            self.send(
-                Method::SetBinding,
-                json!({
-                    "profile_id": profile_id,
-                    "key_id": key_id,
-                    "action": action,
-                }),
-            );
+        if let Some(key) = self.selected_key {
+            self.edit_binding(key, Some(action));
+        }
+    }
+
+    fn remember_binding(&mut self, key: KeyId, after: Option<Action>) {
+        let before = self.bindings.get(&key).cloned();
+        if before != after {
+            self.edit_number += 1;
+            self.undo = self.profile_id().map(|profile| BindingEdit {
+                profile,
+                key,
+                before,
+                after,
+            });
+        }
+    }
+
+    fn edit_binding(&mut self, key: KeyId, action: Option<Action>) {
+        self.remember_binding(key, action.clone());
+        self.write_binding(key, action);
+    }
+
+    fn write_binding(&mut self, key: KeyId, action: Option<Action>) {
+        let Some(profile_id) = self.profile_id() else {
+            return;
+        };
+        let mut params = json!({"profile_id": profile_id, "key_id": key});
+        if let Some(action) = action {
+            params["action"] = json!(action);
+            self.bindings.insert(key, action);
+            self.send(Method::SetBinding, params);
+        } else {
+            self.bindings.remove(&key);
+            self.send(Method::ClearBinding, params);
         }
     }
 
@@ -1207,6 +1337,7 @@ impl App {
             .get("action")
             .and_then(|v| serde_json::from_value::<Action>(v.clone()).ok());
         if let (Some(key_id), Some(action)) = (key_id, action) {
+            self.remember_binding(key_id, Some(action.clone()));
             self.bindings.insert(key_id, action);
         }
     }
@@ -1215,6 +1346,9 @@ impl App {
     /// something else (another profile, zone or device), or the daemon
     /// restarted and will not answer them.
     fn forget_in_flight(&mut self) {
+        self.undo = None;
+        self.pending = None;
+        self.saving_before_switch = false;
         self.view.selection += 1;
         self.lighting_in_flight = 0;
         self.performance_in_flight = 0;
@@ -1499,6 +1633,15 @@ impl App {
     }
 
     fn load_profile(&mut self, id: &str) {
+        if self
+            .performance_profile
+            .as_deref()
+            .is_some_and(|old| old != id)
+        {
+            self.pending = None;
+            self.saving_before_switch = false;
+            self.undo = None;
+        }
         if let Some(profile) = read_profile(id) {
             self.bindings = profile.layout(self.shown_model()).clone();
             let zones = self.caps().map(|caps| caps.zones).unwrap_or(&[]);
@@ -1639,7 +1782,7 @@ impl App {
             .collect();
         // Until the user picks one, follow a connected device when the
         // shown one is gone.
-        if self.device_picked {
+        if self.device_picked || self.performance_unapplied() {
             return;
         }
         let shown_present = self
@@ -1674,6 +1817,8 @@ impl App {
         self.model = present.then_some(model);
         self.device_present = present;
         self.side_plate = None;
+        self.lighting_saved = false;
+        self.setup_note = None;
         self.profiles.clear();
         self.active_profile_id = None;
         self.selected_profile_id = None;
@@ -2168,6 +2313,78 @@ mod tests {
         app.active_profile_id = Some("default".into());
         app.take_saved_performance("default", Some(Performance::default()));
         (app, rx)
+    }
+
+    #[test]
+    fn only_blank_profiles_request_an_empty_layout() {
+        let (mut app, mut rx) = app_with_dpi();
+        for (start, blank) in [
+            (Message::StartBlankProfile, true),
+            (Message::StartNewProfile, false),
+        ] {
+            let _ = app.update(start);
+            let _ = app.update(Message::NewProfileNameChanged("Layout".into()));
+            let _ = app.update(Message::SubmitNewProfile);
+            let request = rx.try_recv().unwrap();
+            assert_eq!(request.params["copy_from"], "default");
+            assert_eq!(request.params["blank"] == true, blank);
+        }
+    }
+
+    #[test]
+    fn navigation_waits_for_the_performance_write() {
+        let (mut app, mut rx) = app_with_dpi();
+        let _ = app.update(Message::DpiText(0, "1700".into()));
+        let _ = app.update(Message::SelectProfile("other".into()));
+        assert!(rx.try_recv().is_err());
+        let _ = app.update(Message::ResolvePending("cancel".into()));
+        assert!(app.pending.is_none() && app.performance_unapplied());
+        let _ = app.update(Message::SelectProfile("other".into()));
+        let _ = app.update(Message::ResolvePending("apply".into()));
+        let sent = rx.try_recv().unwrap();
+        assert_eq!(sent.method, Method::SetPerformance);
+        assert!(rx.try_recv().is_err());
+        answer(&mut app, &sent, json!({"id":"default"}));
+        assert_eq!(rx.try_recv().unwrap().method, Method::ApplyProfile);
+        assert!(!app.performance_unapplied());
+    }
+
+    #[test]
+    fn failed_apply_preserves_edits_until_explicit_discard() {
+        let (mut app, mut rx) = app_with_dpi();
+        let _ = app.update(Message::DpiText(0, "1700".into()));
+        let _ = app.update(Message::SelectDevice(DeviceModel::Pro));
+        let _ = app.update(Message::ResolvePending("apply".into()));
+        let sent = rx.try_recv().unwrap();
+        let _ = app.update(Message::IpcResponse {
+            method: Some(sent.method),
+            view: Some(sent.view),
+            ok: false,
+            result: None,
+            error: None,
+        });
+        assert!(app.pending.is_none() && app.performance_unapplied());
+        assert_ne!(app.device, Some(DeviceModel::Pro));
+        let _ = app.update(Message::SelectDevice(DeviceModel::Pro));
+        let _ = app.update(Message::ResolvePending("discard".into()));
+        assert_eq!(app.device, Some(DeviceModel::Pro));
+        assert!(!app.performance_unapplied());
+    }
+
+    #[test]
+    fn undo_targets_the_edited_key_and_checks_the_current_profile() {
+        let (mut app, mut rx) = app_with_dpi();
+        let _ = app.update(Message::SelectKey(KeyId::Kp07));
+        app.apply_action(Action::NextProfile);
+        let _ = app.update(Message::ClearBinding);
+        let _ = app.update(Message::SelectKey(KeyId::Kp09));
+        let _ = app.update(Message::UndoBinding);
+        assert_eq!(app.bindings.get(&KeyId::Kp07), Some(&Action::NextProfile));
+        assert_eq!(drain(&mut rx).last().unwrap().method, Method::SetBinding);
+        app.apply_action(Action::NextProfile);
+        app.active_profile_id = Some("other".into());
+        let _ = app.update(Message::UndoBinding);
+        assert_eq!(drain(&mut rx).len(), 1);
     }
 
     #[test]

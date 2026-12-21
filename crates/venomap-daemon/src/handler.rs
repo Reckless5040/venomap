@@ -793,9 +793,8 @@ fn revert_profile<L: LightingClient>(
     Ok(json!({ "id": id }))
 }
 
-/// Creates a custom profile as a copy of an existing one under a new name,
-/// then makes it active. Copying rather than starting blank is the real use:
-/// take a game's layout, change a few keys, keep it as your own.
+/// Creates and activates a custom profile. Blank layouts keep the source
+/// device settings but omit its bindings and game-specific instructions.
 fn create_profile<L: LightingClient>(
     state: &mut DaemonState<L>,
     params: &Value,
@@ -811,6 +810,12 @@ fn create_profile<L: LightingClient>(
     let id = profile_id_for_name(&name, &taken_profile_ids(&state.paths)?);
 
     let mut profile = load_user_copy(state, &source_id)?;
+    if params.get("blank") == Some(&Value::Bool(true)) {
+        profile.bindings.clear();
+        profile.model_bindings.clear();
+        profile.setup_note = None;
+        profile.stick_mode = Default::default();
+    }
     profile.id = id.clone();
     profile.name = name.trim().to_owned();
     profile.game = GameId::Custom;
@@ -1483,6 +1488,21 @@ mod tests {
             "starts as a copy of the source"
         );
         assert_eq!(mine.lighting, dota.lighting);
+    }
+
+    #[test]
+    fn blank_profile_clears_every_layout() {
+        let mut st = state();
+        handle_request(
+            &mut st,
+            Method::CreateProfile,
+            json!({"name":"Empty", "blank":true, "copy_from":"diablo-4"}),
+            0,
+        )
+        .unwrap();
+        let profile = read_user_profile(&st.paths, "empty").unwrap();
+        assert!(profile.bindings.is_empty() && profile.model_bindings.is_empty());
+        assert!(profile.setup_note.is_none());
     }
 
     #[test]

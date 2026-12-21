@@ -13,7 +13,15 @@ Rectangle {
     color: Theme.surface
     implicitWidth: Theme.inspectorWidth
 
-    // No key selected.
+    readonly property string selection: JSON.stringify([v.sidebar.rows.find(r => r.active)?.id, i.title, i.category, !!i.dpi, !!i.stick, !!i.scrollMode])
+    property string choice: ""
+    readonly property string category: choice || i.category || "Keyboard"
+    onSelectionChanged: {
+        choice = ""
+        if (scroll && scroll.contentItem) scroll.contentItem.contentY = 0
+    }
+
+    // Map a key or button.
     Column {
         visible: inspector.i.empty
         anchors.centerIn: parent
@@ -22,14 +30,14 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "No key selected"
+            text: "Map a key or button"
             color: Theme.textDim
             font.pixelSize: Theme.textHeading
         }
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Click a key or button to change what it sends."
+            text: "1. Choose a profile.\n2. Select a key on the device.\n3. Choose an action type."
             color: Theme.textFaint
             font.pixelSize: Theme.textBody
             wrapMode: Text.WordWrap
@@ -118,7 +126,37 @@ Rectangle {
                     }
                 }
 
+                Text {
+                    visible: !!inspector.i.setupNote
+                    Layout.fillWidth: true
+                    text: "Game setup · " + (inspector.i.setupNote || "")
+                    wrapMode: Text.WordWrap
+                    color: Theme.textDim
+                    font.pixelSize: Theme.textSmall
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spaceXs
+                    SectionLabel { text: "Action type" }
+                    Picker {
+                        Layout.fillWidth: true
+                        enabled: !inspector.i.recording
+                        model: ["Keyboard", "Mouse", "Switch profile", "Macro"]
+                            .concat(inspector.i.dpi ? ["DPI"] : [], inspector.i.scrollMode ? ["Scroll wheel"] : [], inspector.i.stick ? ["Thumbstick"] : [])
+                            .map(name => ({label: name, value: name}))
+                        currentIndex: Math.max(0, model.findIndex(item => item.value === inspector.category))
+                        onActivated: index => inspector.choice = model[index].value
+                    }
+                    Text {
+                        text: "Binding changes apply immediately"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.textSmall
+                    }
+                }
+
                 CapButton {
+                    visible: inspector.category === "Keyboard"
                     Layout.fillWidth: true
                     variant: "primary"
                     text: inspector.i.recordLabel || ""
@@ -130,9 +168,10 @@ Rectangle {
 
                 // Type a combo: the key pressed here becomes the binding.
                 TextBox {
+                    visible: inspector.category === "Keyboard"
                     id: combo
                     Layout.fillWidth: true
-                    placeholderText: "Type a combo"
+                    placeholderText: "Press a shortcut, e.g. Ctrl+Shift+E"
                     text: inspector.i.combo || ""
                     Keys.onPressed: (event) => {
                         inspector.backend.key(event.key, event.modifiers, "combo")
@@ -143,6 +182,7 @@ Rectangle {
 
                 // Hold to repeat.
                 RowLayout {
+                    visible: inspector.category === "Keyboard"
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
@@ -166,6 +206,7 @@ Rectangle {
                 }
 
                 ColumnLayout {
+                    visible: inspector.category === "Keyboard"
                     spacing: Theme.spaceSm
                     SectionLabel {
                         text: "Held keys"
@@ -185,6 +226,7 @@ Rectangle {
                 }
 
                 ColumnLayout {
+                    visible: inspector.category === "Mouse"
                     spacing: Theme.spaceSm
                     SectionLabel {
                         text: "Mouse"
@@ -208,6 +250,7 @@ Rectangle {
                 }
 
                 ColumnLayout {
+                    visible: inspector.category === "Switch profile"
                     Layout.fillWidth: true
                     spacing: Theme.spaceSm
                     SectionLabel {
@@ -233,7 +276,7 @@ Rectangle {
 
                 // DPI actions, on a device that has DPI.
                 ColumnLayout {
-                    visible: inspector.i.dpi !== null && inspector.i.dpi !== undefined
+                    visible: inspector.category === "DPI"
                     Layout.fillWidth: true
                     spacing: Theme.spaceSm
                     SectionLabel {
@@ -277,7 +320,7 @@ Rectangle {
 
                 // The scroll wheel's mode, on a device whose wheel has modes.
                 ColumnLayout {
-                    visible: inspector.i.scrollMode === true
+                    visible: inspector.category === "Scroll wheel"
                     Layout.fillWidth: true
                     spacing: Theme.spaceSm
                     SectionLabel {
@@ -299,7 +342,7 @@ Rectangle {
 
                 // The thumbstick: how it is read, and how far it is turned.
                 ColumnLayout {
-                    visible: inspector.i.stick !== null && inspector.i.stick !== undefined
+                    visible: inspector.category === "Thumbstick"
                     Layout.fillWidth: true
                     spacing: Theme.spaceSm
                     SectionLabel {
@@ -344,7 +387,7 @@ Rectangle {
 
                 // A macro's steps.
                 ColumnLayout {
-                    visible: inspector.i.macro !== null && inspector.i.macro !== undefined
+                    visible: inspector.category === "Macro"
                     Layout.fillWidth: true
                     spacing: Theme.spaceSm
                     SectionLabel {
@@ -416,6 +459,7 @@ Rectangle {
         CapButton {
             Layout.fillWidth: true
             variant: "danger"
+            enabled: inspector.i.bound === true && !inspector.i.recording
             text: "Clear this binding"
             hPad: Theme.spaceSm
             vPad: Theme.spaceSm

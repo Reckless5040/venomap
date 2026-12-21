@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The device drawing. Rust works out every shape (the same drawing code as
 // the iced window); this replays them and passes the pointer back.
@@ -70,6 +71,13 @@ Item {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
+        ToolTip {
+            x: Math.max(0, Math.min(parent.width - width, parent.mouseX + 12))
+            y: Math.max(0, parent.mouseY - height - 12)
+            visible: parent.containsMouse && holder.v.hovering
+            delay: 450
+            text: holder.v.hoverLabel || ""
+        }
         cursorShape: holder.v.hovering ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPositionChanged: (mouse) => holder.backend.pointer(false, mouse.x, mouse.y, width, height)
         onClicked: (mouse) => holder.backend.pointer(true, mouse.x, mouse.y, width, height)

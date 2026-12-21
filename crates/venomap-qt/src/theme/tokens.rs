@@ -11,7 +11,7 @@
 // Small fixed element sizes.
 pub const EFFECT_GRID_COLUMNS: usize = 4;
 pub const BORDER_HAIRLINE: f32 = 1.0;
-pub const BORDER_SELECTED: f32 = 2.0;
+pub const BORDER_SELECTED: f32 = 2.8;
 
 // --- Keycap material -------------------------------------------------------
 //

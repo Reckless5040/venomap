@@ -18,11 +18,11 @@ const SURFACE_STEP: f32 = 0.05;
 const RAISED_STEP: f32 = 0.10;
 const KEY_STEP: f32 = 0.16;
 const KEY_HOVER_STEP: f32 = 0.22;
-const KEY_UNBOUND_STEP: f32 = 0.08;
+const KEY_UNBOUND_STEP: f32 = 0.055;
 const KEY_PRESSED_STEP: f32 = 0.095;
 /// How far the quieter text sits from the text colour toward the window.
-const TEXT_DIM_STEP: f32 = 0.37;
-const TEXT_FAINT_STEP: f32 = 0.58;
+const TEXT_DIM_STEP: f32 = 0.29;
+const TEXT_FAINT_STEP: f32 = 0.46;
 /// The accent under the pointer leans toward the text, and pressed toward
 /// the window.
 const ACCENT_HOVER_STEP: f32 = 0.12;
@@ -229,8 +229,8 @@ mod tests {
         assert!(near(colors.raised, [0x2c, 0x2c, 0x31]));
         assert!(near(colors.key, [0x38, 0x38, 0x3e]));
         assert!(near(colors.key_hover, [0x45, 0x45, 0x4a]));
-        assert!(near(colors.key_unbound, [0x28, 0x28, 0x2d]));
-        assert!(near(colors.text_dim, [0x9b, 0x9b, 0xa0]));
+        assert!(near(colors.key_unbound, [0x22, 0x22, 0x28]));
+        assert!(near(colors.text_dim, [0xab, 0xab, 0xb1]));
         assert!(near(colors.accent, [0x28, 0x8c, 0x6a]));
     }
 

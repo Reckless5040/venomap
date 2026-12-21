@@ -43,23 +43,23 @@ The pad is drawn in the window. Click a key to change what it sends. A key can s
 - the same key over and over while held
 - a jump to one profile, or a step to the next one, so the pad can switch its own profile
 
-To set a key, press "Record a key" and then press the key you want on your keyboard or on the pad. To record a wheel step, scroll any mouse with the pointer over the window. You can also type a combo into the box, or click one of the chips.
+Select a key and choose an action type. Binding changes apply immediately. Use Undo within seven seconds to restore the previous binding. Hover over a key to see its assignment. For a keyboard shortcut, press "Record a key" and then press the key you want on your keyboard or on the pad. To record a wheel step, scroll any mouse with the pointer over the window. You can also type a combo into the box, or click one of the chips.
 
 Thirteen keypad profiles ship with the app. Default is Razer's own layout: the left of a keyboard, with 1 to 5 on the top row, Tab Q W E R under that, Caps A S D F on the rest row, Shift Z X C at the bottom, Space on the thumb key and the arrow keys on the thumb pad. Any game's own key settings work with it as is.
 
-The other twelve are built from each game's default PC bindings: Counter-Strike 2, Deadlock, Diablo 4, Dota 2, Elden Ring, Elder Scrolls Online, Final Fantasy XIV, Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft. All of them run on Linux, natively or through Proton. Games that move with WASD put movement on the thumb pad and the most used actions on the rest row. Two profiles need a step inside the game first. Diablo 4 needs its Keyboard Movement preset switched on. Elden Ring uses the layout the game shipped with, and a save made after patch 1.12 has Jump and Dodge on different keys. The window shows that note when the profile is active and no key is selected.
+The other twelve are built from each game's default PC bindings: Counter-Strike 2, Deadlock, Diablo 4, Dota 2, Elden Ring, Elder Scrolls Online, Final Fantasy XIV, Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft. All of them run on Linux, natively or through Proton. Games that move with WASD put movement on the thumb pad and the most used actions on the rest row. Two profiles need a step inside the game first. Diablo 4 needs its Keyboard Movement preset switched on. Elden Ring uses the layout the game shipped with, and a save made after patch 1.12 has Jump and Dodge on different keys. The Keys panel keeps that note visible as you select keys.
 
 The Tartarus V2 Pro's face is shaped differently, so every profile has a second layout made for it, and the window shows that one when a V2 Pro is plugged in. The busiest actions sit on the rest row and the rows just above and below it, so a small hand reaches them without moving. The top row and the far right column hold only menus and maps. Games that move with WASD put movement on the stick, and pressing the stick does something you want while moving, such as crouch, sprint or dodge. Editing a key on a V2 Pro changes only the V2 Pro layout.
 
 The mice get profiles of their own: a Default for each, World of Warcraft for the Naga Left-Handed, and World of Warcraft and Path of Exile 2 for the Naga V3 Pro. The profile list only shows the profiles made for the device selected in the header.
 
-You can make your own profiles. "+ New profile" at the bottom of the list copies whatever is selected under a new name. Custom profiles get a delete button. Shipped profiles cannot be deleted, but any edit to one can be undone with "Revert to shipped".
+Selecting a profile activates it immediately. The check mark shows which profile is live. Use its ⋯ menu to duplicate, rename or export it. Choose “Blank profile” to start with no bindings and keep the current lighting and performance settings. Enter a name and press Enter to activate the new profile. The menu also lets you delete a custom profile or restore a shipped profile to its defaults. Both actions ask for confirmation.
 
-Any profile can be renamed, shipped ones included: select it and press "Rename". Enter saves the name and Escape drops it. Renaming a shipped profile counts as an edit, so that copy stops following the app and "Revert to shipped" puts its own name back with the rest of it.
+Any profile can be renamed, shipped ones included: select it and press "Rename". Enter saves the name and Escape drops it. Renaming a shipped profile counts as an edit, so that copy stops following the app and "Restore defaults" puts its own name back with the rest of it.
 
 The tray menu lists every profile under "Profiles", your own as well as the shipped ones, under the names you gave them.
 
-The first time you apply a shipped profile the app copies it into `~/.config/venomap/profiles/`. Edits go to that copy. A copy you have never edited follows the app: when a new version ships a better layout for that game, your copy is replaced with it. The moment you change one key, the copy becomes yours and the app stops touching it. "Revert to shipped" throws your changes away and puts it back under the app's care.
+The first time you apply a shipped profile the app copies it into `~/.config/venomap/profiles/`. Edits go to that copy. A copy you have never edited follows the app: when a new version ships a better layout for that game, your copy is replaced with it. The moment you change one key, the copy becomes yours and the app stops touching it. "Restore defaults" throws your changes away and puts it back under the app's care.
 
 ## Tartarus V2
 

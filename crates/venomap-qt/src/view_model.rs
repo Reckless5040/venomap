@@ -339,11 +339,10 @@ fn sidebar(app: &App) -> Value {
                 "name": profile.name,
                 "color": hex(profile.color.unwrap_or(app.colors.text_faint.rgb8())),
                 "selected": selected,
+                "active": profile.is_active,
                 "deletable": profile.can_delete,
-                "rename": selected,
                 "revert": profile.is_active && profile.can_revert,
                 "renaming": renaming,
-                "export": selected,
                 "exportFile": exchange::file_name(&profile.id),
             })
         })
@@ -351,6 +350,7 @@ fn sidebar(app: &App) -> Value {
     json!({
         "rows": rows,
         "newProfile": app.new_profile_name,
+        "blank": app.blank_profile,
         "importName": app.import_draft.as_ref().map(|draft| draft.name.clone()),
     })
 }
@@ -526,6 +526,16 @@ fn inspector(app: &App) -> Value {
     };
     json!({
         "empty": false,
+        "setupNote": app.setup_note,
+        "bound": action.is_some(),
+        "category": match action.as_ref() {
+            Some(Action::Mouse { .. }) => "Mouse",
+            Some(Action::SwitchProfile { .. } | Action::NextProfile) => "Switch profile",
+            Some(Action::DpiUp | Action::DpiDown | Action::DpiCycle | Action::DpiClutch { .. }) => "DPI",
+            Some(Action::ScrollModeToggle) => "Scroll wheel",
+            Some(Action::Macro { .. }) => "Macro",
+            _ => "Keyboard",
+        },
         "title": key_display_name_for(app.model, key_id),
         "position": key_position_text_for(app.model, key_id),
         "readout": bind_readout(action.as_ref(), &app.profiles),
@@ -619,6 +629,19 @@ pub fn view(app: &App) -> Value {
     } else {
         theme::KEYPAD_HINT
     };
+    let undo = app
+        .undo
+        .as_ref()
+        .filter(|edit| {
+            app.profile_id().as_ref() == Some(&edit.profile)
+                && app.bindings.get(&edit.key) == edit.after.as_ref()
+        })
+        .map(|edit| {
+            let key = key_display_name_for(app.model, edit.key);
+            let before = bind_readout(edit.before.as_ref(), &app.profiles);
+            let after = bind_readout(edit.after.as_ref(), &app.profiles);
+            json!({"number": app.edit_number, "label": format!("{key}   {before} → {after}")})
+        });
     json!({
         "theme": app.colors.to_json(),
         "header": header(app),
@@ -632,10 +655,21 @@ pub fn view(app: &App) -> Value {
         "lighting": lighting(app),
         "showInspector": app.shows_keys(),
         "inspector": inspector(app),
-        "status": { "live": app.phase == Phase::Running, "text": app.status_line() },
+        "status": { "live": app.phase == Phase::Running, "text": match app.phase {
+            Phase::Running if app.lighting_in_flight > 0 => "Saving lighting…".to_owned(),
+            Phase::Running => app.status_line(),
+            Phase::Connecting => "Connecting to daemon…".to_owned(),
+            Phase::FailedStart => "Daemon disconnected".to_owned(),
+        } },
         "menu": menu(app),
         "recording": app.recording,
         "hovering": app.hovered_key.is_some(),
+        "hoverLabel": app.hovered_key.map(|key| format!("{} · {}", key_display_name_for(app.model,key), bind_readout(app.bindings.get(&key), &app.profiles))),
+        "pending": app.pending.is_some(),
+        "saving": app.saving_before_switch,
+        "dirty": app.performance_unapplied(),
+        "lightingStatus": if app.lighting_in_flight > 0 { "Saving lighting…" } else if app.lighting_saved { "Lighting saved" } else { "Lighting changes apply immediately" },
+        "undo": undo,
     })
 }
 
@@ -699,6 +733,9 @@ pub fn intent(kind: &str, arg: &Value) -> Option<Message> {
         "submitRename" => Message::SubmitRenameProfile,
         "cancelRename" => Message::CancelRenameProfile,
         "revert" => Message::RevertProfile,
+        "resolvePending" => Message::ResolvePending(text(arg)),
+        "undoBinding" => Message::UndoBinding,
+        "startBlankProfile" => Message::StartBlankProfile,
         "startNewProfile" => Message::StartNewProfile,
         "newProfileChanged" => Message::NewProfileNameChanged(text(arg)),
         "submitNewProfile" => Message::SubmitNewProfile,

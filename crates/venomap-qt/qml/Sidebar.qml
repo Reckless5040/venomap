@@ -4,8 +4,6 @@ import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
-// The profile list: a row per profile, with Rename, Export and Revert under
-// the selected one, and "+ New profile" and "Import" at the bottom.
 Rectangle {
     id: sidebar
     required property var v
@@ -13,8 +11,37 @@ Rectangle {
     color: Theme.surface
     implicitWidth: Theme.profileListWidth
 
-    // Lines "Rename" and "Revert to shipped" up under a row's name.
-    readonly property real indent: Theme.swatchSize + Theme.spaceSm + Theme.spaceMd
+    Dialog {
+        id: confirm
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        property string target
+        property string operation
+        property string profileName
+        title: operation === "revert" ? "Restore defaults?" : "Delete profile?"
+        standardButtons: Dialog.Cancel | Dialog.Ok
+        onOpened: standardButton(Dialog.Ok).text = operation === "revert" ? "Restore" : "Delete"
+        contentItem: Label {
+            textFormat: Text.PlainText
+            text: confirm.operation === "revert"
+                ? "Replace all edits to “" + confirm.profileName + "” with the shipped settings?"
+                : "Permanently delete “" + confirm.profileName + "”?"
+            wrapMode: Text.Wrap
+        }
+        width: 370
+        onAccepted: {
+            if (operation === "deleteProfile" || sidebar.v.sidebar.rows.some(r => r.id === target && r.active))
+                sidebar.backend.send(operation, JSON.stringify(target))
+        }
+    }
+
+    function ask(row, operation) {
+        confirm.target = row.id
+        confirm.profileName = row.name
+        confirm.operation = operation
+        confirm.open()
+    }
 
     // A file dialog's choice as a local path.
     function localPath(url) {
@@ -28,6 +55,11 @@ Rectangle {
 
         SectionLabel {
             text: "Profiles"
+        }
+        Text {
+            text: "Select to activate"
+            color: Theme.textDim
+            font.pixelSize: Theme.textSmall
         }
 
         ScrollView {
@@ -84,7 +116,10 @@ Rectangle {
                                 id: select
                                 Layout.fillWidth: true
                                 variant: entry.modelData.selected ? "rowSelected" : "row"
-                                onClicked: sidebar.backend.send("selectProfile", JSON.stringify(entry.modelData.id))
+                                Accessible.name: entry.modelData.name || ""
+                                ToolTip.visible: hovered && profileLabel.truncated
+                                ToolTip.text: entry.modelData.name || ""
+                                onClicked: if (!entry.modelData.active) sidebar.backend.send("selectProfile", JSON.stringify(entry.modelData.id))
                                 contentItem: Row {
                                     spacing: Theme.spaceSm
                                     Swatch {
@@ -92,7 +127,9 @@ Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Text {
-                                        text: entry.modelData.name
+                                        id: profileLabel
+                                        textFormat: Text.PlainText
+                                        text: (entry.modelData.active ? "✓  " : "") + entry.modelData.name
                                         color: entry.modelData.selected ? Theme.text : Theme.textDim
                                         font.pixelSize: Theme.textBody
                                         elide: Text.ElideRight
@@ -101,50 +138,47 @@ Rectangle {
                                 }
                             }
                             CapButton {
-                                visible: entry.modelData.deletable
-                                variant: "danger"
-                                text: "×"
-                                fontSize: Theme.textBody
+                                visible: entry.modelData.selected
+                                variant: "quietText"
+                                text: "⋯"
+                                Accessible.name: "Profile actions"
                                 hPad: Theme.spaceSm
                                 vPad: Theme.spaceXxs
-                                onClicked: sidebar.backend.send("deleteProfile", JSON.stringify(entry.modelData.id))
+                                onClicked: actions.popup()
+                                Menu {
+                                    id: actions
+                                    MenuItem {
+                                        text: "Rename"
+                                        onTriggered: sidebar.backend.send("startRename", JSON.stringify(entry.modelData.id))
+                                    }
+                                    MenuItem {
+                                        text: "Duplicate profile…"
+                                        enabled: entry.modelData.active === true
+                                        onTriggered: sidebar.backend.send("startNewProfile", "")
+                                    }
+                                    MenuItem {
+                                        text: "Export…"
+                                        onTriggered: {
+                                            exportDialog.profileId = entry.modelData.id
+                                            exportDialog.selectedFile = exportDialog.currentFolder + "/" + entry.modelData.exportFile
+                                            exportDialog.open()
+                                        }
+                                    }
+                                    MenuSeparator {}
+                                    MenuItem {
+                                        text: entry.modelData.deletable ? "Delete profile…" : "Restore defaults…"
+                                        enabled: !!(entry.modelData.deletable || entry.modelData.revert)
+                                        onTriggered: sidebar.ask(entry.modelData, entry.modelData.deletable ? "deleteProfile" : "revert")
+                                    }
+                                }
                             }
-                        }
-
-                        CapButton {
-                            visible: entry.modelData.renaming === null && entry.modelData.rename
-                            variant: "accent"
-                            text: "Rename"
-                            hPad: sidebar.indent
-                            vPad: Theme.spaceXxs
-                            onClicked: sidebar.backend.send("startRename", JSON.stringify(entry.modelData.id))
-                        }
-                        CapButton {
-                            visible: entry.modelData.renaming === null && entry.modelData.export
-                            variant: "accent"
-                            text: "Export…"
-                            hPad: sidebar.indent
-                            vPad: Theme.spaceXxs
-                            onClicked: {
-                                exportDialog.profileId = entry.modelData.id
-                                exportDialog.selectedFile = exportDialog.currentFolder + "/" + entry.modelData.exportFile
-                                exportDialog.open()
-                            }
-                        }
-                        CapButton {
-                            visible: entry.modelData.renaming === null && entry.modelData.revert
-                            variant: "accent"
-                            text: "Revert to shipped"
-                            hPad: sidebar.indent
-                            vPad: Theme.spaceXxs
-                            onClicked: sidebar.backend.send("revert", "")
                         }
                     }
                 }
             }
         }
 
-        // "+ New profile" and "Import…", or a name box once either is used.
+        // "+ Blank profile…" and "Import…", or a name box once either is used.
         ColumnLayout {
             visible: sidebar.v.sidebar.newProfile === null && sidebar.v.sidebar.importName === null
             Layout.fillWidth: true
@@ -152,10 +186,10 @@ Rectangle {
             CapButton {
                 Layout.fillWidth: true
                 variant: "accent"
-                text: "+ New profile"
+                text: "+ Blank profile…"
                 fontSize: Theme.textBody
                 textAlign: Text.AlignLeft
-                onClicked: sidebar.backend.send("startNewProfile", "")
+                onClicked: sidebar.backend.send("startBlankProfile", "")
             }
             CapButton {
                 Layout.fillWidth: true
@@ -194,7 +228,7 @@ Rectangle {
             spacing: Theme.spaceXxs
             TextBox {
                 Layout.fillWidth: true
-                placeholderText: "Name your profile"
+                placeholderText: sidebar.v.sidebar.blank ? "Blank profile name" : "Name the copy"
                 text: sidebar.v.sidebar.newProfile !== null ? sidebar.v.sidebar.newProfile : ""
                 onVisibleChanged: if (visible) forceActiveFocus()
                 onTextEdited: sidebar.backend.send("newProfileChanged", JSON.stringify(text))

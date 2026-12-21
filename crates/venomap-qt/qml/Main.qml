@@ -86,6 +86,7 @@ ApplicationWindow {
         }
 
         ColumnLayout {
+            enabled: !window.v.pending
             anchors.fill: parent
             spacing: 0
 
@@ -130,6 +131,45 @@ ApplicationWindow {
             }
         }
 
+        Rectangle {
+            id: notification
+            readonly property var edit: window.v.undo
+            readonly property int number: edit ? edit.number : 0
+            onNumberChanged: if (number) expiry.restart()
+            Timer { id: expiry; interval: 7000 }
+            visible: !!edit && (expiry.running || hover.hovered)
+            HoverHandler { id: hover }
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.statusBarHeight + Theme.spaceLg
+            width: Math.min(parent.width - 40, message.implicitWidth + undoButton.width + 48)
+            height: undoButton.height + Theme.spaceMd
+            radius: Theme.radiusControl
+            color: Theme.raised
+            border.color: Theme.lineStrong
+            Text {
+                id: message
+                anchors.left: parent.left
+                anchors.right: undoButton.left
+                anchors.margins: Theme.spaceLg
+                anchors.verticalCenter: parent.verticalCenter
+                text: notification.edit?.label || ""
+                textFormat: Text.PlainText
+                elide: Text.ElideMiddle
+                color: Theme.text
+                font.pixelSize: Theme.textBody
+            }
+            CapButton {
+                id: undoButton
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spaceSm
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "primary"
+                text: "Undo"
+                onClicked: backend.send("undoBinding", "")
+            }
+        }
+
         MenuPopup {
             anchors.fill: parent
             v: window.v
@@ -161,6 +201,75 @@ ApplicationWindow {
                 const scroll = Math.abs(y) >= Math.abs(x) ? (y > 0 ? "up" : "down")
                                                           : (x > 0 ? "left" : "right")
                 backend.send("recordScroll", JSON.stringify(scroll))
+            }
+        }
+
+        // Keep the prompt in the page so it uses the device editor's palette.
+        FocusScope {
+            id: prompt
+            anchors.fill: parent
+            visible: window.v.pending
+            onVisibleChanged: if (visible) cancel.forceActiveFocus()
+            Keys.onEscapePressed: if (!window.v.saving) backend.send("resolvePending", '"cancel"')
+            Rectangle {
+                anchors.fill: parent
+                color: "#80000000"
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onWheel: event => event.accepted = true
+                }
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 390
+                height: question.implicitHeight + 2 * Theme.spaceXl
+                radius: Theme.radiusControl
+                color: Theme.surface
+                border.color: Theme.lineStrong
+                ColumnLayout {
+                    id: question
+                    anchors.centerIn: parent
+                    width: parent.width - 2 * Theme.spaceXl
+                    spacing: Theme.spaceMd
+                    Text {
+                        text: window.v.saving ? "Applying performance settings…" : "Apply performance changes?"
+                        font.pixelSize: Theme.textTitle
+                        color: Theme.text
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "Your DPI or polling rate edits haven’t been applied to the current profile."
+                        color: Theme.textDim
+                        font.pixelSize: Theme.textBody
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        enabled: !window.v.saving
+                        spacing: Theme.spaceSm
+                        CapButton {
+                            id: cancel
+                            text: "Cancel"
+                            onClicked: backend.send("resolvePending", '"cancel"')
+                            KeyNavigation.backtab: apply
+                        }
+                        Item { Layout.fillWidth: true }
+                        CapButton {
+                            text: "Discard"
+                            variant: "danger"
+                            onClicked: backend.send("resolvePending", '"discard"')
+                        }
+                        CapButton {
+                            id: apply
+                            variant: "primary"
+                            text: "Apply"
+                            enabled: window.v.status.live
+                            onClicked: backend.send("resolvePending", '"apply"')
+                            KeyNavigation.tab: cancel
+                        }
+                    }
+                }
             }
         }
     }
