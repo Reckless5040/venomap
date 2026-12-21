@@ -1426,7 +1426,7 @@ dependencies = [
 
 [[package]]
 name = "venomap-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "directories",
  "serde",
@@ -1436,7 +1436,7 @@ dependencies = [
 
 [[package]]
 name = "venomap-daemon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "evdev",
  "ksni",
@@ -1452,11 +1452,11 @@ dependencies = [
 
 [[package]]
 name = "venomap-fix-permissions"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "venomap-qt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cxx",
  "cxx-qt",

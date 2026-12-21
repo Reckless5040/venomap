@@ -3,7 +3,7 @@
 %global debug_package %{nil}
 
 Name:           venomap
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Profiles, remaps, DPI and lighting for Razer keypads and mice
 License:        MIT
@@ -82,5 +82,8 @@ udevadm control --reload-rules >/dev/null 2>&1 || :
 %{_datadir}/icons/hicolor/scalable/apps/venomap.svg
 
 %changelog
+* Mon Dec 21 2026 platypus - 0.2.0-1
+- Add theme choices, streamlined binding and profile controls, and pending edit protection.
+
 * Thu Dec 03 2026 platypus - 0.1.0-1
 - First package: Tartarus V2, Pro and V2 Pro, and the Naga Left-Handed.

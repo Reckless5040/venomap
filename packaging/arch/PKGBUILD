@@ -1,7 +1,7 @@
 # Arch Linux package for Venomap, built from the checkout this file
 # sits in. From packaging/arch, run:  makepkg -si
 pkgname=venomap
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Profiles, remaps, DPI and lighting for Razer keypads and mice"
 arch=('x86_64')
