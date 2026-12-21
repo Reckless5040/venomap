@@ -88,13 +88,12 @@ pub struct SystemColors {
 }
 
 impl SystemColors {
-    /// The window's own design, used until the desktop's palette arrives:
-    /// dark, with the green of the icon.
+    /// Default dark theme with Razer green and dark foreground text.
     pub const DESIGN: SystemColors = SystemColors {
         window: rgb(0x17, 0x17, 0x1c),
         window_text: rgb(0xe8, 0xe8, 0xee),
-        highlight: rgb(0x28, 0x8c, 0x6a),
-        highlighted_text: rgb(0xff, 0xff, 0xff),
+        highlight: rgb(0x44, 0xd6, 0x2c),
+        highlighted_text: rgb(0x17, 0x17, 0x1c),
     };
 
     pub const LIGHT: SystemColors = SystemColors {
@@ -290,7 +289,16 @@ mod tests {
         assert!(near(colors.key_hover, [0x45, 0x45, 0x4a]));
         assert!(near(colors.key_unbound, [0x22, 0x22, 0x28]));
         assert!(near(colors.text_dim, [0xab, 0xab, 0xb1]));
-        assert!(near(colors.accent, [0x28, 0x8c, 0x6a]));
+    }
+
+    #[test]
+    fn default_green_has_readable_button_text_in_every_state() {
+        let colors = Colors::default();
+        assert_eq!(colors.accent.rgb8(), [0x44, 0xd6, 0x2c]);
+        for fill in [colors.accent, colors.accent_hover, colors.accent_pressed] {
+            let ratio = (luminance(fill) + 0.05) / (luminance(colors.on_accent) + 0.05);
+            assert!(ratio >= 4.5);
+        }
     }
 
     #[test]

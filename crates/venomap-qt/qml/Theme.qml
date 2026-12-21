@@ -36,7 +36,8 @@ QtObject {
     readonly property color accentPressed: pick("accentPressed")
     readonly property color accentSoft: pick("accentSoft")
     readonly property bool light: background.hslLightness > 0.5
-    readonly property color ok: light ? "#087347" : "#3ad07f"
+    property bool defaultTheme: true
+    readonly property color ok: defaultTheme ? accent : (light ? "#087347" : "#3ad07f")
     readonly property color danger: light ? "#ad2727" : "#e05a5a"
     readonly property color dangerSoft: Qt.rgba(0xe0 / 255, 0x5a / 255, 0x5a / 255, 0.16)
 

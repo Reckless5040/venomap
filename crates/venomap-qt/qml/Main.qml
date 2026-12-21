@@ -77,6 +77,12 @@ ApplicationWindow {
         value: window.v.theme
     }
 
+    Binding {
+        target: Theme
+        property: "defaultTheme"
+        value: window.v.appearance === "default"
+    }
+
     // Closing goes through the same path as in the iced window: on Wayland
     // the window process exits, on X11 it hides to the tray.
     onClosing: (close) => {
