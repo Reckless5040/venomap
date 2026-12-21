@@ -75,8 +75,8 @@ impl Keypad {
         let bound_fill = with_opacity(self.colors.key, opacity);
         let unbound_fill = with_opacity(self.colors.key_unbound, opacity);
         let hover_fill = with_opacity(self.colors.key_hover, opacity);
-        let text_color = with_opacity(self.colors.text, opacity);
-        let faint_color = with_opacity(self.colors.text_faint, opacity);
+        let text_color = with_opacity(self.colors.text, self.colors.label_opacity(opacity));
+        let faint_color = with_opacity(self.colors.text_faint, self.colors.label_opacity(opacity));
         let edge_color = with_opacity(self.colors.cap_edge, opacity);
         let bevel_color = with_opacity(self.colors.cap_shadow, opacity);
         let accent = with_opacity(self.colors.accent, opacity);

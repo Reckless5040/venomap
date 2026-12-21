@@ -13,7 +13,8 @@ Button {
     id: control
 
     property string variant: "quiet"
-    opacity: enabled ? 1 : Theme.disabledOpacity
+    readonly property bool muted: !enabled && Theme.light
+    opacity: enabled || muted ? 1 : Theme.disabledOpacity
     property real fontSize: Theme.textSmall
     property int textAlign: Text.AlignHCenter
     property color textColorOverride: "transparent"
@@ -38,6 +39,7 @@ Button {
     })[variant]
 
     readonly property color fill: {
+        if (muted) return cap ? Theme.raised : "transparent"
         if (cap && control.down)
             return variant === "primary" ? Theme.accentPressed : Theme.keyPressed
         if (variant === "tabActive")
@@ -61,7 +63,7 @@ Button {
     contentItem: Text {
         text: control.text
         font: control.font
-        color: control.textColorOverride.a > 0 ? control.textColorOverride : control.style[2]
+        color: control.muted ? Theme.textFaint : control.textColorOverride.a > 0 ? control.textColorOverride : control.style[2]
         horizontalAlignment: control.textAlign
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -72,7 +74,7 @@ Button {
         implicitHeight: 10
         // The cap's shadow: straight down, shorter while pressed.
         Rectangle {
-            visible: control.cap
+            visible: control.cap && !control.muted
             width: parent.width
             height: parent.height
             y: control.down ? Theme.capPressedDrop : Theme.capShadowDrop

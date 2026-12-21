@@ -100,7 +100,7 @@ impl SystemColors {
     pub const LIGHT: SystemColors = SystemColors {
         window: rgb(0xfa, 0xfb, 0xfc),
         window_text: rgb(0x19, 0x20, 0x28),
-        highlight: rgb(0x10, 0x72, 0x54),
+        highlight: rgb(0x0c, 0x60, 0x49),
         highlighted_text: rgb(0xff, 0xff, 0xff),
     };
 
@@ -141,6 +141,18 @@ pub struct Colors {
     pub on_accent: Color,
 }
 
+fn luminance(color: Color) -> f32 {
+    let [r, g, b] = color.rgb8().map(|byte| {
+        let c = f32::from(byte) / 255.0;
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
 impl Colors {
     pub fn from_system(system: SystemColors) -> Self {
         let SystemColors {
@@ -149,6 +161,8 @@ impl Colors {
             highlight: accent,
             highlighted_text,
         } = system;
+        // Key numbers and placeholders also sit on the darker hover fill.
+        let light = luminance(window) > luminance(text);
         let lift = |step| mix(window, text, step);
         let quiet = |step| mix(text, window, step);
         Self {
@@ -164,13 +178,22 @@ impl Colors {
             cap_edge: see_through(Color::WHITE, CAP_EDGE_ALPHA),
             cap_shadow: see_through(Color::BLACK, CAP_SHADOW_ALPHA),
             text,
-            text_dim: quiet(TEXT_DIM_STEP),
-            text_faint: quiet(TEXT_FAINT_STEP),
+            text_dim: quiet(if light { 0.13 } else { TEXT_DIM_STEP }),
+            text_faint: quiet(if light { 0.20 } else { TEXT_FAINT_STEP }),
             accent,
             accent_hover: mix(accent, text, ACCENT_HOVER_STEP),
             accent_pressed: mix(accent, window, ACCENT_PRESSED_STEP),
             accent_soft: see_through(accent, ACCENT_SOFT_ALPHA),
             on_accent: highlighted_text,
+        }
+    }
+
+    /// Fade disconnected hardware without washing out its labels.
+    pub fn label_opacity(&self, opacity: f32) -> f32 {
+        if luminance(self.background) > luminance(self.text) {
+            1.0
+        } else {
+            opacity
         }
     }
 
@@ -286,6 +309,35 @@ mod tests {
         assert!(brightness(colors.text_dim) > brightness(colors.text));
         assert_eq!(colors.accent, breeze_light.highlight);
         assert_eq!(colors.on_accent, Color::WHITE);
+    }
+
+    #[test]
+    fn light_theme_text_keeps_contrast_across_control_states() {
+        let check = |dark: Color, light: Color| {
+            let ratio = (luminance(light) + 0.05) / (luminance(dark) + 0.05);
+            assert!(
+                ratio >= 4.5,
+                "{dark:?} against {light:?} has contrast {ratio}"
+            );
+        };
+        let c = Colors::from_system(SystemColors::LIGHT);
+        for background in [
+            c.background,
+            c.surface,
+            c.raised,
+            c.key,
+            c.key_hover,
+            c.key_pressed,
+            c.key_unbound,
+        ] {
+            for ink in [c.text, c.text_dim, c.text_faint] {
+                check(ink, background);
+            }
+        }
+        check(c.accent, c.surface);
+        for fill in [c.accent, c.accent_hover, c.accent_pressed] {
+            check(fill, c.on_accent);
+        }
     }
 
     #[test]
