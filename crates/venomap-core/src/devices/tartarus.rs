@@ -13,6 +13,7 @@ const V2_PRO_BOOT_KEYBOARD_INTERFACE: u8 = 2;
 
 pub const V2_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::V2,
+    layout_model: DeviceModel::V2,
     pids: &[USB_PID_TARTARUS_V2],
     name: "Tartarus V2",
     kind: DeviceKind::Keypad,
@@ -30,6 +31,7 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
 
 pub const PRO_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::Pro,
+    layout_model: DeviceModel::Pro,
     pids: &[USB_PID_TARTARUS_PRO],
     name: "Tartarus Pro",
     ..V2_SPEC
@@ -37,6 +39,7 @@ pub const PRO_SPEC: DeviceSpec = DeviceSpec {
 
 pub const V2_PRO_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::V2Pro,
+    layout_model: DeviceModel::V2Pro,
     pids: &[USB_PID_TARTARUS_V2_PRO],
     name: "Tartarus V2 Pro",
     kind: DeviceKind::Keypad,

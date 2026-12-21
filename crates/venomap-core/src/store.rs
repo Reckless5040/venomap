@@ -85,7 +85,29 @@ pub fn write_profile(paths: &Paths, profile: &Profile) -> Result<(), ErrorCode> 
 pub fn read_user_profile(paths: &Paths, id: &str) -> Result<Profile, ErrorCode> {
     let path = profile_path(paths, id);
     let bytes = fs::read(path).map_err(|_| ErrorCode::Io)?;
-    parse_profile(&bytes)
+    let mut profile = parse_profile(&bytes)?;
+    if let Some(shipped) = crate::pack::shipped_json(id) {
+        add_new_models(&mut profile, &parse_profile(shipped.as_bytes())?);
+    }
+    Ok(profile)
+}
+
+/// Gives a user's copy of a shipped profile the devices the shipped one has
+/// gained since, with their layouts. A copy the user has edited is never
+/// replaced, so without this it would not show up on a newer device. What
+/// the copy already has stays as it is.
+fn add_new_models(copy: &mut Profile, shipped: &Profile) {
+    for model in &shipped.device_models {
+        if copy.device_models.contains(model) {
+            continue;
+        }
+        copy.device_models.push(*model);
+        if let Some(layout) = shipped.model_bindings.get(model) {
+            copy.model_bindings
+                .entry(*model)
+                .or_insert_with(|| layout.clone());
+        }
+    }
 }
 
 /// FNV-1a, 64 bit. This marks which revision of a shipped profile a user's
@@ -308,6 +330,42 @@ mod tests {
         let root = std::env::temp_dir().join(format!("venomap-store-{n}"));
         fs::create_dir_all(&root).unwrap();
         Paths::from_dirs(root.join("cfg"), root.join("run"), root.join("state"))
+    }
+
+    #[test]
+    fn an_edited_copy_gains_new_models_and_keeps_its_own_bindings() {
+        let paths = tmp_paths();
+        let shipped = crate::pack::shipped_profile("world-of-warcraft").unwrap();
+        // An edited copy saved before the Orbweaver was supported.
+        let mut old = shipped.clone();
+        old.device_models = DeviceModel::TARTARUS.to_vec();
+        old.model_bindings.remove(&DeviceModel::Orbweaver);
+        old.bindings.remove(&crate::types::KeyId::Kp01);
+        old.shipped_revision = None;
+        write_profile(&paths, &old).unwrap();
+
+        let raw = crate::pack::shipped_json("world-of-warcraft").unwrap();
+        let copy = copy_on_apply(&paths, raw, "world-of-warcraft").unwrap();
+        assert_eq!(copy.device_models, DeviceModel::KEYPADS.to_vec());
+        assert_eq!(copy.bindings, old.bindings);
+        assert_eq!(copy.shipped_revision, None);
+        for model in [DeviceModel::Orbweaver, DeviceModel::OrbweaverChroma] {
+            assert_eq!(
+                copy.bindings_for_model(model),
+                shipped.bindings_for_model(model)
+            );
+        }
+
+        // Once it has a layout of its own, the user's edits to it stay.
+        let mut edited = copy;
+        edited
+            .layout_mut(Some(DeviceModel::OrbweaverChroma))
+            .remove(&crate::types::KeyId::Kp24);
+        write_profile(&paths, &edited).unwrap();
+        assert_eq!(
+            read_user_profile(&paths, "world-of-warcraft").unwrap(),
+            edited
+        );
     }
 
     #[test]

@@ -41,6 +41,10 @@ pub const KEYPAD_HINT: &str = "Click any key to change what it sends.";
 pub const DEVICE_CONNECTED_V2: &str = "Tartarus V2 connected";
 pub const DEVICE_CONNECTED_PRO: &str = "Tartarus Pro connected";
 pub const DEVICE_CONNECTED_V2_PRO: &str = "Tartarus V2 Pro connected";
+pub const DEVICE_CONNECTED_ORBWEAVER: &str = "Orbweaver connected";
+pub const DEVICE_CONNECTED_ORBWEAVER_CHROMA: &str = "Orbweaver Chroma connected";
+/// Above the chips for the Orbweaver's thumb pad directions.
+pub const ORBWEAVER_PAD_CAPTION: &str = "Thumb pad";
 pub const DEVICE_CONNECTED_NAGA_LEFT_HANDED: &str = "Naga Left-Handed connected";
 pub const DEVICE_CONNECTED_PRO_CLICK_V2: &str = "Pro Click V2 connected";
 pub const DEVICE_CONNECTED_NAGA_V3_PRO: &str = "Naga V3 Pro connected";

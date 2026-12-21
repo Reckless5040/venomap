@@ -182,6 +182,13 @@ pub fn key_display_name_for(model: Option<DeviceModel>, id: KeyId) -> String {
             return String::from(name);
         }
     }
+    if model.is_some_and(DeviceModel::is_orbweaver) {
+        match id {
+            KeyId::Kp24 => return String::from("Key 20"),
+            KeyId::Kp20 => return String::from("Thumb key"),
+            _ => {}
+        }
+    }
     if model == Some(DeviceModel::Pro) {
         if let Some(name) = pro_stick_name(id) {
             return String::from(name);
@@ -198,6 +205,13 @@ pub fn key_position_text_for(model: Option<DeviceModel>, id: KeyId) -> String {
         }
         if id.is_stick() {
             return String::from(POSITION_THUMBSTICK);
+        }
+    }
+    if model.is_some_and(DeviceModel::is_orbweaver) {
+        match id {
+            KeyId::Kp24 => return String::from("row 4 · key 5"),
+            KeyId::Mode => return String::from("above the thumb pad"),
+            _ => {}
         }
     }
     if model == Some(DeviceModel::Pro) && id.is_cardinal_thumb() {
@@ -728,6 +742,21 @@ mod tests {
         let v2 = Some(DeviceModel::V2);
         assert_eq!(key_display_name_for(v2, KeyId::Kp01), "Key 01");
         assert_eq!(key_position_text_for(v2, KeyId::Kp20), "thumb key");
+    }
+
+    #[test]
+    fn the_orbweaver_numbers_its_last_face_key_twenty() {
+        for model in [DeviceModel::Orbweaver, DeviceModel::OrbweaverChroma] {
+            let pad = Some(model);
+            assert_eq!(key_display_name_for(pad, KeyId::Kp24), "Key 20");
+            assert_eq!(key_position_text_for(pad, KeyId::Kp24), "row 4 · key 5");
+            assert_eq!(key_display_name_for(pad, KeyId::Kp20), "Thumb key");
+            assert_eq!(key_position_text_for(pad, KeyId::Kp19), "row 4 · key 4");
+            assert_eq!(
+                key_position_text_for(pad, KeyId::Mode),
+                "above the thumb pad"
+            );
+        }
     }
 
     #[test]

@@ -7,12 +7,13 @@
 //! none of them names a model.
 
 pub mod naga;
+pub mod orbweaver;
 pub mod pro_click;
 pub mod tartarus;
 
 use crate::constants::USB_VID_RAZER;
 use crate::keymap::KeyMap;
-use crate::types::{DeviceModel, KeyId, Zone};
+use crate::types::{DeviceModel, KeyId, LightingEffect, Zone};
 
 /// What the device is, which decides how the window draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +29,7 @@ pub enum Family {
     Tartarus,
     Naga,
     ProClick,
+    Orbweaver,
 }
 
 /// How the daemon notices that a device in driver mode fell back to normal
@@ -65,6 +67,17 @@ impl std::fmt::Debug for ExtraInput {
     }
 }
 
+/// Every lighting effect, in the order the window lists them.
+pub const ALL_EFFECTS: &[LightingEffect] = &[
+    LightingEffect::Static,
+    LightingEffect::Wave,
+    LightingEffect::Spectrum,
+    LightingEffect::Breath,
+    LightingEffect::Reactive,
+    LightingEffect::Starlight,
+    LightingEffect::None,
+];
+
 /// What a device can do beyond sending keys.
 #[derive(Debug, Clone, Copy)]
 pub struct Caps {
@@ -85,6 +98,10 @@ pub struct Caps {
     pub scroll_mode: bool,
     /// Whether the device runs on a battery OpenRazer can read.
     pub battery: bool,
+    /// The lighting effects the window offers for the device.
+    pub effects: &'static [LightingEffect],
+    /// Whether the backlight has one fixed colour.
+    pub single_color: bool,
 }
 
 impl Caps {
@@ -96,7 +113,19 @@ impl Caps {
         grid_on_matrix: false,
         scroll_mode: false,
         battery: false,
+        effects: ALL_EFFECTS,
+        single_color: false,
     };
+
+    /// `effect` if the device has it, otherwise a steady light, so a profile
+    /// made for another device still lights this one.
+    pub fn nearest_effect(&self, effect: LightingEffect) -> LightingEffect {
+        if self.effects.contains(&effect) {
+            effect
+        } else {
+            LightingEffect::Static
+        }
+    }
 
     /// The zones in the order they must be lit. A grid on the lighting
     /// matrix goes first: OpenRazer's matrix effects on these mice paint
@@ -121,6 +150,9 @@ impl Caps {
 #[derive(Debug, Clone, Copy)]
 pub struct DeviceSpec {
     pub model: DeviceModel,
+    /// The model whose own layout in a profile this one uses: itself, or
+    /// the pad it shares every key with.
+    pub layout_model: DeviceModel,
     /// The USB product ids the device comes as, such as wired and through
     /// a wireless receiver. The first is the one named when the device is
     /// not plugged in.
@@ -154,13 +186,15 @@ pub fn all() -> &'static [DeviceSpec] {
     &REGISTRY
 }
 
-static REGISTRY: [DeviceSpec; 6] = [
+static REGISTRY: [DeviceSpec; 8] = [
     tartarus::V2_SPEC,
     tartarus::PRO_SPEC,
     tartarus::V2_PRO_SPEC,
     naga::LEFT_HANDED_SPEC,
     naga::V3_PRO_SPEC,
     pro_click::V2_SPEC,
+    orbweaver::SPEC,
+    orbweaver::CHROMA_SPEC,
 ];
 
 pub fn spec(model: DeviceModel) -> &'static DeviceSpec {

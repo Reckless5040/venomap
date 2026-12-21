@@ -293,6 +293,45 @@ const V2_AND_PRO_KEYS: &[(KeyId, u16, u16)] = &[
     (KeyId::ThumbW, EV_KEY, KEY_LEFT),
 ];
 
+/// What the Orbweaver sends on its own, recorded from a real one
+/// (1532:0113, firmware 1.1) in normal mode; see docs/captures/orbweaver.md.
+/// Every button has a code of its own on interface 0. Face keys take the
+/// `KeyId` of the V2 key in the same place, not the one sending the same
+/// code: the top row starts at the grave accent. `Kp20` is the thumb key on
+/// every keypad, so the twentieth face key is `Kp24`. A corner of the thumb
+/// pad holds two directions at once.
+///
+/// The Orbweaver Chroma shares this table because OpenRazer lists the same
+/// codes for both. No Chroma has been recorded.
+const ORBWEAVER_KEYS: &[(KeyId, u16, u16)] = &[
+    (KeyId::Kp01, EV_KEY, KEY_GRAVE),
+    (KeyId::Kp02, EV_KEY, KEY_1),
+    (KeyId::Kp03, EV_KEY, KEY_2),
+    (KeyId::Kp04, EV_KEY, KEY_3),
+    (KeyId::Kp05, EV_KEY, KEY_4),
+    (KeyId::Kp06, EV_KEY, KEY_TAB),
+    (KeyId::Kp07, EV_KEY, KEY_Q),
+    (KeyId::Kp08, EV_KEY, KEY_W),
+    (KeyId::Kp09, EV_KEY, KEY_E),
+    (KeyId::Kp10, EV_KEY, KEY_R),
+    (KeyId::Kp11, EV_KEY, KEY_CAPSLOCK),
+    (KeyId::Kp12, EV_KEY, KEY_A),
+    (KeyId::Kp13, EV_KEY, KEY_S),
+    (KeyId::Kp14, EV_KEY, KEY_D),
+    (KeyId::Kp15, EV_KEY, KEY_F),
+    (KeyId::Kp16, EV_KEY, KEY_LEFTSHIFT),
+    (KeyId::Kp17, EV_KEY, KEY_Z),
+    (KeyId::Kp18, EV_KEY, KEY_X),
+    (KeyId::Kp19, EV_KEY, KEY_C),
+    (KeyId::Kp24, EV_KEY, KEY_V),
+    (KeyId::Kp20, EV_KEY, KEY_SPACE),
+    (KeyId::Mode, EV_KEY, KEY_LEFTALT),
+    (KeyId::ThumbN, EV_KEY, KEY_UP),
+    (KeyId::ThumbE, EV_KEY, KEY_RIGHT),
+    (KeyId::ThumbS, EV_KEY, KEY_DOWN),
+    (KeyId::ThumbW, EV_KEY, KEY_LEFT),
+];
+
 /// What the Naga Left-Handed sends in driver mode, recorded from a real
 /// mouse (1532:008d, firmware 1.0). The grid sends `1` to `=` on interface
 /// 2's keyboard node; the buttons behind the wheel send F13 and F14 and the
@@ -375,6 +414,11 @@ impl KeyMap {
 
     pub fn naga_v3_pro() -> Self {
         Self::from_table(NAGA_V3_PRO_KEYS)
+    }
+
+    /// The Orbweaver and the Orbweaver Chroma.
+    pub fn orbweaver() -> Self {
+        Self::from_table(ORBWEAVER_KEYS)
     }
 
     /// For a device with no keys to remap.
@@ -573,6 +617,45 @@ pub fn analog_axis_ratio(value: i32) -> f32 {
 mod tests {
     use super::*;
     use crate::types::{KeyId, KeyToken, Modifier};
+
+    #[test]
+    fn the_orbweaver_map_matches_the_recorded_presses() {
+        // Codes in the order pressed, from docs/captures/orbweaver-normal.log
+        // and orbweaver-directions.log.
+        let pressed = [
+            (0x29, KeyId::Kp01),
+            (0x02, KeyId::Kp02),
+            (0x03, KeyId::Kp03),
+            (0x04, KeyId::Kp04),
+            (0x05, KeyId::Kp05),
+            (0x0f, KeyId::Kp06),
+            (0x10, KeyId::Kp07),
+            (0x11, KeyId::Kp08),
+            (0x12, KeyId::Kp09),
+            (0x13, KeyId::Kp10),
+            (0x3a, KeyId::Kp11),
+            (0x1e, KeyId::Kp12),
+            (0x1f, KeyId::Kp13),
+            (0x20, KeyId::Kp14),
+            (0x21, KeyId::Kp15),
+            (0x2a, KeyId::Kp16),
+            (0x2c, KeyId::Kp17),
+            (0x2d, KeyId::Kp18),
+            (0x2e, KeyId::Kp19),
+            (0x2f, KeyId::Kp24),
+            (0x39, KeyId::Kp20),
+            (0x38, KeyId::Mode),
+            (0x67, KeyId::ThumbN),
+            (0x6a, KeyId::ThumbE),
+            (0x6c, KeyId::ThumbS),
+            (0x69, KeyId::ThumbW),
+        ];
+        let map = KeyMap::orbweaver();
+        for (code, key) in pressed {
+            assert_eq!(map.get(EV_KEY, code, 1), Some(key), "{code:#x}");
+        }
+        assert_eq!(map.inner.len(), pressed.len());
+    }
 
     #[test]
     fn locked_linux_key_codes() {

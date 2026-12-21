@@ -27,6 +27,7 @@ const V3_PRO_HID_TILT_RIGHT: u8 = 0x40;
 
 pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::NagaLeftHanded,
+    layout_model: DeviceModel::NagaLeftHanded,
     pids: &[USB_PID_NAGA_LEFT_HANDED],
     name: "Naga Left-Handed",
     kind: DeviceKind::Mouse,
@@ -51,6 +52,8 @@ pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
         grid_on_matrix: false,
         scroll_mode: false,
         battery: false,
+        effects: super::ALL_EFFECTS,
+        single_color: false,
     },
     default_profile: "naga-default",
 };
@@ -61,6 +64,7 @@ pub const LEFT_HANDED_SPEC: DeviceSpec = DeviceSpec {
 /// tilt as bits of interface 0's report (see `NAGA_V3_PRO_KEYS`).
 pub const V3_PRO_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::NagaV3Pro,
+    layout_model: DeviceModel::NagaV3Pro,
     pids: &[USB_PID_NAGA_V3_PRO_WIRED, USB_PID_NAGA_V3_PRO_RECEIVER],
     name: "Naga V3 Pro",
     kind: DeviceKind::Mouse,
@@ -88,6 +92,8 @@ pub const V3_PRO_SPEC: DeviceSpec = DeviceSpec {
         grid_on_matrix: true,
         scroll_mode: true,
         battery: true,
+        effects: super::ALL_EFFECTS,
+        single_color: false,
     },
     default_profile: "naga-v3-pro-default",
 };

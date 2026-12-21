@@ -15,3 +15,7 @@ SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e7", GROUP="ve
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e7", GROUP="venomap", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e8", GROUP="venomap", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e8", GROUP="venomap", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0113", GROUP="venomap", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0113", GROUP="venomap", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0207", GROUP="venomap", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0207", GROUP="venomap", MODE="0660", TAG+="uaccess"

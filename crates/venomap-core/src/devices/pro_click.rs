@@ -12,6 +12,7 @@ use crate::types::{DeviceModel, KeyId};
 
 pub const V2_SPEC: DeviceSpec = DeviceSpec {
     model: DeviceModel::ProClickV2,
+    layout_model: DeviceModel::ProClickV2,
     pids: &[USB_PID_PRO_CLICK_V2_WIRED, USB_PID_PRO_CLICK_V2_RECEIVER],
     name: "Pro Click V2",
     kind: DeviceKind::Mouse,
@@ -33,6 +34,8 @@ pub const V2_SPEC: DeviceSpec = DeviceSpec {
         grid_on_matrix: false,
         scroll_mode: false,
         battery: true,
+        effects: super::ALL_EFFECTS,
+        single_color: false,
     },
     default_profile: "pro-click-v2-default",
 };

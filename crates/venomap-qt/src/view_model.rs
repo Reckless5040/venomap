@@ -9,7 +9,7 @@
 use crate::draw;
 use crate::state::{
     effect_name, uses_color, App, Banner, EffectChoice, Message, Phase, ProfileChoice, ProfileRow,
-    StickChoice, Tab, LIGHTING_EFFECTS,
+    StickChoice, Tab,
 };
 use crate::theme;
 use serde_json::{json, Value};
@@ -174,6 +174,9 @@ fn switch_readout(action: Option<&Action>, profiles: &[ProfileRow]) -> Option<St
     }
 }
 
+/// The original Orbweaver's backlight, the one device with a fixed colour.
+const SINGLE_COLOR_PREVIEW: [u8; 3] = [0, 255, 0];
+
 /// The preview colour on an effect card, as a QML colour (`#AARRGGBB`).
 /// Lights off shows the window's `background`.
 pub fn effect_swatch_color(
@@ -242,6 +245,8 @@ pub fn drawing_kind(app: &App) -> draw::Kind {
         draw::Kind::Mouse
     } else if app.shown_model() == Some(DeviceModel::V2Pro) {
         draw::Kind::V2Pro(app.stick_mode)
+    } else if app.shown_model().is_some_and(DeviceModel::is_orbweaver) {
+        draw::Kind::Orbweaver
     } else {
         draw::Kind::Keypad(app.model)
     }
@@ -435,14 +440,24 @@ fn lighting(app: &App) -> Value {
             })
         })
         .collect();
-    let effects: Vec<Value> = LIGHTING_EFFECTS
+    let caps = app.caps().unwrap_or(venomap_core::devices::Caps::KEYPAD);
+    // What the device shows: a profile made for another pad may ask for an
+    // effect this one lacks.
+    let shown_effect = caps.nearest_effect(app.lighting.effect);
+    let shown_color = if caps.single_color {
+        Some(SINGLE_COLOR_PREVIEW)
+    } else {
+        app.lighting.color
+    };
+    let effects: Vec<Value> = caps
+        .effects
         .iter()
-        .map(|EffectChoice(effect)| {
+        .map(|effect| {
             json!({
                 "id": id_of(effect),
                 "label": effect_name(*effect),
-                "selected": app.lighting.effect == *effect,
-                "preview": effect_swatch_color(*effect, app.lighting.color, app.colors.background),
+                "selected": shown_effect == *effect,
+                "preview": effect_swatch_color(*effect, shown_color, app.colors.background),
             })
         })
         .collect();
@@ -455,7 +470,7 @@ fn lighting(app: &App) -> Value {
         "columns": theme::EFFECT_GRID_COLUMNS,
         "brightness": app.lighting.brightness,
         "brightnessLabel": format!("{} {}%", theme::LABEL_BRIGHTNESS, app.lighting.brightness),
-        "showColor": uses_color(app.lighting.effect),
+        "showColor": !caps.single_color && uses_color(shown_effect),
         "presets": theme::LIGHTING_PRESETS.iter().map(|rgb| hex(*rgb)).collect::<Vec<_>>(),
         "rgb": rgb,
         "hex": hex(rgb),
@@ -901,7 +916,7 @@ mod tests {
 
     #[test]
     fn ids_round_trip_through_the_view() {
-        for EffectChoice(effect) in LIGHTING_EFFECTS {
+        for effect in venomap_core::devices::ALL_EFFECTS.iter().copied() {
             let id = id_of(&effect);
             assert!(matches!(
                 intent("effect", &id),

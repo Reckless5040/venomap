@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use venomap_core::constants::{USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2, USB_VID_RAZER};
+use venomap_core::constants::{
+    USB_PID_ORBWEAVER, USB_PID_ORBWEAVER_CHROMA, USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2,
+    USB_VID_RAZER,
+};
 use venomap_core::error::ErrorCode;
 use venomap_core::lighting::LightingClient;
 use venomap_core::types::{Lighting, LightingEffect};
@@ -18,6 +21,7 @@ const OPENRGB_MODE_SPECTRUM: &str = "Spectrum Cycle";
 const OPENRGB_MODE_WAVE: &str = "Wave";
 pub const OPENRGB_TARTARUS_V2_NAME: &str = "Razer Tartarus V2";
 pub const OPENRGB_TARTARUS_PRO_NAME: &str = "Tartarus Pro";
+pub const OPENRGB_ORBWEAVER_CHROMA_NAME: &str = "Razer Orbweaver Chroma";
 const OPENRGB_TARTARUS_SEARCH: &str = "Tartarus";
 const HEX_CHANNEL_WIDTH: usize = 2;
 
@@ -59,6 +63,8 @@ pub fn openrgb_available(binary_present: bool, vid: Option<u16>, pid: Option<u16
 
 pub fn openrgb_ids_supported(vid: Option<u16>, pid: Option<u16>) -> bool {
     match (vid, pid) {
+        // OpenRGB knows the Orbweaver Chroma but not the original.
+        (Some(USB_VID_RAZER), Some(USB_PID_ORBWEAVER)) => false,
         (Some(vid), Some(pid)) => venomap_core::remap::allow_grab(vid, pid),
         (None, None) => true,
         _ => false,
@@ -69,6 +75,9 @@ pub fn openrgb_device_name(vid: Option<u16>, pid: Option<u16>) -> Option<&'stati
     match (vid, pid) {
         (Some(USB_VID_RAZER), Some(USB_PID_TARTARUS_V2)) => Some(OPENRGB_TARTARUS_V2_NAME),
         (Some(USB_VID_RAZER), Some(USB_PID_TARTARUS_PRO)) => Some(OPENRGB_TARTARUS_PRO_NAME),
+        (Some(USB_VID_RAZER), Some(USB_PID_ORBWEAVER_CHROMA)) => {
+            Some(OPENRGB_ORBWEAVER_CHROMA_NAME)
+        }
         (None, None) => Some(OPENRGB_TARTARUS_SEARCH),
         _ => None,
     }
@@ -164,6 +173,17 @@ mod tests {
             brightness,
             color,
         }
+    }
+
+    #[test]
+    fn only_the_orbweaver_chroma_falls_back_to_openrgb() {
+        let vid = Some(USB_VID_RAZER);
+        assert!(!openrgb_available(true, vid, Some(USB_PID_ORBWEAVER)));
+        assert!(openrgb_available(true, vid, Some(USB_PID_ORBWEAVER_CHROMA)));
+        assert_eq!(
+            openrgb_device_name(vid, Some(USB_PID_ORBWEAVER_CHROMA)),
+            Some("Razer Orbweaver Chroma")
+        );
     }
 
     #[test]

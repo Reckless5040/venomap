@@ -2,7 +2,7 @@
   "id": "deadlock",
   "name": "Deadlock",
   "game": "deadlock",
-  "device_models": ["v2", "pro", "v2pro"],
+  "device_models": ["v2", "pro", "v2pro", "orbweaver", "orbweaver-chroma"],
   "bindings": {
     "kp01": { "type": "key", "key": "escape", "modifiers": [] },
     "kp05": { "type": "key", "key": "b", "modifiers": [] },
@@ -50,6 +50,29 @@
       "analog_down": { "type": "key", "key": "s", "modifiers": [] },
       "analog_right": { "type": "key", "key": "d", "modifiers": [] },
       "stick_click": { "type": "key", "key": "leftctrl", "modifiers": [] }
+    },
+    "orbweaver": {
+      "kp01": { "type": "key", "key": "escape", "modifiers": [] },
+      "kp06": { "type": "key", "key": "tab", "modifiers": [] },
+      "kp07": { "type": "key", "key": "z", "modifiers": [] },
+      "kp08": { "type": "key", "key": "x", "modifiers": [] },
+      "kp09": { "type": "key", "key": "c", "modifiers": [] },
+      "kp10": { "type": "key", "key": "v", "modifiers": [] },
+      "kp11": { "type": "key", "key": "leftshift", "modifiers": [] },
+      "kp12": { "type": "key", "key": "1", "modifiers": [] },
+      "kp13": { "type": "key", "key": "2", "modifiers": [] },
+      "kp14": { "type": "key", "key": "3", "modifiers": [] },
+      "kp15": { "type": "key", "key": "4", "modifiers": [] },
+      "kp16": { "type": "key", "key": "leftctrl", "modifiers": [] },
+      "kp17": { "type": "key", "key": "q", "modifiers": [] },
+      "kp18": { "type": "key", "key": "f", "modifiers": [] },
+      "kp19": { "type": "key", "key": "r", "modifiers": [] },
+      "kp24": { "type": "key", "key": "b", "modifiers": [] },
+      "kp20": { "type": "key", "key": "space", "modifiers": [] },
+      "thumb_n": { "type": "key", "key": "w", "modifiers": [] },
+      "thumb_w": { "type": "key", "key": "a", "modifiers": [] },
+      "thumb_s": { "type": "key", "key": "s", "modifiers": [] },
+      "thumb_e": { "type": "key", "key": "d", "modifiers": [] }
     }
   },
   "lighting": {"effect": "static", "brightness": 80, "color": [64, 156, 132]}

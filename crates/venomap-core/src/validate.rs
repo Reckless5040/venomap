@@ -59,14 +59,17 @@ impl Profile {
     /// otherwise the shared `bindings`. With no model known, the shared one.
     pub fn layout(&self, model: Option<DeviceModel>) -> &BTreeMap<KeyId, Action> {
         model
-            .and_then(|m| self.model_bindings.get(&m))
+            .and_then(|m| self.model_bindings.get(&m.layout_model()))
             .unwrap_or(&self.bindings)
     }
 
     /// The layout an edit made on `model` changes, chosen the same way as
     /// `layout`, so an edit lands in the layout the pad is using.
     pub fn layout_mut(&mut self, model: Option<DeviceModel>) -> &mut BTreeMap<KeyId, Action> {
-        match model.filter(|m| self.model_bindings.contains_key(m)) {
+        match model
+            .map(DeviceModel::layout_model)
+            .filter(|m| self.model_bindings.contains_key(m))
+        {
             Some(m) => self.model_bindings.entry(m).or_default(),
             None => &mut self.bindings,
         }

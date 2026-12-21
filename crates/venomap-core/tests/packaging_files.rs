@@ -13,6 +13,8 @@ fn udev_rule_allow_list_only() {
     assert!(text.contains("idProduct}==\"008d\""));
     assert!(text.contains("idProduct}==\"00d0\""));
     assert!(text.contains("idProduct}==\"00d1\""));
+    assert!(text.contains("idProduct}==\"0113\""));
+    assert!(text.contains("idProduct}==\"0207\""));
     assert!(text.contains("GROUP=\"venomap\""));
     assert!(text.contains("KERNEL==\"uinput\""));
     assert!(!text.contains("008f"));

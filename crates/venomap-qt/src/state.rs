@@ -1200,6 +1200,8 @@ impl App {
             Some(DeviceModel::NagaLeftHanded) => theme::DEVICE_CONNECTED_NAGA_LEFT_HANDED,
             Some(DeviceModel::ProClickV2) => theme::DEVICE_CONNECTED_PRO_CLICK_V2,
             Some(DeviceModel::NagaV3Pro) => theme::DEVICE_CONNECTED_NAGA_V3_PRO,
+            Some(DeviceModel::Orbweaver) => theme::DEVICE_CONNECTED_ORBWEAVER,
+            Some(DeviceModel::OrbweaverChroma) => theme::DEVICE_CONNECTED_ORBWEAVER_CHROMA,
             None => theme::DEVICE_NOT_CONNECTED,
         }
     }
@@ -1975,16 +1977,6 @@ impl App {
         }
     }
 }
-
-pub const LIGHTING_EFFECTS: [EffectChoice; 7] = [
-    EffectChoice(LightingEffect::Static),
-    EffectChoice(LightingEffect::Wave),
-    EffectChoice(LightingEffect::Spectrum),
-    EffectChoice(LightingEffect::Breath),
-    EffectChoice(LightingEffect::Reactive),
-    EffectChoice(LightingEffect::Starlight),
-    EffectChoice(LightingEffect::None),
-];
 
 /// A profile as the switch-profile picker offers it: shown by name, keyed by
 /// id. `pick_list` needs `Display` for the row and equality for the selection.

@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use venomap_core::constants::USB_VID_RAZER;
+use venomap_core::devices::Caps;
 use venomap_core::error::ErrorCode;
 use venomap_core::lighting::{
     brightness_to_razer, openrazer_lighting_ready, should_request_openrazer_bus_name,
@@ -16,6 +17,8 @@ const OPENRAZER_ROOT: &str = "/org/razer";
 const DEVICES_INTERFACE: &str = "razer.devices";
 const MISC_INTERFACE: &str = "razer.device.misc";
 const CHROMA_INTERFACE: &str = "razer.device.lighting.chroma";
+/// Effects of a backlight with one fixed colour, which take no colour.
+const SINGLE_COLOR_INTERFACE: &str = "razer.device.lighting.bw2013";
 const BRIGHTNESS_INTERFACE: &str = "razer.device.lighting.brightness";
 const DPI_INTERFACE: &str = "razer.device.dpi";
 const SCROLL_INTERFACE: &str = "razer.device.scroll";
@@ -61,6 +64,7 @@ impl LightingClient for OpenRazerClient {
     fn apply(&mut self, lighting: &Lighting) -> Result<(), ErrorCode> {
         let vid = self.vid;
         let pid = self.pid;
+        let lighting = &lighting_for_device(lighting, vid, pid);
         let dbus_ok = off_tokio(|| {
             session_has_openrazer_blocking() && apply_via_dbus(lighting, vid, pid).is_ok()
         });
@@ -287,7 +291,44 @@ fn apply_via_dbus(
     // Not found is not logged here: a keypad OpenRazer does not know is lit
     // through its driver's files instead.
     let path = find_dbus_device(&conn, vid, pid)?.ok_or(ErrorCode::Lighting)?;
+    if has_single_color(vid, pid) {
+        if let Some(method) = single_color_method(lighting.effect) {
+            dbus_call(&conn, &path, SINGLE_COLOR_INTERFACE, method, &())?;
+            return apply_dbus_brightness(&conn, &path, lighting);
+        }
+    }
     apply_dbus_device(&conn, &path, lighting)
+}
+
+fn device_caps(vid: Option<u16>, pid: Option<u16>) -> Option<Caps> {
+    venomap_core::devices::from_usb(vid?, pid?).map(|spec| spec.caps)
+}
+
+/// The lighting with its effect replaced by the nearest the device has.
+pub(crate) fn lighting_for_device(
+    lighting: &Lighting,
+    vid: Option<u16>,
+    pid: Option<u16>,
+) -> Lighting {
+    let mut lighting = lighting.clone();
+    if let Some(caps) = device_caps(vid, pid) {
+        lighting.effect = caps.nearest_effect(lighting.effect);
+    }
+    lighting
+}
+
+fn has_single_color(vid: Option<u16>, pid: Option<u16>) -> bool {
+    device_caps(vid, pid).is_some_and(|caps| caps.single_color)
+}
+
+/// OpenRazer's call for an effect on a one-colour backlight. Turning it off
+/// is the same call as on every other device.
+pub(crate) fn single_color_method(effect: LightingEffect) -> Option<&'static str> {
+    match effect {
+        LightingEffect::Static => Some("setStatic"),
+        LightingEffect::Breath => Some("setPulsate"),
+        _ => None,
+    }
 }
 
 /// The object path of the OpenRazer device with these USB ids, or `None`
@@ -719,6 +760,9 @@ fn apply_via_sysfs(
             wave_sysfs_value().to_string().as_bytes(),
         ),
         LightingEffect::Spectrum => write_sysfs(&node, "matrix_effect_spectrum", b"1"),
+        LightingEffect::Breath if has_single_color(vid, pid) => {
+            write_sysfs(&node, "matrix_effect_pulsate", b"1")
+        }
         LightingEffect::Breath => write_sysfs(&node, "matrix_effect_breath", &rgb),
         LightingEffect::Reactive => write_sysfs(
             &node,
@@ -784,6 +828,34 @@ pub fn sysfs_name_matches(name: &str, vid: u16, pid: u16) -> bool {
 mod tests {
     use super::*;
     use venomap_core::constants::{USB_PID_TARTARUS_PRO, USB_PID_TARTARUS_V2};
+
+    #[test]
+    fn the_orbweavers_get_effects_openrazer_has_for_them() {
+        use venomap_core::constants::{USB_PID_ORBWEAVER, USB_PID_ORBWEAVER_CHROMA};
+        let shown = |pid, effect| {
+            let wanted = Lighting {
+                effect,
+                brightness: 60,
+                color: Some([1, 2, 3]),
+            };
+            let got = lighting_for_device(&wanted, Some(USB_VID_RAZER), Some(pid));
+            assert_eq!((got.brightness, got.color), (60, wanted.color));
+            got.effect
+        };
+        use LightingEffect::{Breath, Reactive, Static, Wave};
+        assert_eq!(shown(USB_PID_ORBWEAVER, Wave), Static);
+        assert_eq!(shown(USB_PID_ORBWEAVER, Breath), Breath);
+        assert_eq!(shown(USB_PID_ORBWEAVER_CHROMA, Wave), Wave);
+        assert_eq!(shown(USB_PID_ORBWEAVER_CHROMA, Reactive), Static);
+        assert_eq!(shown(USB_PID_TARTARUS_V2, Reactive), Reactive);
+        assert!(has_single_color(
+            Some(USB_VID_RAZER),
+            Some(USB_PID_ORBWEAVER)
+        ));
+        assert_eq!(single_color_method(Static), Some("setStatic"));
+        assert_eq!(single_color_method(Breath), Some("setPulsate"));
+        assert_eq!(single_color_method(LightingEffect::None), None);
+    }
 
     #[test]
     fn battery_rounds_and_stays_in_range() {

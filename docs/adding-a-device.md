@@ -37,13 +37,14 @@ Fill in a `DeviceSpec` and add it to `REGISTRY` in `devices/mod.rs`:
 | Field | What to put |
 |---|---|
 | `pids`, `name`, `kind`, `family` | USB product ids (wired first, then a wireless receiver's: one model, one set of profiles), display name, `Keypad` or `Mouse`, the family |
+| `layout_model` | the model itself, or another one it shares every key with: both then use one layout per profile (`devices/orbweaver.rs`) |
 | `has_key`, `keymap` | from steps 2 and 3 |
 | `needs_driver_mode` | true if some buttons only report in driver mode |
 | `extra_input` | the hidraw interface and a `HidDecoder` that turns its reports into `(code, value)` edges |
 | `normal_mode_hint` | how to notice the device fell back to normal mode: keys on a given interface, or codes the key map does not know |
 | `grab_interfaces` | the USB interfaces whose evdev nodes to hold. Leave a mouse's motion interface out. `None` holds every node. `Some(&[])` holds nothing: the device only gets lighting and performance, and the window drops its Keys tab (`devices/pro_click.rs`) |
 | `side_plate_interface` | the interface that reports side plate swaps, or `None` |
-| `caps` | DPI maximum, polling rates and lighting zones, if OpenRazer can set them |
+| `caps` | DPI maximum, polling rates, lighting zones and effects, if OpenRazer can set them, and whether the backlight has a single colour |
 | `default_profile` | the id of a shipped profile for the device |
 
 ## 5. Default profile

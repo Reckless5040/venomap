@@ -24,19 +24,45 @@ pub enum DeviceModel {
     /// buttons behind the wheel and two on the left click's outer edge.
     #[serde(rename = "naga-v3-pro")]
     NagaV3Pro,
+    /// The Razer Orbweaver (`1532:0113`): 20 keys in rows of 5, a thumb
+    /// key, a mode button, a four-way thumb pad and no scroll wheel.
+    #[serde(rename = "orbweaver")]
+    Orbweaver,
+    /// The Razer Orbweaver Chroma (`1532:0207`): the same pad with RGB
+    /// lighting.
+    #[serde(rename = "orbweaver-chroma")]
+    OrbweaverChroma,
 }
 
 impl DeviceModel {
-    pub const ALL: [DeviceModel; 6] = [
+    pub const ALL: [DeviceModel; 8] = [
         DeviceModel::V2,
         DeviceModel::Pro,
         DeviceModel::V2Pro,
         DeviceModel::NagaLeftHanded,
         DeviceModel::ProClickV2,
         DeviceModel::NagaV3Pro,
+        DeviceModel::Orbweaver,
+        DeviceModel::OrbweaverChroma,
     ];
-    /// The Tartarus keypads, the models the shipped game profiles are for.
     pub const TARTARUS: [DeviceModel; 3] = [DeviceModel::V2, DeviceModel::Pro, DeviceModel::V2Pro];
+    /// Every keypad, the models the shipped game profiles are for.
+    pub const KEYPADS: [DeviceModel; 5] = [
+        DeviceModel::V2,
+        DeviceModel::Pro,
+        DeviceModel::V2Pro,
+        DeviceModel::Orbweaver,
+        DeviceModel::OrbweaverChroma,
+    ];
+
+    pub fn is_orbweaver(self) -> bool {
+        matches!(self, Self::Orbweaver | Self::OrbweaverChroma)
+    }
+
+    /// The model whose entry in a profile's `model_bindings` this one uses.
+    pub fn layout_model(self) -> Self {
+        self.spec().layout_model
+    }
 
     pub fn spec(self) -> &'static crate::devices::DeviceSpec {
         crate::devices::spec(self)
@@ -354,7 +380,8 @@ impl KeyId {
         matches!(self, Self::NagaTiltLeft | Self::NagaTiltRight)
     }
 
-    /// Keys only the Tartarus V2 Pro has.
+    /// Keys the Tartarus V2 and Pro lack. All are on the V2 Pro; the
+    /// Orbweaver has `Kp24` too, as its twentieth face key.
     pub fn is_v2_pro_only(self) -> bool {
         matches!(
             self,

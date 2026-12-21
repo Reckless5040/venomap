@@ -67,6 +67,8 @@ The Tartarus V2 Pro gets its own layout under `"model_bindings": { "v2pro": { ..
 - The top row (`kp21`, `kp01` to `kp05`) and the far right column (`kp22`, `kp23`) are a stretch. Put only menus, the map and chat there.
 - If the game moves with WASD, movement goes on the stick, and `stick_click` gets something used while moving, such as crouch, sprint or dodge. Space stays on `kp20`.
 
+The Orbweaver gets its own layout under `"orbweaver"` in the same place, and the Orbweaver Chroma uses it too. Its rows are `kp01-kp05`, `kp06-kp10`, `kp11-kp15` and `kp16-kp19 kp24`; the thumb key is `kp20` and the thumb pad is `thumb_n`, `thumb_w`, `thumb_s` and `thumb_e`. Give rows 2 to 4 the same actions as the V2 Pro layout, and put menus, the map and chat on row 1.
+
 Shipped profiles are copied into the user's config folder the first time they are applied. A user who has already applied your profile will not see later edits until they press "Revert to shipped", so get the layout right before it ships.
 
 ## Reporting a bug

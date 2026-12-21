@@ -675,11 +675,11 @@ mod tests {
     fn every_shipped_profile_has_a_v2_pro_layout_that_fits_the_pad() {
         for id in SHIPPED_IDS {
             let p = shipped_profile(id).unwrap();
-            assert_eq!(p.device_models, DeviceModel::TARTARUS.to_vec(), "{id}");
+            assert_eq!(p.device_models, DeviceModel::KEYPADS.to_vec(), "{id}");
             assert_eq!(
                 p.model_bindings.keys().collect::<Vec<_>>(),
-                vec![&DeviceModel::V2Pro],
-                "{id}: only the V2 Pro has a layout of its own"
+                vec![&DeviceModel::V2Pro, &DeviceModel::Orbweaver],
+                "{id}: the V2 Pro and the Orbweaver have layouts of their own"
             );
             for (key_id, action) in v2_pro_layout(id) {
                 assert!(DeviceModel::V2Pro.has_key(key_id), "{id} {key_id:?}");
@@ -689,6 +689,56 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn every_shipped_profile_has_an_orbweaver_layout_that_fits_the_pad() {
+        let sent = |layout: &BTreeMap<KeyId, Action>| -> Vec<KeyToken> {
+            layout.values().filter_map(|a| token(Some(a))).collect()
+        };
+        for id in SHIPPED_IDS {
+            let p = shipped_profile(id).unwrap();
+            let layout = &p.model_bindings[&DeviceModel::Orbweaver];
+            for (key_id, action) in layout {
+                assert!(DeviceModel::Orbweaver.has_key(*key_id), "{id} {key_id:?}");
+                assert!(token(Some(action)).is_some(), "{id} {key_id:?}: {action:?}");
+            }
+            assert_eq!(
+                &p.bindings_for_model(DeviceModel::OrbweaverChroma),
+                layout,
+                "{id}: the Chroma shares the layout"
+            );
+            if id == "default" {
+                continue;
+            }
+            // Nothing a player can reach on a V2 is missing here.
+            let here = sent(layout);
+            for key in sent(&p.bindings) {
+                assert!(here.contains(&key), "{id} has no {key:?}");
+            }
+            // The three rows under the fingers match the V2 Pro's.
+            for key_id in V2_PRO_HOME.iter().chain(&V2_PRO_NEAR) {
+                assert_eq!(
+                    layout.get(key_id),
+                    v2_pro_layout(id).get(key_id),
+                    "{id} {key_id:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_orbweaver_default_sends_what_the_pad_sends_on_its_own() {
+        use crate::keymap::{token_to_evdev, KeyMap, EV_KEY};
+        let default = shipped_profile("default").unwrap();
+        let layout = default.bindings_for_model(DeviceModel::Orbweaver);
+        let map = KeyMap::orbweaver();
+        for (key_id, action) in &layout {
+            let code = token_to_evdev(token(Some(action)).unwrap());
+            assert_eq!(map.get(EV_KEY, code, 1), Some(*key_id));
+        }
+        // All but the mode button, which passes on Left Alt unbound.
+        assert_eq!(layout.len(), 25);
     }
 
     #[test]
@@ -833,7 +883,7 @@ mod tests {
             let p = shipped_profile(id).unwrap();
             assert_eq!(
                 p.device_models,
-                DeviceModel::TARTARUS.to_vec(),
+                DeviceModel::KEYPADS.to_vec(),
                 "{id} must support every pad"
             );
             assert!(p.lighting.color.is_some(), "{id} needs a sidebar colour");

@@ -5,6 +5,7 @@ pub mod canvas;
 pub mod keypad;
 pub mod mouse;
 pub mod naga_v3_pro;
+pub mod orbweaver;
 pub mod trace;
 pub mod v2_pro;
 
@@ -25,6 +26,8 @@ pub enum Kind {
     /// The Tartarus V2 Pro, whose stick shows the direction keys its mode
     /// reads.
     V2Pro(StickMode),
+    /// The Orbweaver and the Orbweaver Chroma.
+    Orbweaver,
 }
 
 /// What the drawing shows: the bindings, and the selected and hovered key.
@@ -69,6 +72,14 @@ pub fn draw(scene: &Scene, width: f32, height: f32) -> Vec<Op> {
             colors: scene.colors,
         }
         .draw(bounds),
+        Kind::Orbweaver => orbweaver::OrbweaverDrawing {
+            bindings: scene.bindings.clone(),
+            selected: scene.selected,
+            hovered: scene.hovered,
+            faded: scene.faded,
+            colors: scene.colors,
+        }
+        .draw(bounds),
         Kind::V2Pro(stick_mode) => v2_pro::V2ProDrawing {
             stick_mode,
             bindings: scene.bindings.clone(),
@@ -89,6 +100,7 @@ pub fn key_at(kind: Kind, x: f32, y: f32, width: f32, height: f32) -> Option<Key
         Kind::Keypad(model) => keypad::hit_test(point, size, model),
         Kind::Mouse => mouse::hit_test(point, size),
         Kind::NagaV3Pro(plate) => naga_v3_pro::hit_test(point, size, plate),
+        Kind::Orbweaver => orbweaver::hit_test(point, size),
         Kind::V2Pro(stick_mode) => v2_pro::hit_test(point, size, stick_mode),
     }
 }

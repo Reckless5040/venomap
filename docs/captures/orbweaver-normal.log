@@ -1,0 +1,269 @@
+# listening evdev /dev/input/event11 if00
+# listening evdev /dev/input/event28 if01
+# listening evdev /dev/input/event30 if02
+# listening hidraw /dev/hidraw5 if00
+# listening hidraw /dev/hidraw7 if01
+# listening hidraw /dev/hidraw8 if02
+  44.789 if00 hidraw 00 00 35 00 00 00 00 00
+  44.789 if00 event11 MSC 0x4 458805
+  44.789 if00 event11 KEY 0x29 1
+  44.874 if00 hidraw 00 00 00 00 00 00 00 00
+  44.874 if00 event11 MSC 0x4 458805
+  44.874 if00 event11 KEY 0x29 0
+  45.230 if00 hidraw 00 00 1e 00 00 00 00 00
+  45.230 if00 event11 MSC 0x4 458782
+  45.230 if00 event11 KEY 0x2 1
+  45.310 if00 hidraw 00 00 00 00 00 00 00 00
+  45.310 if00 event11 MSC 0x4 458782
+  45.310 if00 event11 KEY 0x2 0
+  45.650 if00 hidraw 00 00 1f 00 00 00 00 00
+  45.650 if00 event11 MSC 0x4 458783
+  45.650 if00 event11 KEY 0x3 1
+  45.725 if00 hidraw 00 00 00 00 00 00 00 00
+  45.725 if00 event11 MSC 0x4 458783
+  45.725 if00 event11 KEY 0x3 0
+  46.076 if00 hidraw 00 00 20 00 00 00 00 00
+  46.076 if00 event11 MSC 0x4 458784
+  46.076 if00 event11 KEY 0x4 1
+  46.155 if00 hidraw 00 00 00 00 00 00 00 00
+  46.155 if00 event11 MSC 0x4 458784
+  46.155 if00 event11 KEY 0x4 0
+  46.458 if00 hidraw 00 00 21 00 00 00 00 00
+  46.458 if00 event11 MSC 0x4 458785
+  46.458 if00 event11 KEY 0x5 1
+  46.528 if00 hidraw 00 00 00 00 00 00 00 00
+  46.528 if00 event11 MSC 0x4 458785
+  46.528 if00 event11 KEY 0x5 0
+  47.118 if00 hidraw 00 00 2b 00 00 00 00 00
+  47.118 if00 event11 MSC 0x4 458795
+  47.118 if00 event11 KEY 0xf 1
+  47.208 if00 hidraw 00 00 00 00 00 00 00 00
+  47.208 if00 event11 MSC 0x4 458795
+  47.208 if00 event11 KEY 0xf 0
+  47.485 if00 hidraw 00 00 14 00 00 00 00 00
+  47.485 if00 event11 MSC 0x4 458772
+  47.485 if00 event11 KEY 0x10 1
+  47.575 if00 hidraw 00 00 00 00 00 00 00 00
+  47.575 if00 event11 MSC 0x4 458772
+  47.575 if00 event11 KEY 0x10 0
+  47.873 if00 hidraw 00 00 1a 00 00 00 00 00
+  47.873 if00 event11 MSC 0x4 458778
+  47.873 if00 event11 KEY 0x11 1
+  47.947 if00 hidraw 00 00 00 00 00 00 00 00
+  47.947 if00 event11 MSC 0x4 458778
+  47.947 if00 event11 KEY 0x11 0
+  48.224 if00 hidraw 00 00 08 00 00 00 00 00
+  48.224 if00 event11 MSC 0x4 458760
+  48.224 if00 event11 KEY 0x12 1
+  48.314 if00 hidraw 00 00 00 00 00 00 00 00
+  48.314 if00 event11 MSC 0x4 458760
+  48.314 if00 event11 KEY 0x12 0
+  48.644 if00 hidraw 00 00 15 00 00 00 00 00
+  48.644 if00 event11 MSC 0x4 458773
+  48.644 if00 event11 KEY 0x13 1
+  48.708 if00 hidraw 00 00 00 00 00 00 00 00
+  48.708 if00 event11 MSC 0x4 458773
+  48.708 if00 event11 KEY 0x13 0
+  49.277 if00 hidraw 00 00 39 00 00 00 00 00
+  49.277 if00 event11 MSC 0x4 458809
+  49.277 if00 event11 KEY 0x3a 1
+  49.277 if00 event11 0x11 0x1 1
+  49.362 if00 hidraw 00 00 00 00 00 00 00 00
+  49.362 if00 event11 MSC 0x4 458809
+  49.362 if00 event11 KEY 0x3a 0
+  49.601 if00 event11 MSC 0x4 458756
+  49.601 if00 event11 KEY 0x1e 1
+  49.601 if00 hidraw 00 00 04 00 00 00 00 00
+  49.702 if00 hidraw 00 00 00 00 00 00 00 00
+  49.702 if00 event11 MSC 0x4 458756
+  49.702 if00 event11 KEY 0x1e 0
+  49.904 if00 hidraw 00 00 16 00 00 00 00 00
+  49.904 if00 event11 MSC 0x4 458774
+  49.904 if00 event11 KEY 0x1f 1
+  50.010 if00 hidraw 00 00 00 00 00 00 00 00
+  50.010 if00 event11 MSC 0x4 458774
+  50.010 if00 event11 KEY 0x1f 0
+  50.266 if00 hidraw 00 00 07 00 00 00 00 00
+  50.266 if00 event11 MSC 0x4 458759
+  50.266 if00 event11 KEY 0x20 1
+  50.356 if00 hidraw 00 00 00 00 00 00 00 00
+  50.356 if00 event11 MSC 0x4 458759
+  50.356 if00 event11 KEY 0x20 0
+  50.574 if00 hidraw 00 00 09 00 00 00 00 00
+  50.574 if00 event11 MSC 0x4 458761
+  50.574 if00 event11 KEY 0x21 1
+  50.659 if00 hidraw 00 00 00 00 00 00 00 00
+  50.659 if00 event11 MSC 0x4 458761
+  50.659 if00 event11 KEY 0x21 0
+  51.308 if00 hidraw 02 00 00 00 00 00 00 00
+  51.308 if00 event11 MSC 0x4 458977
+  51.308 if00 event11 KEY 0x2a 1
+  51.393 if00 hidraw 00 00 00 00 00 00 00 00
+  51.393 if00 event11 MSC 0x4 458977
+  51.393 if00 event11 KEY 0x2a 0
+  51.653 if00 hidraw 00 00 1d 00 00 00 00 00
+  51.653 if00 event11 MSC 0x4 458781
+  51.653 if00 event11 KEY 0x2c 1
+  51.723 if00 hidraw 00 00 00 00 00 00 00 00
+  51.723 if00 event11 MSC 0x4 458781
+  51.723 if00 event11 KEY 0x2c 0
+  51.972 if00 hidraw 00 00 1b 00 00 00 00 00
+  51.972 if00 event11 MSC 0x4 458779
+  51.972 if00 event11 KEY 0x2d 1
+  52.042 if00 hidraw 00 00 00 00 00 00 00 00
+  52.042 if00 event11 MSC 0x4 458779
+  52.042 if00 event11 KEY 0x2d 0
+  52.286 if00 hidraw 00 00 06 00 00 00 00 00
+  52.286 if00 event11 MSC 0x4 458758
+  52.286 if00 event11 KEY 0x2e 1
+  52.366 if00 hidraw 00 00 00 00 00 00 00 00
+  52.366 if00 event11 MSC 0x4 458758
+  52.366 if00 event11 KEY 0x2e 0
+  52.696 if00 hidraw 00 00 19 00 00 00 00 00
+  52.696 if00 event11 MSC 0x4 458777
+  52.696 if00 event11 KEY 0x2f 1
+  52.786 if00 hidraw 00 00 00 00 00 00 00 00
+  52.786 if00 event11 MSC 0x4 458777
+  52.786 if00 event11 KEY 0x2f 0
+  60.767 if00 hidraw 00 00 2c 00 00 00 00 00
+  60.767 if00 event11 MSC 0x4 458796
+  60.767 if00 event11 KEY 0x39 1
+  60.953 if00 hidraw 00 00 00 00 00 00 00 00
+  60.953 if00 event11 MSC 0x4 458796
+  60.953 if00 event11 KEY 0x39 0
+  61.554 if00 hidraw 04 00 00 00 00 00 00 00
+  61.554 if00 event11 MSC 0x4 458978
+  61.554 if00 event11 KEY 0x38 1
+  61.805 if00 event11 KEY 0x38 2
+  61.839 if00 event11 KEY 0x38 2
+  61.873 if00 event11 KEY 0x38 2
+  61.908 if00 event11 KEY 0x38 2
+  61.937 if00 hidraw 00 00 00 00 00 00 00 00
+  61.937 if00 event11 MSC 0x4 458978
+  61.937 if00 event11 KEY 0x38 0
+  67.903 if00 event11 MSC 0x4 458832
+  67.903 if00 event11 KEY 0x69 1
+  67.903 if00 hidraw 00 00 50 00 00 00 00 00
+  68.121 if00 event11 MSC 0x4 458832
+  68.121 if00 event11 KEY 0x69 0
+  68.121 if00 hidraw 00 00 00 00 00 00 00 00
+  68.509 if00 event11 MSC 0x4 458834
+  68.509 if00 event11 KEY 0x67 1
+  68.509 if00 hidraw 00 00 52 00 00 00 00 00
+  68.711 if00 event11 MSC 0x4 458834
+  68.711 if00 event11 KEY 0x67 0
+  68.711 if00 hidraw 00 00 00 00 00 00 00 00
+  69.025 if00 event11 MSC 0x4 458831
+  69.025 if00 event11 KEY 0x6a 1
+  69.025 if00 hidraw 00 00 4f 00 00 00 00 00
+  69.158 if00 event11 MSC 0x4 458831
+  69.158 if00 event11 KEY 0x6a 0
+  69.158 if00 hidraw 00 00 00 00 00 00 00 00
+  69.371 if00 event11 MSC 0x4 458833
+  69.371 if00 event11 KEY 0x6c 1
+  69.371 if00 hidraw 00 00 51 00 00 00 00 00
+  69.514 if00 event11 MSC 0x4 458833
+  69.514 if00 event11 KEY 0x6c 0
+  69.514 if00 hidraw 00 00 00 00 00 00 00 00
+  73.146 if00 hidraw 00 00 52 00 00 00 00 00
+  73.146 if00 event11 MSC 0x4 458834
+  73.146 if00 event11 KEY 0x67 1
+  73.242 if00 event11 MSC 0x4 458832
+  73.242 if00 event11 KEY 0x69 1
+  73.242 if00 hidraw 00 00 52 50 00 00 00 00
+  73.493 if00 event11 KEY 0x69 2
+  73.528 if00 event11 KEY 0x69 2
+  73.562 if00 event11 KEY 0x69 2
+  73.596 if00 event11 KEY 0x69 2
+  73.630 if00 event11 KEY 0x69 2
+  73.665 if00 event11 KEY 0x69 2
+  73.700 if00 event11 KEY 0x69 2
+  73.734 if00 event11 KEY 0x69 2
+  73.768 if00 event11 KEY 0x69 2
+  73.802 if00 event11 KEY 0x69 2
+  73.836 if00 event11 KEY 0x69 2
+  73.870 if00 event11 KEY 0x69 2
+  73.904 if00 event11 KEY 0x69 2
+  73.938 if00 event11 KEY 0x69 2
+  73.972 if00 event11 KEY 0x69 2
+  74.007 if00 event11 KEY 0x69 2
+  74.041 if00 event11 KEY 0x69 2
+  74.075 if00 event11 KEY 0x69 2
+  74.109 if00 event11 KEY 0x69 2
+  74.143 if00 event11 KEY 0x69 2
+  74.177 if00 event11 KEY 0x69 2
+  74.211 if00 event11 KEY 0x69 2
+  74.245 if00 event11 KEY 0x69 2
+  74.279 if00 event11 KEY 0x69 2
+  74.313 if00 event11 KEY 0x69 2
+  74.347 if00 event11 KEY 0x69 2
+  74.381 if00 event11 KEY 0x69 2
+  74.415 if00 event11 KEY 0x69 2
+  74.450 if00 event11 KEY 0x69 2
+  74.484 if00 event11 KEY 0x69 2
+  74.513 if00 hidraw 00 00 52 00 00 00 00 00
+  74.513 if00 event11 MSC 0x4 458832
+  74.513 if00 event11 KEY 0x69 0
+  74.518 if00 hidraw 00 00 00 00 00 00 00 00
+  74.518 if00 event11 MSC 0x4 458834
+  74.518 if00 event11 KEY 0x67 0
+  75.124 if00 hidraw 00 00 4f 00 00 00 00 00
+  75.124 if00 event11 MSC 0x4 458831
+  75.124 if00 event11 KEY 0x6a 1
+  75.209 if00 hidraw 00 00 4f 52 00 00 00 00
+  75.209 if00 event11 MSC 0x4 458834
+  75.209 if00 event11 KEY 0x67 1
+  75.461 if00 event11 KEY 0x67 2
+  75.495 if00 event11 KEY 0x67 2
+  75.529 if00 event11 KEY 0x67 2
+  75.563 if00 event11 KEY 0x67 2
+  75.597 if00 event11 KEY 0x67 2
+  75.632 if00 event11 KEY 0x67 2
+  75.666 if00 event11 KEY 0x67 2
+  75.701 if00 event11 KEY 0x67 2
+  75.735 if00 event11 KEY 0x67 2
+  75.769 if00 event11 KEY 0x67 2
+  75.803 if00 event11 KEY 0x67 2
+  75.826 if00 hidraw 00 00 4f 00 00 00 00 00
+  75.830 if00 event11 MSC 0x4 458834
+  75.830 if00 event11 KEY 0x67 0
+  75.863 if00 hidraw 00 00 00 00 00 00 00 00
+  75.863 if00 event11 MSC 0x4 458831
+  75.863 if00 event11 KEY 0x6a 0
+  76.156 if00 hidraw 00 00 51 00 00 00 00 00
+  76.156 if00 event11 MSC 0x4 458833
+  76.156 if00 event11 KEY 0x6c 1
+  76.299 if00 hidraw 00 00 51 4f 00 00 00 00
+  76.299 if00 event11 MSC 0x4 458831
+  76.299 if00 event11 KEY 0x6a 1
+  76.557 if00 event11 KEY 0x6a 2
+  76.591 if00 event11 KEY 0x6a 2
+  76.625 if00 event11 KEY 0x6a 2
+  76.659 if00 event11 KEY 0x6a 2
+  76.694 if00 event11 KEY 0x6a 2
+  76.728 if00 event11 KEY 0x6a 2
+  76.763 if00 event11 KEY 0x6a 2
+  76.783 if00 hidraw 00 00 51 00 00 00 00 00
+  76.783 if00 event11 MSC 0x4 458831
+  76.783 if00 event11 KEY 0x6a 0
+  76.794 if00 hidraw 00 00 00 00 00 00 00 00
+  76.794 if00 event11 MSC 0x4 458833
+  76.794 if00 event11 KEY 0x6c 0
+  77.070 if00 hidraw 00 00 50 00 00 00 00 00
+  77.070 if00 event11 MSC 0x4 458832
+  77.070 if00 event11 KEY 0x69 1
+  77.081 if00 hidraw 00 00 50 51 00 00 00 00
+  77.081 if00 event11 MSC 0x4 458833
+  77.081 if00 event11 KEY 0x6c 1
+  77.333 if00 event11 KEY 0x6c 2
+  77.367 if00 event11 KEY 0x6c 2
+  77.401 if00 event11 KEY 0x6c 2
+  77.435 if00 event11 KEY 0x6c 2
+  77.469 if00 event11 KEY 0x6c 2
+  77.503 if00 event11 KEY 0x6c 2
+  77.533 if00 event11 MSC 0x4 458833
+  77.533 if00 event11 KEY 0x6c 0
+  77.533 if00 hidraw 00 00 50 00 00 00 00 00
+  77.538 if00 hidraw 00 00 00 00 00 00 00 00
+  77.538 if00 event11 MSC 0x4 458832
+  77.538 if00 event11 KEY 0x69 0

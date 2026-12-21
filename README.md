@@ -9,6 +9,8 @@ Supported devices:
 | Tartarus V2 | `1532:022b` | keypad |
 | Tartarus Pro | `1532:0244` | keypad |
 | Tartarus V2 Pro | `1532:02eb` | keypad with a thumbstick |
+| Orbweaver | `1532:0113` | keypad, one-colour backlight |
+| Orbweaver Chroma | `1532:0207` | keypad; not yet tried on a real one |
 | Naga Left-Handed Edition | `1532:008d` | mouse: 12-button thumb grid, tilt wheel, DPI |
 | Pro Click V2 | `1532:00d0` wired, `1532:00d1` receiver | mouse: DPI, polling rate and lighting; buttons not remapped |
 | Naga V3 Pro (2-, 6- and 12-button side plates) | `1532:00e7` wired, `1532:00e8` receiver | mouse: swappable side plate (12, 6 or 2 buttons), wheel tilt, two buttons behind the wheel and two on the left click's edge, DPI, polling rate, lighting |
@@ -52,6 +54,8 @@ Thirteen keypad profiles ship with the app. Default is Razer's own layout: the l
 The other twelve are built from each game's default PC bindings: Counter-Strike 2, Deadlock, Diablo 4, Dota 2, Elden Ring, Elder Scrolls Online, Final Fantasy XIV, Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft. All of them run on Linux, natively or through Proton. Games that move with WASD put movement on the thumb pad and the most used actions on the rest row. Two profiles need a step inside the game first. Diablo 4 needs its Keyboard Movement preset switched on. Elden Ring uses the layout the game shipped with, and a save made after patch 1.12 has Jump and Dodge on different keys. The Keys panel keeps that note visible as you select keys.
 
 The Tartarus V2 Pro's face is shaped differently, so every profile has a second layout made for it, and the window shows that one when a V2 Pro is plugged in. The busiest actions sit on the rest row and the rows just above and below it, so a small hand reaches them without moving. The top row and the far right column hold only menus and maps. Games that move with WASD put movement on the stick, and pressing the stick does something you want while moving, such as crouch, sprint or dodge. Editing a key on a V2 Pro changes only the V2 Pro layout.
+
+The Orbweaver has a layout of its own in every profile too, shared by the Orbweaver Chroma. Its lower three rows match the V2 Pro layout, the top row holds menus and maps, and games that move with WASD put movement on the thumb pad.
 
 The mice get profiles of their own: a Default for each, World of Warcraft for the Naga Left-Handed, and World of Warcraft and Path of Exile 2 for the Naga V3 Pro. The profile list only shows the profiles made for the device selected in the header.
 
@@ -98,6 +102,16 @@ Select a stick key in the window to set how the stick works. Each profile picks 
 The rotation slider turns the stick in 15° steps, from −180° to 180°. It holds for every profile, so it suits a pad that sits turned on the desk or a hand that pushes the stick at an angle. If pushing the stick away from you moves right, try −90°.
 
 The three thumb buttons are drawn as T1, T2 and T3 left of the stick, and each one can be bound. In normal mode the pad sends B, M and C for them, the same codes two face keys send, so Venomap puts the pad in OpenRazer's driver mode while the daemon holds it. In driver mode the face keys keep working and each thumb button reports a code of its own on the pad's interface 1 (see `docs/v2pro-extra-buttons.md`). An unbound thumb button still sends its letter. Quitting the daemon puts the pad back in normal mode. This needs OpenRazer's `razerkbd` bound to the pad, for its `device_mode` node; without it the thumb buttons stay unbindable and everything else works as before.
+
+## Orbweaver
+
+The Orbweaver has 20 keys in four rows of 5, a large thumb key, a mode button and a thumb pad, and no scroll wheel. The window draws the pad from above and numbers the keys 01 to 20 along the rows. The thumb pad's four directions are drawn as labelled keys beside it.
+
+On its own the pad sends the left of a keyboard: `` ` `` 1 2 3 4 on the top row, Tab Q W E R under that, Caps A S D F on the rest row, Shift Z X C V at the bottom, and Space on the thumb key. The thumb pad sends the four arrow keys, and a corner push holds two directions at once. With nothing bound, the mode button still sends the left Alt the pad sends. This was recorded from a real Orbweaver (`1532:0113`); see `docs/captures/orbweaver.md`.
+
+The backlight has one colour, so the Lighting tab offers static, breath, none and brightness, and no colour. A profile that asks for any other effect shows as static. Lighting on this pad needs OpenRazer, because OpenRGB does not know it.
+
+The Orbweaver Chroma (`1532:0207`) is the same pad with RGB lighting. Its key map and effects come from OpenRazer's source, and nobody has tried it with Venomap on a real one yet. If you have one, please report whether it works.
 
 ## Naga Left-Handed
 
@@ -229,6 +243,7 @@ People look for this tool under many names. Every one of these describes Venomap
 
 - Razer Synapse for Linux, Razer Synapse alternative, Synapse replacement
 - Razer Tartarus V2 Linux, Tartarus Pro Linux, Tartarus V2 Pro Linux, Razer keypad Linux
+- Razer Orbweaver Linux, Orbweaver Chroma Linux, Orbweaver key remapping
 - Razer Naga Left-Handed Linux, Naga thumb grid remap, Razer mouse DPI on Linux
 - Razer Pro Click V2 Linux, Pro Click V2 DPI and lighting
 - Razer Naga V3 Pro Linux, Naga V3 Pro side buttons remap
@@ -238,8 +253,7 @@ People look for this tool under many names. Every one of these describes Venomap
 - Per-game key profiles for Counter-Strike 2, Deadlock, Diablo 4, Elden Ring, Final Fantasy XIV,
   Guild Wars 2, Minecraft, Overwatch 2, Path of Exile and World of Warcraft
 
-Not supported yet: the Razer Orbweaver, the Razer Nostromo and the first
-Tartarus. Only the devices in the table at the top are handled.
+Not supported yet: the Razer Nostromo and the first Tartarus. Only the devices in the table at the top are handled.
 
 ## License
 
