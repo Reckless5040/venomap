@@ -1,10 +1,11 @@
 Venomap is a Linux app for Razer keypads and mice. It remaps their keys and buttons with per-game profiles, the way Synapse does on Windows, and sets DPI, polling rate and lighting through OpenRazer.
 
-This is the first release. It has been used on Fedora and has not been through other distros yet. If something does not work, please say so, and say which device and which distro you have. CONTRIBUTING.md lists the rest of what helps.
+Version 0.2.1 adds Orbweaver layouts to all 13 keypad profiles. Existing profile edits are preserved. The Orbweaver Chroma mapping still needs verification on physical hardware.
 
 ## Supported devices
 
 - Tartarus V2, Tartarus Pro and Tartarus V2 Pro keypads
+- Orbweaver and Orbweaver Chroma keypads
 - Naga Left-Handed Edition and Naga V3 Pro mice: thumb grid, wheel tilt and the extra buttons, DPI stages, polling rate and lighting
 - Pro Click V2 mouse: DPI stages, polling rate and lighting (its buttons are not remapped)
 
