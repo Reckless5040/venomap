@@ -529,6 +529,7 @@ fn inspector(app: &App) -> Value {
         "setupNote": app.setup_note,
         "bound": action.is_some(),
         "category": match action.as_ref() {
+            _ if stick.is_some() => "Thumbstick",
             Some(Action::Mouse { .. }) => "Mouse",
             Some(Action::SwitchProfile { .. } | Action::NextProfile) => "Switch profile",
             Some(Action::DpiUp | Action::DpiDown | Action::DpiCycle | Action::DpiClutch { .. }) => "DPI",

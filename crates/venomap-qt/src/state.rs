@@ -3305,6 +3305,30 @@ mod tests {
     }
 
     #[test]
+    fn thumbstick_controls_open_stick_settings_even_with_an_existing_binding() {
+        let mut app = running_app();
+        app.model = Some(DeviceModel::V2Pro);
+        for key in [
+            KeyId::AnalogUp,
+            KeyId::AnalogDownLeft,
+            KeyId::StickClick,
+            KeyId::Kp01,
+        ] {
+            app.bindings.insert(key, Action::NextProfile);
+            let _ = app.update(Message::SelectKey(key));
+            let expected = if key == KeyId::Kp01 {
+                "Switch profile"
+            } else {
+                "Thumbstick"
+            };
+            assert_eq!(
+                crate::view_model::view(&app)["inspector"]["category"],
+                expected
+            );
+        }
+    }
+
+    #[test]
     fn the_stick_mode_goes_to_the_profile_and_the_rotation_on_release() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut app = running_app();
